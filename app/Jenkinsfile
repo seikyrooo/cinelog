@@ -1,0 +1,41 @@
+pipeline {
+    agent any
+
+    // Trigger Poll SCM setiap 2 menit (mengecek commit baru di GitHub otomatis)
+    triggers {
+        pollSCM('H/2 * * * *')
+    }
+
+    stages {
+        stage('1. Build Docker Image') {
+            steps {
+                echo '🔨 Building Cinelog App (Nuxt Frontend) Image...'
+                sh 'docker build -t cinelog-app:local .'
+            }
+        }
+
+        stage('2. Load to Minikube') {
+            steps {
+                echo '📦 Loading Image into Minikube containerd...'
+                sh 'docker save cinelog-app:local | docker exec -i minikube ctr -n k8s.io images import -'
+            }
+        }
+
+        stage('3. Deploy to Kubernetes') {
+            steps {
+                echo '🚀 Restarting Pods in Minikube...'
+                sh 'kubectl rollout restart deployment/cinelog-app -n cinelog'
+                sh 'kubectl rollout status deployment/cinelog-app -n cinelog --timeout=60s'
+            }
+        }
+    }
+
+    post {
+        success {
+            echo '🎉 Cinelog App berhasil di-deploy ke Minikube!'
+        }
+        failure {
+            echo '❌ Deploy gagal, silakan periksa log.'
+        }
+    }
+}
