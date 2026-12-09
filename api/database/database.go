@@ -33,7 +33,7 @@ func ConnectDB() {
 	}
 
 	db, err := gorm.Open(dialector, &gorm.Config{
-		Logger: logger.Default.LogMode(logger.Info),
+		Logger: logger.Default.LogMode(logLevelFromEnv()),
 	})
 
 	if err != nil {
@@ -86,4 +86,20 @@ func ConnectDB() {
 
 	log.Println("Database Migration selesai.")
 	DB = db
+}
+
+// logLevelFromEnv membaca DB_LOG_LEVEL (silent, error, warn, info). Default warn:
+// level info mencetak setiap query SQL, berguna saat debug tapi terlalu ramai
+// untuk production.
+func logLevelFromEnv() logger.LogLevel {
+	switch strings.ToLower(strings.TrimSpace(os.Getenv("DB_LOG_LEVEL"))) {
+	case "silent":
+		return logger.Silent
+	case "error":
+		return logger.Error
+	case "info":
+		return logger.Info
+	default:
+		return logger.Warn
+	}
 }
