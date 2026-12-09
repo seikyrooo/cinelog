@@ -10,7 +10,9 @@ pipeline {
         stage('1. Build Docker Image') {
             steps {
                 echo '🔨 Building Cinelog App (Nuxt Frontend) Image...'
-                sh 'docker build -t cinelog-app:local .'
+                dir('app') {
+                    sh 'docker build -t cinelog-app:local .'
+                }
             }
         }
 

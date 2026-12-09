@@ -7,10 +7,20 @@ pipeline {
     }
 
     stages {
+        stage('0. Test') {
+            steps {
+                dir('api') {
+                    sh 'go vet ./... && go test ./...'
+                }
+            }
+        }
+
         stage('1. Build Docker Image') {
             steps {
                 echo '🔨 Building Cinelog API Image...'
-                sh 'docker build -t cinelog-api:local .'
+                dir('api') {
+                    sh 'docker build -t cinelog-api:local .'
+                }
             }
         }
 
