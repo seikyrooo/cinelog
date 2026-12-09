@@ -71,6 +71,9 @@ func ConnectDB() {
 
 	// Backfill any NULL or unset is_public in users table to true
 	_ = db.Exec("UPDATE users SET is_public = true WHERE is_public IS NULL").Error
+	// Feed menganggap is_public_feed NULL sebagai publik; samakan datanya supaya
+	// pengecekan visibilitas di kode (bool Go, NULL terbaca false) memberi hasil sama.
+	_ = db.Exec("UPDATE user_lists SET is_public_feed = true WHERE is_public_feed IS NULL").Error
 
 	// Clean up existing usernames with spaces by replacing spaces with underscores
 	_ = db.Exec("UPDATE users SET username = REPLACE(TRIM(username), ' ', '_') WHERE username LIKE '% %'").Error

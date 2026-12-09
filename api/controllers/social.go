@@ -529,6 +529,21 @@ func GetSocialFeed(c *fiber.Ctx) error {
 	})
 }
 
+// findVisibleActivity memuat entry library yang boleh dilihat viewerID. Aturannya
+// sama dengan feed: pemilik selalu boleh; orang lain hanya kalau akun pemilik
+// publik dan entry ditandai tampil di feed. Entry yang tidak boleh dilihat
+// diperlakukan seperti tidak ada, supaya ID entry privat tidak bisa ditebak.
+func findVisibleActivity(activityID int, viewerID uint) (models.UserList, bool) {
+	var entry models.UserList
+	if err := database.DB.Preload("Movie").Preload("User").First(&entry, activityID).Error; err != nil {
+		return entry, false
+	}
+	if entry.UserID == viewerID {
+		return entry, true
+	}
+	return entry, entry.User.IsPublic && entry.IsPublicFeed
+}
+
 // ToggleActivityLike likes or unlikes an activity entry
 func ToggleActivityLike(c *fiber.Ctx) error {
 	userID, err := GetContextUserID(c)
@@ -541,8 +556,8 @@ func ToggleActivityLike(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "Invalid activity ID"})
 	}
 
-	var entry models.UserList
-	if err := database.DB.Preload("Movie").First(&entry, activityID).Error; err != nil {
+	entry, ok := findVisibleActivity(activityID, userID)
+	if !ok {
 		return c.Status(404).JSON(fiber.Map{"error": "Activity entry not found"})
 	}
 
@@ -602,6 +617,9 @@ func GetActivityComments(c *fiber.Ctx) error {
 	if err != nil || activityID <= 0 {
 		return c.Status(400).JSON(fiber.Map{"error": "Invalid activity ID"})
 	}
+	if _, ok := findVisibleActivity(activityID, getOptionalUserID(c)); !ok {
+		return c.Status(404).JSON(fiber.Map{"error": "Activity entry not found"})
+	}
 
 	var comments []models.ActivityComment
 	if err := database.DB.Preload("User").
@@ -650,8 +668,8 @@ func PostActivityComment(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "Comment content cannot be empty"})
 	}
 
-	var entry models.UserList
-	if err := database.DB.Preload("Movie").First(&entry, activityID).Error; err != nil {
+	entry, ok := findVisibleActivity(activityID, userID)
+	if !ok {
 		return c.Status(404).JSON(fiber.Map{"error": "Activity entry not found"})
 	}
 

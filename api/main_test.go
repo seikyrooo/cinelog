@@ -150,3 +150,48 @@ func TestTMDBProxyRejectsNonNumericIDs(t *testing.T) {
 		}
 	}
 }
+
+func TestLikesAndCommentsRespectVisibility(t *testing.T) {
+	app := newTestApp(t)
+	alice := registerAndLogin(t, app, "alice")
+	bob := registerAndLogin(t, app, "bob")
+
+	public := addEntry(t, alice.ID, 600, "movie", "completed")
+	hidden := addEntry(t, alice.ID, 601, "movie", "completed")
+	database.DB.Model(&hidden).Update("is_public_feed", false)
+
+	like := func(u testUser, e models.UserList) int {
+		status, _ := call(t, app, http.MethodPost, fmt.Sprintf("/api/me/activity/%d/like", e.ID), u.Token, nil)
+		return status
+	}
+	comment := func(u testUser, e models.UserList) int {
+		status, _ := call(t, app, http.MethodPost, fmt.Sprintf("/api/me/activity/%d/comments", e.ID), u.Token, map[string]string{"content": "nice"})
+		return status
+	}
+	readComments := func(token string, e models.UserList) int {
+		status, _ := call(t, app, http.MethodGet, fmt.Sprintf("/api/activity/%d/comments", e.ID), token, nil)
+		return status
+	}
+
+	if got := like(bob, public); got != http.StatusOK {
+		t.Errorf("bob likes public entry: got %d, want 200", got)
+	}
+	if got := like(bob, hidden); got != http.StatusNotFound {
+		t.Errorf("bob likes hidden entry: got %d, want 404", got)
+	}
+	if got := comment(bob, hidden); got != http.StatusNotFound {
+		t.Errorf("bob comments on hidden entry: got %d, want 404", got)
+	}
+	if got := readComments("", hidden); got != http.StatusNotFound {
+		t.Errorf("anonymous reads comments of hidden entry: got %d, want 404", got)
+	}
+	if got := comment(alice, hidden); got != http.StatusCreated && got != http.StatusOK {
+		t.Errorf("alice comments on her own hidden entry: got %d, want 2xx", got)
+	}
+
+	// Akun privat: semua entry-nya tertutup untuk orang lain, walaupun entry publik.
+	database.DB.Model(&models.User{}).Where("id = ?", alice.ID).Update("is_public", false)
+	if got := like(bob, public); got != http.StatusNotFound {
+		t.Errorf("bob likes entry of private account: got %d, want 404", got)
+	}
+}
