@@ -40,12 +40,36 @@ func getFromCache(key string) (interface{}, bool) {
 	return entry.data, true
 }
 
+// maxCacheEntries membatasi ukuran cache. Key cache memuat query pencarian dan
+// nomor halaman, jadi tanpa batas jumlahnya terus bertambah selama server hidup.
+const maxCacheEntries = 2000
+
 func saveToCache(key string, data interface{}, ttl time.Duration) {
 	cacheMu.Lock()
 	defer cacheMu.Unlock()
+	if len(tmdbCache) >= maxCacheEntries {
+		evictCacheLocked(time.Now())
+	}
 	tmdbCache[key] = cacheEntry{
 		data:      data,
 		expiresAt: time.Now().Add(ttl),
+	}
+}
+
+// evictCacheLocked membuang entry yang sudah kedaluwarsa. Kalau cache masih penuh
+// (semua entry masih berlaku), separuhnya dibuang; urutan map Go acak, jadi yang
+// terbuang juga acak. Pemanggil wajib memegang cacheMu.
+func evictCacheLocked(now time.Time) {
+	for k, e := range tmdbCache {
+		if now.After(e.expiresAt) {
+			delete(tmdbCache, k)
+		}
+	}
+	for k := range tmdbCache {
+		if len(tmdbCache) < maxCacheEntries/2 {
+			break
+		}
+		delete(tmdbCache, k)
 	}
 }
 
