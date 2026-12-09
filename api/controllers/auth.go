@@ -4,7 +4,7 @@ import (
 	"fmt"
 	"html"
 	"io"
-	"net/http"
+	"log"
 	"net/mail"
 	"os"
 	"path/filepath"
@@ -221,68 +221,35 @@ func PatchMe(c *fiber.Ctx) error {
 	})
 }
 
-// isValidImage validates genuine image files by magic bytes, standard library detection, and MIME check
-func isValidImage(buf []byte, ext string, reportedMIME string) bool {
-	if len(buf) < 2 {
-		return false
+// detectImageExt menentukan format gambar dari magic byte di awal file dan
+// mengembalikan ekstensi yang sesuai. Nama file dan Content-Type dari client
+// sengaja tidak dipakai karena keduanya bisa diisi apa saja oleh pengirim.
+func detectImageExt(buf []byte) (string, bool) {
+	switch {
+	case len(buf) >= 3 && buf[0] == 0xFF && buf[1] == 0xD8 && buf[2] == 0xFF:
+		return ".jpg", true
+	case len(buf) >= 8 && string(buf[:8]) == "\x89PNG\r\n\x1a\n":
+		return ".png", true
+	case len(buf) >= 6 && (string(buf[:6]) == "GIF87a" || string(buf[:6]) == "GIF89a"):
+		return ".gif", true
+	case len(buf) >= 12 && string(buf[:4]) == "RIFF" && string(buf[8:12]) == "WEBP":
+		return ".webp", true
 	}
-
-	// Reject dangerous executable and script signatures
-	s := strings.ToLower(string(buf))
-	if strings.HasPrefix(s, "<?php") || strings.HasPrefix(s, "<script") || strings.HasPrefix(s, "<html>") ||
-		strings.HasPrefix(s, "<!doctype") || strings.HasPrefix(s, "<?xml") ||
-		strings.HasPrefix(s, "\x7felf") || (len(buf) >= 2 && buf[0] == 'M' && buf[1] == 'Z') {
-		return false
-	}
-
-	// 1. JPEG signature: 0xFF 0xD8
-	if len(buf) >= 2 && buf[0] == 0xFF && buf[1] == 0xD8 {
-		return true
-	}
-
-	// 2. PNG signature: 0x89 0x50 0x4E 0x47
-	if len(buf) >= 4 && buf[0] == 0x89 && buf[1] == 0x50 && buf[2] == 0x4E && buf[3] == 0x47 {
-		return true
-	}
-
-	// 3. GIF signature: GIF87a or GIF89a
-	if len(buf) >= 6 && (string(buf[0:6]) == "GIF87a" || string(buf[0:6]) == "GIF89a") {
-		return true
-	}
-
-	// 4. WEBP signature: RIFF....WEBP
-	if len(buf) >= 12 && string(buf[0:4]) == "RIFF" && string(buf[8:12]) == "WEBP" {
-		return true
-	}
-
-	// 5. Standard library MIME sniffing
-	detectedMIME := strings.ToLower(http.DetectContentType(buf))
-	if strings.HasPrefix(detectedMIME, "image/") {
-		return true
-	}
-
-	// 6. Browser reported image header with matching allowed extension
-	reportedMIME = strings.ToLower(reportedMIME)
-	if (ext == ".jpg" || ext == ".jpeg" || ext == ".png" || ext == ".webp" || ext == ".gif") &&
-		(strings.HasPrefix(reportedMIME, "image/") || reportedMIME == "application/octet-stream") {
-		return true
-	}
-
-	return false
+	return "", false
 }
 
 func getAvatarUploadDir() string {
 	custom := strings.TrimSpace(os.Getenv("UPLOAD_DIR"))
 	if custom != "" {
 		p := filepath.Join(custom, "avatars")
-		if err := os.MkdirAll(p, 0777); err == nil {
+		if err := os.MkdirAll(p, 0o755); err == nil {
 			return p
 		}
 	}
 
 	// 1. Try relative ./uploads/avatars
 	p := "./uploads/avatars"
-	if err := os.MkdirAll(p, 0777); err == nil {
+	if err := os.MkdirAll(p, 0o755); err == nil {
 		return p
 	}
 
@@ -290,14 +257,14 @@ func getAvatarUploadDir() string {
 	if exe, err := os.Executable(); err == nil {
 		exeDir := filepath.Dir(exe)
 		p = filepath.Join(exeDir, "uploads", "avatars")
-		if err := os.MkdirAll(p, 0777); err == nil {
+		if err := os.MkdirAll(p, 0o755); err == nil {
 			return p
 		}
 	}
 
 	// 3. Fallback to /tmp/uploads/avatars
 	p = "/tmp/uploads/avatars"
-	_ = os.MkdirAll(p, 0777)
+	_ = os.MkdirAll(p, 0o755)
 	return p
 }
 
@@ -324,29 +291,20 @@ func UploadAvatar(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "Image size exceeds maximum limit of 10MB"})
 	}
 
-	ext := strings.ToLower(filepath.Ext(file.Filename))
-	if ext == "" {
-		ext = ".jpg"
-	}
-	if ext != ".jpg" && ext != ".jpeg" && ext != ".png" && ext != ".webp" && ext != ".gif" {
-		return c.Status(400).JSON(fiber.Map{"error": "Allowed image formats: JPG, PNG, WEBP, GIF"})
-	}
-
-	// Read first 512 bytes for validation
 	src, err := file.Open()
 	if err != nil {
 		return c.Status(400).JSON(fiber.Map{"error": "Failed to open uploaded file for verification"})
 	}
-	buf := make([]byte, 512)
-	n, err := src.Read(buf)
+	buf := make([]byte, 16)
+	n, err := io.ReadFull(src, buf)
 	src.Close()
-	if err != nil && err != io.EOF {
+	if err != nil && err != io.ErrUnexpectedEOF {
 		return c.Status(400).JSON(fiber.Map{"error": "Failed to inspect file format header"})
 	}
 
-	reportedMIME := file.Header.Get("Content-Type")
-	if !isValidImage(buf[:n], ext, reportedMIME) {
-		return c.Status(400).JSON(fiber.Map{"error": "Invalid file content: only authentic JPG, PNG, WEBP, and GIF images are permitted"})
+	ext, ok := detectImageExt(buf[:n])
+	if !ok {
+		return c.Status(400).JSON(fiber.Map{"error": "Allowed image formats: JPG, PNG, WEBP, GIF"})
 	}
 
 	uploadDir := getAvatarUploadDir()
@@ -354,7 +312,8 @@ func UploadAvatar(c *fiber.Ctx) error {
 	savePath := filepath.Join(uploadDir, filename)
 
 	if err := c.SaveFile(file, savePath); err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": fmt.Sprintf("Failed to save avatar image file: %v", err)})
+		log.Printf("upload avatar user %d: %v", userID, err)
+		return c.Status(500).JSON(fiber.Map{"error": "Failed to save avatar image file"})
 	}
 
 	avatarURL := "/uploads/avatars/" + filename
