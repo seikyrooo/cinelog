@@ -132,3 +132,21 @@ func TestUpdateOtherUsersEntryIsNotFound(t *testing.T) {
 		t.Fatalf("bob deleting alice's entry: got %d, want 404", status)
 	}
 }
+
+func TestTMDBProxyRejectsNonNumericIDs(t *testing.T) {
+	app := newTestApp(t)
+	// Semua request ini harus ditolak sebelum ada panggilan ke TMDB.
+	paths := []string{
+		"/api/detail?id=550/../../search/multi",
+		"/api/detail?id=abc",
+		"/api/detail?id=-1",
+		"/api/detail",
+		"/api/tv/season?id=1399&season=1/../../credits",
+		"/api/tv/season?id=1399%3Fx%3D1",
+	}
+	for _, p := range paths {
+		if status, body := call(t, app, http.MethodGet, p, "", nil); status != http.StatusBadRequest {
+			t.Errorf("GET %s: got %d %v, want 400", p, status, body)
+		}
+	}
+}

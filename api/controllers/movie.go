@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -257,9 +258,9 @@ func SearchMovies(c *fiber.Ctx) error {
 }
 
 func GetMediaDetail(c *fiber.Ctx) error {
-	idStr := strings.TrimSpace(c.Query("id"))
-	if idStr == "" {
-		return c.Status(400).JSON(fiber.Map{"error": "Parameter 'id' is required"})
+	id, ok := positiveIntQuery(c, "id", "")
+	if !ok {
+		return c.Status(400).JSON(fiber.Map{"error": "Parameter 'id' must be a positive number"})
 	}
 
 	mediaType := c.Query("type", "movie")
@@ -267,16 +268,19 @@ func GetMediaDetail(c *fiber.Ctx) error {
 
 	var tmdbURL string
 	if mediaType == "tv" {
-		tmdbURL = "https://api.themoviedb.org/3/tv/" + idStr + "?append_to_response=credits&api_key=" + apiKey
+		tmdbURL = fmt.Sprintf("https://api.themoviedb.org/3/tv/%d?append_to_response=credits&api_key=%s", id, apiKey)
 	} else {
-		tmdbURL = "https://api.themoviedb.org/3/movie/" + idStr + "?append_to_response=credits&api_key=" + apiKey
+		tmdbURL = fmt.Sprintf("https://api.themoviedb.org/3/movie/%d?append_to_response=credits&api_key=%s", id, apiKey)
 	}
 
 	resp, err := tmdbHttpClient.Get(tmdbURL)
 	if err != nil || resp.StatusCode != 200 {
+		if resp != nil {
+			resp.Body.Close()
+		}
 		// Attempt to load from database cache
 		var localMedia models.Media
-		if errDb := database.DB.Where("(tmdb_id = ? OR id = ?) AND media_type = ?", idStr, idStr, mediaType).First(&localMedia).Error; errDb == nil {
+		if errDb := database.DB.Where("(tmdb_id = ? OR id = ?) AND media_type = ?", id, id, mediaType).First(&localMedia).Error; errDb == nil {
 			return c.JSON(fiber.Map{"success": true, "data": localMedia})
 		}
 		return c.Status(404).JSON(fiber.Map{"error": "Media details not available"})
@@ -421,18 +425,24 @@ type TMDBSeasonResponse struct {
 }
 
 func GetTVSeasonEpisodes(c *fiber.Ctx) error {
-	idStr := strings.TrimSpace(c.Query("id"))
-	seasonStr := strings.TrimSpace(c.Query("season", "1"))
-
-	if idStr == "" {
-		return c.Status(400).JSON(fiber.Map{"error": "Parameter 'id' is required"})
+	id, ok := positiveIntQuery(c, "id", "")
+	if !ok {
+		return c.Status(400).JSON(fiber.Map{"error": "Parameter 'id' must be a positive number"})
+	}
+	// Season 0 di TMDB berisi episode spesial, jadi 0 tetap diterima.
+	season, err := strconv.Atoi(strings.TrimSpace(c.Query("season", "1")))
+	if err != nil || season < 0 {
+		return c.Status(400).JSON(fiber.Map{"error": "Parameter 'season' must be a number"})
 	}
 
 	apiKey := getTMDBApiKey()
-	tmdbURL := "https://api.themoviedb.org/3/tv/" + idStr + "/season/" + seasonStr + "?api_key=" + apiKey
+	tmdbURL := fmt.Sprintf("https://api.themoviedb.org/3/tv/%d/season/%d?api_key=%s", id, season, apiKey)
 
 	resp, err := tmdbHttpClient.Get(tmdbURL)
 	if err != nil || resp.StatusCode != 200 {
+		if resp != nil {
+			resp.Body.Close()
+		}
 		return c.Status(502).JSON(fiber.Map{"error": "Failed to fetch season episodes from TMDB"})
 	}
 	defer resp.Body.Close()
@@ -446,4 +456,15 @@ func GetTVSeasonEpisodes(c *fiber.Ctx) error {
 		"success": true,
 		"data":    seasonResp.Episodes,
 	})
+}
+
+// positiveIntQuery membaca query parameter sebagai bilangan bulat positif.
+// Nilainya disisipkan ke path URL TMDB, jadi teks bebas seperti "550/../search"
+// tidak boleh lolos: itu akan memanggil endpoint TMDB lain dengan API key server.
+func positiveIntQuery(c *fiber.Ctx, name, fallback string) (int, bool) {
+	n, err := strconv.Atoi(strings.TrimSpace(c.Query(name, fallback)))
+	if err != nil || n <= 0 {
+		return 0, false
+	}
+	return n, true
 }
