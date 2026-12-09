@@ -13,6 +13,7 @@ import (
 
 	"github.com/gofiber/fiber/v2"
 	"gorm.io/gorm"
+	"gorm.io/gorm/clause"
 )
 
 type WatchlistInput struct {
@@ -405,8 +406,11 @@ func UpdateWatchlistItem(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "Invalid item ID"})
 	}
 
+	// Movie perlu dimuat: aturan "film yang diberi rating otomatis completed" di bawah
+	// membaca MediaType dari data tersimpan. Tanpa Preload nilainya selalu kosong dan
+	// aturan itu hanya bergantung pada media_type yang dikirim client.
 	var userList models.UserList
-	if err := database.DB.Where("id = ? AND user_id = ?", id, userID).First(&userList).Error; err != nil {
+	if err := database.DB.Preload("Movie").Where("id = ? AND user_id = ?", id, userID).First(&userList).Error; err != nil {
 		return c.Status(404).JSON(fiber.Map{"error": "Watchlist item not found"})
 	}
 
@@ -455,7 +459,10 @@ func UpdateWatchlistItem(c *fiber.Ctx) error {
 	}
 	updateProgressMetadata(&userList)
 
-	database.DB.Save(&userList)
+	// Omit associations: hanya baris user_lists yang berubah, data film tidak ikut ditulis ulang.
+	if err := database.DB.Omit(clause.Associations).Save(&userList).Error; err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": "Failed to update watchlist item"})
+	}
 	database.DB.Preload("Movie").First(&userList, userList.ID)
 	syncTVProgress(&userList)
 
