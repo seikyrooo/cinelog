@@ -44,7 +44,7 @@ func main() {
 	})
 
 	app.Use(cors.New(cors.Config{
-		AllowOrigins: "*",
+		AllowOrigins: corsOrigins(),
 		AllowHeaders: "Origin, Content-Type, Accept, Authorization",
 		AllowMethods: "GET, POST, HEAD, PUT, DELETE, PATCH, OPTIONS",
 	}))
@@ -221,4 +221,16 @@ func registerAppRoutes(r fiber.Router, authLimiter fiber.Handler) {
 	r.Get("/notifications/unread-count", middlewares.Protected(), controllers.GetUnreadNotificationCount)
 	r.Put("/notifications/read-all", middlewares.Protected(), controllers.MarkAllNotificationsAsRead)
 	r.Put("/notifications/:id/read", middlewares.Protected(), controllers.MarkNotificationAsRead)
+}
+
+// corsOrigins membaca CORS_ORIGINS, daftar origin dipisah koma, misalnya
+// "https://cinelog.example.com,http://localhost:3000". Kosong berarti "*".
+// Auth memakai header Bearer, bukan cookie, jadi "*" tidak membuka celah login,
+// tapi membatasinya ke domain web sendiri tetap lebih rapi.
+func corsOrigins() string {
+	origins := strings.TrimSpace(os.Getenv("CORS_ORIGINS"))
+	if origins == "" {
+		return "*"
+	}
+	return origins
 }
