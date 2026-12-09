@@ -292,6 +292,12 @@ func GetMediaDetail(c *fiber.Ctx) error {
 		return c.Status(500).JSON(fiber.Map{"error": "Failed to parse media details from TMDB"})
 	}
 
+	// Detail sudah di tangan; sekalian lengkapi durasi/genre media yang ada di library.
+	var stored models.Media
+	if database.DB.Where("tmdb_id = ? AND media_type = ?", id, mediaType).First(&stored).Error == nil {
+		_ = applyDetailMetadata(&stored, detail)
+	}
+
 	var director string
 	if mediaType == "tv" {
 		var creators []string

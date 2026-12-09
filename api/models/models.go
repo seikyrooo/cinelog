@@ -30,6 +30,7 @@ type Media struct {
 	LocalPosterPath   string    `json:"local_poster_path"`
 	LocalBackdropPath string    `json:"local_backdrop_path"`
 	Genres            string    `gorm:"type:text" json:"genres"`
+	Runtime           int       `gorm:"default:0" json:"runtime"` // menit; untuk series: durasi rata-rata per episode
 	VoteAverage       float64   `json:"vote_average"`
 	Popularity        float64   `json:"popularity"`
 	Director          string    `json:"director"`

@@ -196,6 +196,7 @@ func AddToWatchlist(c *fiber.Ctx) error {
 		if err := database.DB.Create(&movie).Error; err != nil {
 			return c.Status(500).JSON(fiber.Map{"error": "Failed to save media metadata to database"})
 		}
+		enrichMediaAsync(movie.ID)
 	} else {
 		if input.PosterPath != "" && (movie.PosterPath == "" || movie.PosterPath != input.PosterPath) {
 			movie.PosterPath = input.PosterPath

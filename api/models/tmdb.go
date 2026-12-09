@@ -1,5 +1,7 @@
 package models
 
+import "strings"
+
 type TMDBMedia struct {
 	ID           int     `json:"id"`
 	Title        string  `json:"title,omitempty"`
@@ -69,5 +71,42 @@ type TMDBDetail struct {
 	CreatedBy        []struct {
 		Name string `json:"name"`
 	} `json:"created_by"`
-	Seasons []TMDBSeasonItem `json:"seasons"`
+	Seasons        []TMDBSeasonItem `json:"seasons"`
+	Runtime        int              `json:"runtime,omitempty"`
+	EpisodeRunTime []int            `json:"episode_run_time,omitempty"`
+	Genres         []TMDBGenre      `json:"genres,omitempty"`
+}
+
+type TMDBGenre struct {
+	ID   int    `json:"id"`
+	Name string `json:"name"`
+}
+
+// RuntimeMinutes mengembalikan durasi film, atau durasi rata-rata episode untuk series.
+func (d TMDBDetail) RuntimeMinutes() int {
+	if d.Runtime > 0 {
+		return d.Runtime
+	}
+	total, n := 0, 0
+	for _, m := range d.EpisodeRunTime {
+		if m > 0 {
+			total += m
+			n++
+		}
+	}
+	if n == 0 {
+		return 0
+	}
+	return total / n
+}
+
+// GenreList menggabungkan nama genre menjadi "Drama, Crime".
+func (d TMDBDetail) GenreList() string {
+	names := make([]string, 0, len(d.Genres))
+	for _, g := range d.Genres {
+		if g.Name != "" {
+			names = append(names, g.Name)
+		}
+	}
+	return strings.Join(names, ", ")
 }
