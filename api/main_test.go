@@ -28,6 +28,7 @@ func newTestApp(t *testing.T) *fiber.App {
 	t.Setenv("DB_DSN", filepath.Join(dir, "test.db"))
 	t.Setenv("UPLOAD_DIR", dir)
 	t.Setenv("DB_LOG_LEVEL", "silent")
+	t.Setenv("TMDB_BACKGROUND_ENRICH", "off")
 
 	config.Load()
 	database.ConnectDB()
@@ -193,5 +194,54 @@ func TestLikesAndCommentsRespectVisibility(t *testing.T) {
 	database.DB.Model(&models.User{}).Where("id = ?", alice.ID).Update("is_public", false)
 	if got := like(bob, public); got != http.StatusNotFound {
 		t.Errorf("bob likes entry of private account: got %d, want 404", got)
+	}
+}
+
+func TestUserStats(t *testing.T) {
+	app := newTestApp(t)
+	alice := registerAndLogin(t, app, "alice")
+
+	// Library kosong: semua nol, top_genres array kosong (bukan null).
+	status, body := call(t, app, http.MethodGet, "/api/me/stats", alice.Token, nil)
+	if status != http.StatusOK {
+		t.Fatalf("empty stats: %d %v", status, body)
+	}
+	empty := body["data"].(map[string]any)
+	if empty["total_entries"].(float64) != 0 || empty["top_genres"] == nil {
+		t.Fatalf("empty stats = %v", empty)
+	}
+
+	withMeta := func(tmdbID int, mediaType, status string, runtime int, genres string, rating float64, episodes int) {
+		e := addEntry(t, alice.ID, tmdbID, mediaType, status)
+		database.DB.Model(&models.Media{}).Where("id = ?", e.MovieID).Updates(map[string]any{"runtime": runtime, "genres": genres})
+		database.DB.Model(&e).Updates(map[string]any{"rating": rating, "episodes_watched": episodes})
+	}
+	withMeta(1, "movie", "completed", 120, "Drama, Thriller", 8, 0)
+	withMeta(2, "movie", "completed", 0, "Drama", 6, 0)        // durasi belum diketahui
+	withMeta(3, "movie", "plan_to_watch", 100, "Horror", 0, 0) // tidak dihitung
+	withMeta(4, "tv", "watching", 0, "Drama, Crime", 0, 10)    // 10 x 45 menit
+	withMeta(5, "tv", "completed", 30, "Comedy", 9, 4)         // 4 x 30 menit
+
+	_, body = call(t, app, http.MethodGet, "/api/me/stats", alice.Token, nil)
+	got := body["data"].(map[string]any)
+	want := map[string]float64{
+		"total_entries":          5,
+		"movies_completed":       2,
+		"series_completed":       1,
+		"episodes_watched":       14,
+		"watch_minutes":          120 + 10*45 + 4*30,
+		"watch_hours":            11.5,
+		"rated_count":            3,
+		"average_rating":         7.7,
+		"movies_missing_runtime": 1,
+	}
+	for k, v := range want {
+		if got[k].(float64) != v {
+			t.Errorf("%s = %v, want %v", k, got[k], v)
+		}
+	}
+	top := got["top_genres"].([]any)
+	if len(top) != 3 || top[0].(map[string]any)["name"] != "Drama" || top[0].(map[string]any)["count"].(float64) != 3 {
+		t.Errorf("top_genres = %v, want Drama(3) first and 3 items", top)
 	}
 }

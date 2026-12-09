@@ -5,6 +5,8 @@ import (
 	"fmt"
 	"log"
 	"net/http"
+	"os"
+	"strings"
 
 	"cinelog-api/database"
 	"cinelog-api/models"
@@ -16,6 +18,11 @@ import (
 var enrichSlots = make(chan struct{}, 3)
 
 func enrichMediaAsync(mediaID uint) {
+	// TMDB_BACKGROUND_ENRICH=off mematikan request ke TMDB di background
+	// (dipakai di test, dan berguna kalau server tidak boleh keluar internet).
+	if strings.EqualFold(os.Getenv("TMDB_BACKGROUND_ENRICH"), "off") {
+		return
+	}
 	go func() {
 		enrichSlots <- struct{}{}
 		defer func() { <-enrichSlots }()
