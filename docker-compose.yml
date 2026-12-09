@@ -1,0 +1,44 @@
+services:
+  api:
+    build:
+      context: ./api
+      dockerfile: Dockerfile
+    container_name: cinelog-api
+    restart: unless-stopped
+    ports:
+      - "8000:3000"
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    env_file:
+      - ./api/.env
+    volumes:
+      - api_uploads:/app/uploads
+      - api_data:/app/data
+    networks:
+      - cinelog-net
+
+  app:
+    build:
+      context: ./app
+      dockerfile: Dockerfile
+    container_name: cinelog-app
+    restart: unless-stopped
+    ports:
+      - "3001:3000"
+    env_file:
+      - ./app/.env
+    depends_on:
+      - api
+    networks:
+      - cinelog-net
+
+volumes:
+  api_uploads:
+    name: cinelog_api_uploads
+  api_data:
+    name: cinelog_api_data
+
+networks:
+  cinelog-net:
+    name: cinelog_network
+    driver: bridge

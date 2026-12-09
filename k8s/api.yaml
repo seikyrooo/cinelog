@@ -1,0 +1,57 @@
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cinelog-api
+  namespace: cinelog
+  labels:
+    app: cinelog-api
+spec:
+  replicas: 1
+  selector:
+    matchLabels:
+      app: cinelog-api
+  template:
+    metadata:
+      labels:
+        app: cinelog-api
+    spec:
+      containers:
+        - name: api
+          image: cinelog-api:local
+          imagePullPolicy: Never
+          ports:
+            - containerPort: 3000
+              name: http
+          envFrom:
+            - secretRef:
+                name: cinelog-api-secret
+          volumeMounts:
+            - name: uploads-volume
+              mountPath: /app/uploads
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              cpu: 500m
+              memory: 256Mi
+      volumes:
+        - name: uploads-volume
+          persistentVolumeClaim:
+            claimName: cinelog-uploads-pvc
+---
+apiVersion: v1
+kind: Service
+metadata:
+  name: cinelog-api-svc
+  namespace: cinelog
+  labels:
+    app: cinelog-api
+spec:
+  type: ClusterIP
+  selector:
+    app: cinelog-api
+  ports:
+    - name: http
+      port: 3000
+      targetPort: 3000
