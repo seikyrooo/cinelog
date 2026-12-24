@@ -17,7 +17,7 @@ func TestCacheExpiredEntriesAreEvictedWhenFull(t *testing.T) {
 	t.Cleanup(resetCache)
 
 	for i := 0; i < maxCacheEntries; i++ {
-		saveToCache(fmt.Sprintf("old-%d", i), i, -time.Second) // sudah kedaluwarsa
+		saveToCache(fmt.Sprintf("old-%d", i), i, -time.Second) // already expired
 	}
 	saveToCache("fresh", "value", time.Minute)
 

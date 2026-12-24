@@ -12,9 +12,10 @@ export default defineNuxtConfig({
   },
   app: {
     head: {
+      htmlAttrs: { lang: 'en' },
       title: 'Cinelog',
       meta: [
-        { name: 'description', content: 'Lacak film, serial TV, daftar tontonan, dan beri rating pribadi dengan mudah.' }
+        { name: 'description', content: 'Keep track of the movies and TV shows you watch, rate them, and see what is airing next.' }
       ],
       link: [
         { rel: 'icon', type: 'image/svg+xml', href: '/favicon.svg' },

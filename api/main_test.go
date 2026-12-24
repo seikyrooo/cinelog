@@ -215,7 +215,7 @@ func TestUserStats(t *testing.T) {
 		database.DB.Model(&e).Updates(map[string]any{"rating": rating, "episodes_watched": episodes})
 	}
 	withMeta(1, "movie", "completed", 120, "Drama, Thriller", 8, 0)
-	withMeta(2, "movie", "completed", 0, "Drama", 6, 0)        // durasi belum diketahui
+	withMeta(2, "movie", "completed", 0, "Drama", 6, 0)        // runtime unknown
 	withMeta(3, "movie", "plan_to_watch", 100, "Horror", 0, 0) // not counted
 	withMeta(4, "tv", "watching", 0, "Drama, Crime", 0, 10)    // 10 x 45 menit
 	withMeta(5, "tv", "completed", 30, "Comedy", 9, 4)         // 4 x 30 menit

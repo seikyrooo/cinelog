@@ -63,9 +63,9 @@ class ApiService {
         }
         return {'success': true, 'token': data['token'], 'user': data['user']};
       }
-      return {'success': false, 'error': data['error'] ?? 'Login gagal'};
+      return {'success': false, 'error': data['error'] ?? 'Login failed'};
     } catch (e) {
-      return {'success': false, 'error': 'Gagal terhubung ke server'};
+      return {'success': false, 'error': 'Could not reach the server'};
     }
   }
 
@@ -80,11 +80,11 @@ class ApiService {
 
       final data = jsonDecode(resp.body);
       if (resp.statusCode == 201) {
-        return {'success': true, 'message': data['message'] ?? 'Registrasi berhasil'};
+        return {'success': true, 'message': data['message'] ?? 'Account created'};
       }
-      return {'success': false, 'error': data['error'] ?? 'Register gagal'};
+      return {'success': false, 'error': data['error'] ?? 'Registration failed'};
     } catch (e) {
-      return {'success': false, 'error': 'Gagal terhubung ke server'};
+      return {'success': false, 'error': 'Could not reach the server'};
     }
   }
 

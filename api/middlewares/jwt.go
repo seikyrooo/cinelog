@@ -16,7 +16,7 @@ func Protected() fiber.Handler {
 
 		if authHeader == "" || !strings.HasPrefix(authHeader, "Bearer ") {
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
-				"error": "Unauthorized: Akses ditolak. Token tidak ditemukan atau format salah",
+				"error": "Unauthorized: missing or malformed Bearer token",
 			})
 		}
 
@@ -25,14 +25,14 @@ func Protected() fiber.Handler {
 		token, err := jwt.Parse(tokenString, func(token *jwt.Token) (interface{}, error) {
 			// Only HMAC-signed tokens are accepted.
 			if _, ok := token.Method.(*jwt.SigningMethodHMAC); !ok {
-				return nil, fiber.NewError(fiber.StatusUnauthorized, "Metode signing tidak valid")
+				return nil, fiber.NewError(fiber.StatusUnauthorized, "Unexpected signing method")
 			}
 			return config.JWTSecret(), nil
 		})
 
 		if err != nil || !token.Valid {
 			return c.Status(fiber.StatusUnauthorized).JSON(fiber.Map{
-				"error": "Unauthorized: Token tidak valid atau sudah kedaluwarsa",
+				"error": "Unauthorized: token is invalid or expired",
 			})
 		}
 

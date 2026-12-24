@@ -20,7 +20,7 @@ func Load() {
 	tmdbAPIKey = readRequired("TMDB_API_KEY")
 
 	if len(jwtSecret) < 32 {
-		log.Println("peringatan: JWT_SECRET kurang dari 32 karakter, sebaiknya diganti dengan string acak yang lebih panjang")
+		log.Println("warning: JWT_SECRET is shorter than 32 characters; use a longer random string")
 	}
 }
 
@@ -32,7 +32,7 @@ func readRequired(name string) string {
 	// Some .env files quote their values.
 	v := strings.Trim(strings.TrimSpace(os.Getenv(name)), `"'`)
 	if v == "" {
-		log.Fatalf("environment variable %s wajib diisi", name)
+		log.Fatalf("environment variable %s is required", name)
 	}
 	return v
 }

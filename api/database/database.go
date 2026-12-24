@@ -37,10 +37,10 @@ func ConnectDB() {
 	})
 
 	if err != nil {
-		log.Fatal("Gagal terhubung ke database! \n", err)
+		log.Fatal("Could not connect to the database: ", err)
 	}
 
-	log.Println("Berhasil terhubung ke database.")
+	log.Println("Connected to the database.")
 
 	// Configure connection pooling for high throughput and connection reuse
 	if sqlDB, err := db.DB(); err == nil {
@@ -64,7 +64,7 @@ func ConnectDB() {
 		&models.Notification{},
 	)
 	if err != nil {
-		log.Fatal("Gagal migrasi database! \n", err)
+		log.Fatal("Database migration failed: ", err)
 	}
 
 	// Backfill any NULL or unset is_public in users table to true
@@ -85,7 +85,7 @@ func ConnectDB() {
 		  AND movie_id IN (SELECT id FROM movies WHERE media_type = 'movie')
 	`).Error
 
-	log.Println("Database Migration selesai.")
+	log.Println("Database migration finished.")
 	DB = db
 }
 
