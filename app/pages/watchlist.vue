@@ -1,45 +1,33 @@
 <template>
-  <div class="ep-container">
+  <div class="library-page">
     <div v-if="toastMessage" class="toast-notification animate-fade-in" role="status" aria-live="polite">
-      <svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+      <svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
         <polyline points="22 4 12 14.01 9 11.01"></polyline>
       </svg>
       <span>{{ toastMessage }}</span>
     </div>
 
-    <div class="top-nav-bar">
-      <div class="mode-switcher surface">
-        <button 
-          @click="mediaTypeTab = 'tv'; fetchWatchlist()"
-          :class="['mode-tab', { active: mediaTypeTab === 'tv' }]"
-        >
-          <svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="2" y="7" width="20" height="15" rx="2" ry="2"></rect>
-            <polyline points="17 2 12 7 7 2"></polyline>
-          </svg>
-          <span>TV Shows</span>
-        </button>
-        <button 
-          @click="mediaTypeTab = 'movie'; fetchWatchlist()"
-          :class="['mode-tab', { active: mediaTypeTab === 'movie' }]"
-        >
-          <svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <rect x="2" y="2" width="20" height="20" rx="2.18" ry="2.18"></rect>
-            <line x1="7" y1="2" x2="7" y2="22"></line>
-            <line x1="17" y1="12" x2="22" y2="12"></line>
-          </svg>
-          <span>Movies</span>
-        </button>
-      </div>
+    <div class="mode-switcher surface" role="tablist" aria-label="Library">
+      <button
+        v-for="t in tabs"
+        :key="t.value"
+        role="tab"
+        :aria-selected="tab === t.value"
+        :class="['mode-tab', { active: tab === t.value }]"
+        @click="tab = t.value"
+      >
+        {{ t.label }}
+        <span v-if="t.value === 'upcoming' && upcomingCount" class="count">{{ upcomingCount }}</span>
+      </button>
     </div>
 
-    <div v-if="watchlist.length && !(mediaTypeTab === 'tv' && activeTvSubTab !== 'watchlist')" class="list-tools">
+    <div v-if="tab !== 'upcoming' && ofType.length" class="list-tools">
       <input
         v-model="filterText"
         type="search"
         class="list-filter"
-        :placeholder="mediaTypeTab === 'tv' ? 'Filter shows by title' : 'Filter movies by title'"
+        :placeholder="tab === 'tv' ? 'Filter shows by title' : 'Filter movies by title'"
         aria-label="Filter by title"
       />
       <label class="list-sort">
@@ -53,1007 +41,105 @@
       </label>
     </div>
 
-    <div v-if="mediaTypeTab === 'tv'" class="tv-experience">
-      <div class="sub-tab-bar">
-        <button 
-          @click="activeTvSubTab = 'watchlist'"
-          :class="['sub-tab-btn', { active: activeTvSubTab === 'watchlist' }]"
-        >
-          Watch list
-        </button>
-        <button 
-          @click="activeTvSubTab = 'upcoming'"
-          :class="['sub-tab-btn', { active: activeTvSubTab === 'upcoming' }]"
-        >
-          <span>Upcoming</span>
-          <span v-if="upcomingList.length > 0" class="sub-tab-badge">{{ upcomingList.length }}</span>
-        </button>
-      </div>
+    <div v-if="isLoading" class="state">Loading your library…</div>
 
-      <div v-if="isLoading" class="loading-state">
-        <div class="spinner"></div>
-        <p>Loading watchlist...</p>
-      </div>
-
-      <div v-else-if="activeTvSubTab === 'watchlist'" class="tv-sections">
-        
-        <div v-if="watchNextList.length > 0" class="section-group">
-          <div class="section-pill-header">
-            <span class="pill-badge watch-next-badge">Watch next</span>
-          </div>
-
-          <div class="shows-stack">
-            <div 
-              v-for="item in watchNextList" 
-              :key="item.id"
-              class="swipe-action-wrapper"
-              :class="{ 'swipe-active': activeSwipeItemId === item.id }"
-            >
-              <div 
-                class="swipe-action-reveal"
-                :style="{
-                  opacity: activeSwipeItemId === item.id ? Math.min(1, swipeOffset / 50) : 0,
-                  transform: `scale(${activeSwipeItemId === item.id ? Math.min(1, 0.75 + (swipeOffset / 250)) : 0.8})`
-                }"
-              >
-                <div class="swipe-reveal-content">
-                  <svg class="swipe-check-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5">
-                    <polyline points="20 6 9 17 4 12"></polyline>
-                  </svg>
-                  <span class="swipe-text">Watched</span>
-                </div>
-              </div>
-
-              <div 
-                class="ep-card surface"
-                :style="getCardSwipeStyle(item.id)"
-                @touchstart="onTouchStart($event, item)"
-                @touchmove="onTouchMove($event, item)"
-                @touchend="onTouchEnd($event, item)"
-                @pointerdown="onPointerDown($event, item)"
-                @pointermove="onPointerMove($event, item)"
-                @pointerup="onPointerUp($event, item)"
-                @pointercancel="onPointerCancel($event, item)"
-              >
-                <div class="ep-thumb-frame clickable" @click="openDetailModal(item)">
-                  <img 
-                    :src="getEpisodeThumbnail(item)" 
-                    :alt="getEpisodeTitle(item)"
-                    class="ep-episode-still"
-                    @error="onImageError"
-                  />
-                  <div class="thumb-gradient-overlay"></div>
-                  <span class="thumb-code-badge">
-                    {{ getEpisodeProgressCode(item) }}
-                  </span>
-                  <span v-if="getRemainingEps(item) > 0" class="thumb-remaining-badge">
-                    {{ getRemainingEps(item) }} eps left
-                  </span>
-                </div>
-
-                <div class="ep-card-body">
-                  <div class="card-series-header">
-                    <div class="show-title-tag clickable" @click="openDetailModal(item)">
-                      <h3 class="show-card-title">{{ item.movie?.title || item.title }}</h3>
-                      <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                        <polyline points="9 18 15 12 9 6"></polyline>
-                      </svg>
-                    </div>
-                  </div>
-
-                  <h4 class="card-episode-name clickable" @click="openDetailModal(item)">
-                    {{ getEpisodeTitle(item) }}
-                  </h4>
-
-                  <p class="card-episode-desc" v-if="getEpisodeOverview(item)">
-                    {{ truncateText(getEpisodeOverview(item), 130) }}
-                  </p>
-
-                  <div class="card-footer-row">
-                    <div class="card-badges-row">
-                      <span v-if="(item.episodes_watched || 0) + 1 === 1" class="badge-premiere">Premiere</span>
-                      <span v-if="item.favorite" class="badge-fav">Favorite</span>
-                    </div>
-
-                    <div class="card-log-action-row" @click.stop>
-                      <button 
-                        @click="openEditModal(item)" 
-                        :class="['btn-minimal-rate', { rated: item.rating > 0 }]"
-                        :title="item.rating > 0 ? `Rating: ${item.rating}/10` : 'Rate show'"
-                        :aria-label="item.rating > 0 ? `Rating: ${item.rating}/10` : 'Rate show'"
-                      >
-                        <svg class="rate-star-icon" viewBox="0 0 24 24" :fill="item.rating > 0 ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2">
-                          <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                        </svg>
-                        <span v-if="item.rating > 0" class="rate-val">{{ item.rating }}</span>
-                      </button>
-                    </div>
-                  </div>
-                </div>
-
-                <div class="card-side-actions">
-                  <button 
-                    @click="incrementEpisode(item)" 
-                    :class="['circle-check-btn', { completed: getRemainingEps(item) === 0 }]"
-                    :disabled="getRemainingEps(item) === 0"
-                    title="Mark this episode watched"
-                    aria-label="Mark episode watched"
-                  >
-                    <svg class="check-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5">
-                      <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div v-if="haventWatchedList.length > 0" class="section-group">
-          <div class="section-pill-header">
-            <span class="pill-badge on-hold-badge">On hold or dropped</span>
-          </div>
-
-          <div class="shows-stack">
-            <div 
-              v-for="item in haventWatchedList" 
-              :key="item.id" 
-              class="ep-card surface on-hold-card"
-            >
-              <div class="ep-thumb-frame clickable" @click="openDetailModal(item)">
-                <img 
-                  :src="getEpisodeThumbnail(item)" 
-                  :alt="getEpisodeTitle(item)"
-                  class="ep-episode-still"
-                  @error="onImageError"
-                />
-                <div class="thumb-gradient-overlay"></div>
-                <span class="thumb-code-badge">
-                  {{ getEpisodeProgressCode(item) }}
-                </span>
-                <span v-if="getRemainingEps(item) > 0" class="thumb-remaining-badge">
-                  {{ getRemainingEps(item) }} eps left
-                </span>
-              </div>
-
-              <div class="ep-card-body">
-                <div class="card-series-header">
-                  <div class="show-title-tag clickable" @click="openDetailModal(item)">
-                    <h3 class="show-card-title">{{ item.movie?.title || item.title }}</h3>
-                    <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                      <polyline points="9 18 15 12 9 6"></polyline>
-                    </svg>
-                  </div>
-                </div>
-
-                <h4 class="card-episode-name clickable" @click="openDetailModal(item)">
-                  {{ getEpisodeTitle(item) }}
-                </h4>
-
-                <p class="card-episode-desc" v-if="getEpisodeOverview(item)">
-                  {{ truncateText(getEpisodeOverview(item), 130) }}
-                </p>
-
-                <div class="card-footer-row">
-                  <div class="card-badges-row">
-                    <span v-if="item.favorite" class="badge-fav">Favorite</span>
-                  </div>
-
-                  <div class="card-log-action-row" @click.stop>
-                    <button 
-                      @click="openEditModal(item)" 
-                      :class="['btn-minimal-rate', { rated: item.rating > 0 }]"
-                      :title="item.rating > 0 ? `Rating: ${item.rating}/10` : 'Rate show'"
-                      :aria-label="item.rating > 0 ? `Rating: ${item.rating}/10` : 'Rate show'"
-                    >
-                      <svg class="rate-star-icon" viewBox="0 0 24 24" :fill="item.rating > 0 ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2">
-                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                      </svg>
-                      <span v-if="item.rating > 0" class="rate-val">{{ item.rating }}</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-
-              <div class="card-side-actions">
-                <button 
-                  @click="incrementEpisode(item)" 
-                  class="circle-check-btn"
-                  title="Mark this episode watched"
-                  aria-label="Mark episode watched"
-                >
-                  <svg class="check-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3.5">
-                    <polyline points="20 6 9 17 4 12"></polyline>
-                  </svg>
-                </button>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div v-if="watchedHistoryList.length > 0" class="section-group">
-          <div class="section-pill-header">
-            <span class="pill-badge completed-history-badge">Completed</span>
-          </div>
-
-          <div class="shows-stack">
-            <div 
-              v-for="item in watchedHistoryList" 
-              :key="item.id" 
-              class="ep-card surface history-card"
-            >
-              <div class="ep-thumb-frame clickable" @click="openDetailModal(item)">
-                <img 
-                  :src="getEpisodeThumbnail(item)" 
-                  :alt="getEpisodeTitle(item)"
-                  class="ep-episode-still"
-                  @error="onImageError"
-                />
-                <div class="thumb-gradient-overlay"></div>
-                <span class="thumb-code-badge">
-                  {{ getEpisodeProgressCode(item) }}
-                </span>
-              </div>
-
-              <div class="ep-card-body">
-                <div class="card-series-header">
-                  <div class="show-title-tag clickable" @click="openDetailModal(item)">
-                    <h3 class="show-card-title">{{ item.movie?.title || item.title }}</h3>
-                    <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                      <polyline points="9 18 15 12 9 6"></polyline>
-                    </svg>
-                  </div>
-                </div>
-
-                <h4 class="card-episode-name clickable" @click="openDetailModal(item)">
-                  {{ getEpisodeTitle(item) }}
-                </h4>
-
-                <p class="card-episode-desc" v-if="getEpisodeOverview(item)">
-                  {{ truncateText(getEpisodeOverview(item), 130) }}
-                </p>
-
-                <div class="card-footer-row">
-                  <div class="card-badges-row">
-                    <span v-if="item.favorite" class="badge-fav">Favorite</span>
-                  </div>
-
-                  <div class="card-log-action-row" @click.stop>
-                    <button 
-                      @click="openEditModal(item)" 
-                      :class="['btn-minimal-rate', { rated: item.rating > 0 }]"
-                      :title="item.rating > 0 ? `Rating: ${item.rating}/10` : 'Rate show'"
-                      :aria-label="item.rating > 0 ? `Rating: ${item.rating}/10` : 'Rate show'"
-                    >
-                      <svg class="rate-star-icon" viewBox="0 0 24 24" :fill="item.rating > 0 ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2">
-                        <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                      </svg>
-                      <span v-if="item.rating > 0" class="rate-val">{{ item.rating }}</span>
-                    </button>
-                  </div>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div v-if="watchNextList.length === 0 && haventWatchedList.length === 0 && watchedHistoryList.length === 0" class="empty-state surface">
-          <h3>No shows yet</h3>
-          <p>Add a show from Explore and its next episode shows up here.</p>
-          <NuxtLink to="/" class="btn-primary" style="margin-top: 14px;">+ Browse TV Shows</NuxtLink>
-        </div>
-      </div>
-
-      <div v-else-if="activeTvSubTab === 'upcoming'" class="radar-experience">
-        <div class="radar-control-card surface">
-          <div class="radar-info-col">
-            <div class="radar-title-row">
-              <span class="radar-pulse-dot"></span>
-              <h2>Upcoming</h2>
-              <span class="radar-count-tag">{{ upcomingList.length }} Upcoming Episodes Scheduled</span>
-            </div>
-            <p class="radar-desc">Air dates for new episodes of the shows in your watchlist.</p>
-          </div>
-
-          <button @click="syncRadarAirDates" class="btn-sync-radar" :disabled="isSyncingRadar">
-            <svg :class="['sync-icon', { spinning: isSyncingRadar }]" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polyline points="23 4 23 10 17 10"></polyline>
-              <polyline points="1 20 1 14 7 14"></polyline>
-              <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
-            </svg>
-            <span>{{ isSyncingRadar ? 'Checking...' : 'Check air dates' }}</span>
-          </button>
-        </div>
-
-        <div v-if="upcomingList.length > 0" class="radar-schedule-group">
-          <div class="section-pill-header">
-            <span class="pill-badge radar-schedule-badge">Scheduled</span>
-          </div>
-
-          <div class="shows-stack">
-            <div 
-              v-for="item in upcomingList" 
-              :key="item.id" 
-              class="ep-card surface radar-item-card clickable"
-              @click="openDetailModal(item)"
-            >
-              <img 
-                :src="getPosterUrl(item)" 
-                :alt="item.movie?.title || item.title"
-                class="ep-poster"
-                @error="onImageError"
-              />
-
-              <div class="ep-card-body">
-                <div class="show-title-tag">
-                  <h3 class="show-card-title">{{ item.movie?.title || item.title }}</h3>
-                  <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <polyline points="9 18 15 12 9 6"></polyline>
-                  </svg>
-                </div>
-
-                <div class="radar-countdown-row">
-                  <span 
-                    :class="['countdown-badge', { 
-                      'badge-today': getAirDateCountdown(item.movie?.next_air_date).isToday,
-                      'badge-soon': getAirDateCountdown(item.movie?.next_air_date).isSoon && !getAirDateCountdown(item.movie?.next_air_date).isToday,
-                      'badge-future': !getAirDateCountdown(item.movie?.next_air_date).isSoon
-                    }]"
-                  >
-                    {{ getAirDateCountdown(item.movie?.next_air_date).label }}
-                  </span>
-                  <span class="radar-status-pill" v-if="item.movie?.media_status">
-                    {{ item.movie.media_status }}
-                  </span>
-                </div>
-
-                <p class="eps-title-text" v-if="item.movie?.next_episode_name">
-                  <span class="eps-label">Next Ep:</span> <strong>"{{ item.movie?.next_episode_name }}"</strong>
-                </p>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div v-if="ongoingReturningList.length > 0" class="radar-schedule-group">
-          <div class="section-pill-header">
-            <span class="pill-badge on-hold-badge">Returning, no date yet</span>
-          </div>
-
-          <div class="shows-stack">
-            <div 
-              v-for="item in ongoingReturningList" 
-              :key="item.id" 
-              class="ep-card surface radar-item-card clickable"
-              @click="openDetailModal(item)"
-            >
-              <img 
-                :src="getPosterUrl(item)" 
-                :alt="item.movie?.title || item.title"
-                class="ep-poster"
-                @error="onImageError"
-              />
-
-              <div class="ep-card-body">
-                <div class="show-title-tag">
-                  <h3 class="show-card-title">{{ item.movie?.title || item.title }}</h3>
-                  <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <polyline points="9 18 15 12 9 6"></polyline>
-                  </svg>
-                </div>
-
-                <div class="radar-countdown-row">
-                  <span class="countdown-badge badge-tba">No date announced</span>
-                  <span class="radar-status-pill">{{ item.movie?.media_status || 'Ongoing' }}</span>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div v-if="upcomingList.length === 0 && ongoingReturningList.length === 0" class="empty-state surface">
-          <h3>No air dates yet</h3>
-          <p>None of your shows has a new episode date yet. "Check air dates" asks TMDB again.</p>
-          <button @click="syncRadarAirDates" class="btn-primary" style="margin-top: 14px;" :disabled="isSyncingRadar">
-            <span>{{ isSyncingRadar ? 'Checking...' : 'Check air dates' }}</span>
-          </button>
-        </div>
-      </div>
-    </div>
-
-    <div v-else class="movies-experience">
-      <div v-if="isLoading" class="loading-state">
-        <div class="spinner"></div>
-        <p>Loading movies...</p>
-      </div>
-
-      <div v-else-if="watchlist.length === 0" class="empty-state surface">
-        <h3>No movies yet</h3>
-        <NuxtLink to="/" class="btn-primary" style="margin-top: 14px;">+ Browse Movies</NuxtLink>
-      </div>
-
-      <div v-else class="movies-sections-stack">
-        <div v-if="moviesWatchNextList.length > 0" class="section-group">
-          <div class="section-pill-header">
-            <span class="pill-badge watch-next-badge">Watch next</span>
-          </div>
-
-          <div class="movies-grid">
-            <div 
-              v-for="item in moviesWatchNextList" 
-              :key="item.id" 
-              class="surface movie-item-card"
-            >
-              <div class="card-poster clickable" @click="openDetailModal(item)">
-                <img 
-                  :src="getPosterUrl(item)" 
-                  :alt="item.movie?.title || item.title"
-                  class="poster-img"
-                  @error="onImageError"
-                />
-                <span :class="['badge', getStatusBadgeClass(item.status), 'status-badge']">
-                  {{ getStatusLabel(item.status) }}
-                </span>
-                <span v-if="item.favorite" class="favorite-tag">Favorite</span>
-              </div>
-
-              <div class="card-details">
-                <div class="details-top">
-                  <span class="movie-year">{{ formatYear(item.movie?.release_date || item.release_date) }}</span>
-                  <span class="user-rating-pill" v-if="item.rating > 0">
-                    <span class="star-icon">★</span>
-                    <span class="rating-val">{{ item.rating }}/10</span>
-                  </span>
-                </div>
-
-                <div class="show-title-tag clickable" @click="openDetailModal(item)">
-                  <h3 class="show-card-title">{{ item.movie?.title || item.title }}</h3>
-                  <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <polyline points="9 18 15 12 9 6"></polyline>
-                  </svg>
-                </div>
-
-                <p class="director-text" v-if="item.movie?.director">Director: {{ item.movie.director }}</p>
-
-                <div class="movie-card-bottom-row">
-                  <button 
-                    @click.stop="openEditModal(item)" 
-                    :class="['btn-minimal-rate', { rated: item.rating > 0 }]"
-                    :title="item.rating > 0 ? `Rating: ${item.rating}/10` : 'Rate movie'"
-                    :aria-label="item.rating > 0 ? `Rating: ${item.rating}/10` : 'Rate movie'"
-                  >
-                    <svg class="rate-star-icon" viewBox="0 0 24 24" :fill="item.rating > 0 ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2">
-                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                    </svg>
-                    <span v-if="item.rating > 0" class="rate-val">{{ item.rating }}</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div v-if="moviesOnHoldList.length > 0" class="section-group">
-          <div class="section-pill-header">
-            <span class="pill-badge on-hold-badge">On hold or dropped</span>
-          </div>
-
-          <div class="movies-grid">
-            <div 
-              v-for="item in moviesOnHoldList" 
-              :key="item.id" 
-              class="surface movie-item-card"
-            >
-              <div class="card-poster clickable" @click="openDetailModal(item)">
-                <img 
-                  :src="getPosterUrl(item)" 
-                  :alt="item.movie?.title || item.title"
-                  class="poster-img"
-                  @error="onImageError"
-                />
-                <span :class="['badge', getStatusBadgeClass(item.status), 'status-badge']">
-                  {{ getStatusLabel(item.status) }}
-                </span>
-                <span v-if="item.favorite" class="favorite-tag">Favorite</span>
-              </div>
-
-              <div class="card-details">
-                <div class="details-top">
-                  <span class="movie-year">{{ formatYear(item.movie?.release_date || item.release_date) }}</span>
-                  <span class="user-rating-pill" v-if="item.rating > 0">
-                    <span class="star-icon">★</span>
-                    <span class="rating-val">{{ item.rating }}/10</span>
-                  </span>
-                </div>
-
-                <div class="show-title-tag clickable" @click="openDetailModal(item)">
-                  <h3 class="show-card-title">{{ item.movie?.title || item.title }}</h3>
-                  <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <polyline points="9 18 15 12 9 6"></polyline>
-                  </svg>
-                </div>
-
-                <p class="director-text" v-if="item.movie?.director">Director: {{ item.movie.director }}</p>
-
-                <div class="movie-card-bottom-row">
-                  <button 
-                    @click.stop="openEditModal(item)" 
-                    :class="['btn-minimal-rate', { rated: item.rating > 0 }]"
-                    :title="item.rating > 0 ? `Rating: ${item.rating}/10` : 'Rate movie'"
-                    :aria-label="item.rating > 0 ? `Rating: ${item.rating}/10` : 'Rate movie'"
-                  >
-                    <svg class="rate-star-icon" viewBox="0 0 24 24" :fill="item.rating > 0 ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2">
-                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                    </svg>
-                    <span v-if="item.rating > 0" class="rate-val">{{ item.rating }}</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-
-        <div v-if="moviesCompletedList.length > 0" class="section-group">
-          <div class="section-pill-header">
-            <span class="pill-badge completed-history-badge">Completed</span>
-          </div>
-
-          <div class="movies-grid">
-            <div 
-              v-for="item in moviesCompletedList" 
-              :key="item.id" 
-              class="surface movie-item-card"
-            >
-              <div class="card-poster clickable" @click="openDetailModal(item)">
-                <img 
-                  :src="getPosterUrl(item)" 
-                  :alt="item.movie?.title || item.title"
-                  class="poster-img"
-                  @error="onImageError"
-                />
-                <span :class="['badge', getStatusBadgeClass(item.status), 'status-badge']">
-                  {{ getStatusLabel(item.status) }}
-                </span>
-                <span v-if="item.favorite" class="favorite-tag">Favorite</span>
-              </div>
-
-              <div class="card-details">
-                <div class="details-top">
-                  <span class="movie-year">{{ formatYear(item.movie?.release_date || item.release_date) }}</span>
-                  <span class="user-rating-pill" v-if="item.rating > 0">
-                    <span class="star-icon">★</span>
-                    <span class="rating-val">{{ item.rating }}/10</span>
-                  </span>
-                </div>
-
-                <div class="show-title-tag clickable" @click="openDetailModal(item)">
-                  <h3 class="show-card-title">{{ item.movie?.title || item.title }}</h3>
-                  <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <polyline points="9 18 15 12 9 6"></polyline>
-                  </svg>
-                </div>
-
-                <p class="director-text" v-if="item.movie?.director">Director: {{ item.movie.director }}</p>
-
-                <div class="movie-card-bottom-row">
-                  <button 
-                    @click.stop="openEditModal(item)" 
-                    :class="['btn-minimal-rate', { rated: item.rating > 0 }]"
-                    :title="item.rating > 0 ? `Rating: ${item.rating}/10` : 'Rate movie'"
-                    :aria-label="item.rating > 0 ? `Rating: ${item.rating}/10` : 'Rate movie'"
-                  >
-                    <svg class="rate-star-icon" viewBox="0 0 24 24" :fill="item.rating > 0 ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2">
-                      <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                    </svg>
-                    <span v-if="item.rating > 0" class="rate-val">{{ item.rating }}</span>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
-
-    <MediaDetailModal
-      v-if="showDetailModal"
-      :media="activeDetailMedia || activeWatchlistContext?.movie"
-      :title="activeDetailMedia?.title || activeWatchlistContext?.movie?.title || ''"
-      :overview="activeDetailMedia?.overview || activeWatchlistContext?.movie?.overview"
-      :status="activeDetailMedia?.media_status"
-      :is-tv="isTvShowContext"
-      :vote-average="activeDetailMedia?.vote_average"
-      :user-rating="activeWatchlistContext?.rating"
-      :director="activeDetailMedia?.director || activeWatchlistContext?.movie?.director"
-      :cast="activeDetailMedia?.cast || activeWatchlistContext?.movie?.cast"
-      :total-episodes="activeDetailMedia?.total_episodes || activeWatchlistContext?.movie?.total_episodes"
-      :seasons-count="seasonsCount"
-      :selected-season="selectedSeason"
-      :episodes="episodesList"
-      :loading-episodes="isLoadingEpisodes"
-      :watched-count="activeWatchlistContext ? activeWatchlistContext.episodes_watched : null"
-      :is-episode-watched="isEpisodeWatched"
-      @close="showDetailModal = false"
-      @select-season="fetchSeasonEpisodes"
-      @toggle-episode="toggleEpisodeWatched"
-    >
-      <template #actions>
-        <div class="quick-add-bar surface" v-if="activeWatchlistContext">
-          <div class="quick-action-icon-row">
-            <button 
-              @click="toggleFavoriteStatus(activeWatchlistContext)"
-              :class="['icon-action-btn', 'btn-secondary', { active: activeWatchlistContext.favorite }]"
-              :title="activeWatchlistContext.favorite ? 'Favorited' : 'Add to Favorites'"
-              aria-label="Toggle Favorite"
-            >
-              <svg class="action-svg" viewBox="0 0 24 24" :fill="activeWatchlistContext.favorite ? 'var(--accent)' : 'none'" :stroke="activeWatchlistContext.favorite ? 'var(--accent)' : 'currentColor'" stroke-width="2.2">
-                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-              </svg>
-            </button>
-
-            <button 
-              @click="promptDeleteItem(activeWatchlistContext)"
-              class="icon-action-btn btn-danger-icon"
-              title="Remove from watchlist"
-              aria-label="Remove from Watchlist"
-            >
-              <svg class="action-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <polyline points="3 6 5 6 21 6"></polyline>
-                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                <line x1="10" y1="11" x2="10" y2="17"></line>
-                <line x1="14" y1="11" x2="14" y2="17"></line>
-              </svg>
-            </button>
-          </div>
-        </div>
-      </template>
-    </MediaDetailModal>
-
-    <div v-if="showEditModal" class="modal-overlay" @click.self="showEditModal = false">
-      <div class="modal-content header-bar edit-modal-box animate-fade-in">
-        <button @click="showEditModal = false" class="close-btn-fixed" title="Close">&times;</button>
-        
-        <div class="modal-media-header">
-          <img 
-            :src="getPosterUrl(editingItem)" 
-            :alt="editingItem?.movie?.title || editingItem?.title" 
-            class="modal-poster-mini" 
-            @error="onImageError"
+    <template v-else-if="tab === 'tv'">
+      <section v-for="section in showSections" :key="section.title" class="section">
+        <h2 :class="['section-title', { lead: section.lead }]">{{ section.title }}</h2>
+        <p v-if="section.hint" class="section-hint">{{ section.hint }}</p>
+        <div class="show-stack">
+          <ShowCard
+            v-for="entry in section.items"
+            :key="entry.id"
+            :entry="entry"
+            :next="nextEpisode.next(entry)"
+            :checkable="section.checkable"
+            :swipeable="section.lead"
+            @open="openDetail(entry)"
+            @watched="markNextEpisode(entry)"
           />
-          <div class="modal-header-info">
-            <h2 class="modal-title">{{ editingItem?.movie?.title || editingItem?.title }}</h2>
-            <div class="modal-tags-row">
-              <span class="modal-type-badge">{{ editingItem?.movie?.media_type === 'tv' ? 'TV SHOW' : 'MOVIE' }}</span>
-              <span class="modal-year">{{ formatYear(editingItem?.movie?.release_date || editingItem?.movie?.first_air_date) }}</span>
-            </div>
-          </div>
         </div>
-
-        <form @submit.prevent="updateWatchlist" class="modal-form">
-          <div class="form-group">
-            <label class="form-label mb-2">Your rating</label>
-            <StarRatingSlider 
-              v-model="editForm.rating" 
-              size="lg"
-              @change="onSelectRating"
-              aria-label="Your rating"
-            />
-          </div>
-
-          <div class="form-group">
-            <div class="review-label-row">
-              <label>Review & Notes</label>
-              <span class="char-count-text">{{ (editForm.notes || '').length }}/500</span>
-            </div>
-            <textarea 
-              v-model="editForm.notes" 
-              rows="3" 
-              maxlength="500" 
-              class="form-input text-area" 
-              placeholder="Notes or a short review"
-            ></textarea>
-          </div>
-
-          <div class="modal-toggles-box">
-            <label class="cinema-toggle-card" :class="{ 'is-checked': editForm.is_public_feed }">
-              <input 
-                type="checkbox" 
-                v-model="editForm.is_public_feed" 
-                class="sr-only" 
-                aria-label="Show in the Community feed" 
-              />
-              <div class="toggle-lead">
-                <div class="toggle-icon-wrap community-icon">
-                  <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <circle cx="12" cy="12" r="10" />
-                    <line x1="2" y1="12" x2="22" y2="12" />
-                    <path d="M12 2a15.3 15.3 0 0 1 4 10 15.3 15.3 0 0 1-4 10 15.3 15.3 0 0 1-4-10 15.3 15.3 0 0 1 4-10z" />
-                  </svg>
-                </div>
-                <div class="toggle-text-col">
-                  <span class="toggle-title">Publish to Community</span>
-                  <span class="toggle-desc">Show the rating and review in the Community feed</span>
-                </div>
-              </div>
-              <div class="cinema-switch" aria-hidden="true">
-                <span class="switch-thumb"></span>
-              </div>
-            </label>
-
-            <label class="cinema-toggle-card" :class="{ 'is-checked': editForm.favorite }">
-              <input 
-                type="checkbox" 
-                v-model="editForm.favorite" 
-                class="sr-only" 
-                aria-label="Add to Favorites" 
-              />
-              <div class="toggle-lead">
-                <div class="toggle-icon-wrap favorite-icon">
-                  <svg viewBox="0 0 24 24" width="16" height="16" :fill="editForm.favorite ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                    <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z" />
-                  </svg>
-                </div>
-                <div class="toggle-text-col">
-                  <span class="toggle-title">Add to Favorites</span>
-                  <span class="toggle-desc">Show it on your public profile</span>
-                </div>
-              </div>
-              <div class="cinema-switch switch-fav" aria-hidden="true">
-                <span class="switch-thumb"></span>
-              </div>
-            </label>
-          </div>
-
-          <div class="modal-actions modal-actions-split">
-            <button 
-              v-if="editingItem?.rating > 0 || editForm.rating > 0" 
-              type="button" 
-              @click="deleteRatingAndSave" 
-              class="btn-delete-rate"
-              title="Clear rating"
-            >
-              <svg viewBox="0 0 24 24" class="btn-action-icon" fill="none" stroke="currentColor" stroke-width="2">
-                <polyline points="3 6 5 6 21 6"></polyline>
-                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-              </svg>
-              <span>Clear rating</span>
-            </button>
-            <div class="modal-actions-right">
-              <button type="button" @click="showEditModal = false" class="btn-secondary">Cancel</button>
-              <button type="submit" class="btn-primary">Save Changes</button>
-            </div>
-          </div>
-        </form>
+      </section>
+      <div v-if="!showSections.length" class="state">
+        <template v-if="filterText">No show matches "{{ filterText }}".</template>
+        <template v-else>
+          No shows yet. Add one from Explore and its next episode shows up here.
+          <NuxtLink to="/" class="btn-primary">Browse shows</NuxtLink>
+        </template>
       </div>
-    </div>
+    </template>
 
-    <div v-if="showDeleteModal" class="modal-overlay" @click.self="showDeleteModal = false">
-      <div class="modal-content header-bar confirm-delete-dialog animate-fade-in" role="dialog" aria-modal="true" aria-labelledby="confirm-delete-title">
-        <div class="confirm-icon-box">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
-            <polyline points="3 6 5 6 21 6"></polyline>
-            <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-            <line x1="10" y1="11" x2="10" y2="17"></line>
-            <line x1="14" y1="11" x2="14" y2="17"></line>
-          </svg>
+    <template v-else-if="tab === 'movie'">
+      <section v-for="section in movieSections" :key="section.title" class="section">
+        <h2 :class="['section-title', { lead: section.lead }]">{{ section.title }}</h2>
+        <div class="poster-grid">
+          <PosterCard
+            v-for="entry in section.items"
+            :key="entry.id"
+            :item="asTitle(entry)"
+            :entry="section.showStatus ? entry : null"
+            @open="openDetail(entry)"
+          >
+            <template #meta>
+              {{ formatYear(entry.movie?.release_date) }}<template v-if="entry.rating"> · ★ {{ entry.rating }} yours</template>
+            </template>
+          </PosterCard>
         </div>
-        <h3 id="confirm-delete-title" class="confirm-dialog-title">Remove from Watchlist?</h3>
-        <p class="confirm-dialog-desc">
-          Remove <strong>{{ itemToDelete?.movie?.title || itemToDelete?.title || 'this title' }}</strong>? Its progress and rating are deleted too.
-        </p>
-        <div class="confirm-dialog-actions">
-          <button type="button" @click="showDeleteModal = false" class="btn-secondary">
-            Cancel
-          </button>
-          <button type="button" class="btn-danger" :disabled="isDeleting" @click="confirmDeleteItem">
-            <span v-if="isDeleting">Removing...</span>
-            <span v-else>Remove</span>
-          </button>
-        </div>
+      </section>
+      <div v-if="!movieSections.length" class="state">
+        <template v-if="filterText">No movie matches "{{ filterText }}".</template>
+        <template v-else>
+          No movies yet.
+          <NuxtLink to="/" class="btn-primary">Browse movies</NuxtLink>
+        </template>
       </div>
-    </div>
+    </template>
+
+    <UpcomingList v-else :entries="watchlist" :syncing="isSyncing" @open="openDetail" @sync="syncAirDates" />
+
+    <TitleDetail
+      v-if="detailItem"
+      :item="detailItem"
+      @close="detailItem = null"
+      @saved="onSaved"
+      @removed="onRemoved"
+      @toast="showToast"
+    />
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
 import { useAuthStore } from '~/stores/auth'
+
+useHead({ title: 'Watchlist · Cinelog' })
 
 const authStore = useAuthStore()
 const api = useApi()
-const router = useRouter()
+const nextEpisode = useNextEpisode()
+const { formatYear } = useFormatters()
 
-const isLoading = ref(true)
+type Tab = 'tv' | 'movie' | 'upcoming'
+const tabs: { value: Tab; label: string }[] = [
+  { value: 'tv', label: 'Shows' },
+  { value: 'movie', label: 'Movies' },
+  { value: 'upcoming', label: 'Coming up' }
+]
+
+const tab = ref<Tab>('tv')
 const watchlist = ref<any[]>([])
-const mediaTypeTab = ref('tv')
-const activeTvSubTab = ref('watchlist')
+const isLoading = ref(true)
+const isSyncing = ref(false)
+const detailItem = ref<any>(null)
 const toastMessage = ref('')
-
-const showDeleteModal = ref(false)
-const itemToDelete = ref<any>(null)
-const isDeleting = ref(false)
-
-const showEditModal = ref(false)
-const editingItem = ref<any>(null)
-const editForm = ref({
-  status: 'watching',
-  rating: 8.0,
-  favorite: false,
-  notes: '',
-  season_watched: 1,
-  episodes_watched: 0,
-  total_episodes: 0
-})
-
-const showDetailModal = ref(false)
-const activeDetailMedia = ref<any>(null)
-const activeWatchlistContext = ref<any>(null)
-const selectedSeason = ref(1)
-const isLoadingEpisodes = ref(false)
-const episodesList = ref<any[]>([])
-
-const activeSwipeItemId = ref<number | null>(null)
-const swipeOffset = ref(0)
-const isSwiping = ref(false)
-let startX = 0
-let startY = 0
-let isHorizontalGesture = false
-let currentSwipingItem: any = null
-const SWIPE_THRESHOLD = 85
-
-const getCardSwipeStyle = (itemId: number) => {
-  if (activeSwipeItemId.value === itemId && swipeOffset.value > 0) {
-    return {
-      transform: `translateX(${swipeOffset.value}px)`,
-      transition: isSwiping.value ? 'none' : 'transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1)'
-    }
-  }
-  return {
-    transform: 'translateX(0px)',
-    transition: 'transform 0.25s cubic-bezier(0.2, 0.9, 0.3, 1)'
-  }
-}
-
-const handleSwipeStart = (clientX: number, clientY: number, item: any, target: HTMLElement | null) => {
-  if (!target) return false
-  if (target.closest('button') || target.closest('.quick-stars') || target.closest('.mini-star') || target.closest('.card-side-actions') || target.closest('.show-title-tag') || target.closest('.clickable')) {
-    return false
-  }
-  if (getRemainingEps(item) === 0 && item.status === 'completed') {
-    return false
-  }
-  startX = clientX
-  startY = clientY
-  currentSwipingItem = item
-  isHorizontalGesture = false
-  isSwiping.value = true
-  return true
-}
-
-const handleSwipeMove = (clientX: number, clientY: number) => {
-  if (!isSwiping.value || !currentSwipingItem) return
-  const deltaX = clientX - startX
-  const deltaY = clientY - startY
-
-  if (!isHorizontalGesture) {
-    if (Math.abs(deltaX) > 8 || Math.abs(deltaY) > 8) {
-      if (Math.abs(deltaX) > Math.abs(deltaY) && deltaX > 0) {
-        isHorizontalGesture = true
-        activeSwipeItemId.value = currentSwipingItem.id
-      } else {
-        handleSwipeCancel()
-        return
-      }
-    }
-  }
-
-  if (isHorizontalGesture && deltaX > 0) {
-    if (deltaX > SWIPE_THRESHOLD) {
-      swipeOffset.value = SWIPE_THRESHOLD + (deltaX - SWIPE_THRESHOLD) * 0.35
-    } else {
-      swipeOffset.value = deltaX
-    }
-  }
-}
-
-const handleSwipeEnd = () => {
-  if (!isSwiping.value || !currentSwipingItem) {
-    handleSwipeCancel()
-    return
-  }
-
-  const triggeredItem = currentSwipingItem
-  const offset = swipeOffset.value
-  isSwiping.value = false
-
-  if (offset >= SWIPE_THRESHOLD) {
-    if (typeof navigator !== 'undefined' && navigator.vibrate) {
-      try { navigator.vibrate(40) } catch (_) {}
-    }
-    swipeOffset.value = 160
-    setTimeout(() => {
-      incrementEpisode(triggeredItem)
-      setTimeout(() => {
-        handleSwipeCancel()
-      }, 150)
-    }, 120)
-  } else {
-    swipeOffset.value = 0
-    setTimeout(() => {
-      activeSwipeItemId.value = null
-      currentSwipingItem = null
-    }, 250)
-  }
-}
-
-const handleSwipeCancel = () => {
-  isSwiping.value = false
-  swipeOffset.value = 0
-  activeSwipeItemId.value = null
-  currentSwipingItem = null
-  isHorizontalGesture = false
-}
-
-const onTouchStart = (e: TouchEvent, item: any) => {
-  const touch = e.touches[0]
-  handleSwipeStart(touch.clientX, touch.clientY, item, e.target as HTMLElement)
-}
-
-const onTouchMove = (e: TouchEvent, item: any) => {
-  if (!isSwiping.value) return
-  const touch = e.touches[0]
-  handleSwipeMove(touch.clientX, touch.clientY)
-  if (isHorizontalGesture) {
-    e.preventDefault()
-  }
-}
-
-const onTouchEnd = () => {
-  handleSwipeEnd()
-}
-
-const onPointerDown = (e: PointerEvent, item: any) => {
-  if (e.pointerType === 'mouse' && e.button !== 0) return
-  const ok = handleSwipeStart(e.clientX, e.clientY, item, e.target as HTMLElement)
-  if (ok) {
-    (e.currentTarget as HTMLElement)?.setPointerCapture?.(e.pointerId)
-  }
-}
-
-const onPointerMove = (e: PointerEvent) => {
-  handleSwipeMove(e.clientX, e.clientY)
-}
-
-const onPointerUp = () => {
-  handleSwipeEnd()
-}
-
-const onPointerCancel = () => {
-  handleSwipeCancel()
-}
-
-const showToast = (msg: string) => {
-  toastMessage.value = msg
-  setTimeout(() => {
-    toastMessage.value = ''
-  }, 3500)
-}
-
-const isTvShowContext = computed(() => {
-  return activeDetailMedia.value?.media_type === 'tv' || 
-         activeWatchlistContext.value?.movie?.media_type === 'tv' || 
-         mediaTypeTab.value === 'tv'
-})
-
-const seasonsCount = computed(() => {
-  if (activeDetailMedia.value?.seasons?.length) {
-    return activeDetailMedia.value.seasons.length
-  }
-  return activeDetailMedia.value?.total_seasons || activeWatchlistContext.value?.movie?.total_seasons || 1
-})
-
 const filterText = ref('')
 const sortBy = ref<'recent' | 'added' | 'title' | 'rating'>('recent')
+
+let toastTimer: ReturnType<typeof setTimeout> | undefined
+const showToast = (message: string) => {
+  toastMessage.value = message
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => { toastMessage.value = '' }, 3500)
+}
 
 const sortKeys: Record<typeof sortBy.value, (a: any, b: any) => number> = {
   recent: (a, b) => (b.last_watched_at || b.updated_at || '').localeCompare(a.last_watched_at || a.updated_at || ''),
@@ -1062,721 +148,129 @@ const sortKeys: Record<typeof sortBy.value, (a: any, b: any) => number> = {
   rating: (a, b) => (b.rating || 0) - (a.rating || 0)
 }
 
+const ofType = computed(() => watchlist.value.filter((e) => e.movie?.media_type === tab.value))
+
 // Every section goes through the same title filter and sort order.
-const arrange = (items: any[]) => {
+const shown = computed(() => {
   const q = filterText.value.trim().toLowerCase()
-  const shown = q ? items.filter(i => (i.movie?.title || '').toLowerCase().includes(q)) : items
-  return [...shown].sort(sortKeys[sortBy.value])
-}
-
-const isFinished = (item: any) => {
-  const total = getTotalEps(item)
-  return total > 0 && (item.episodes_watched || 0) >= total
-}
-
-const watchNextList = computed(() => arrange(watchlist.value.filter(item =>
-  !isFinished(item) && (item.status === 'watching' || item.status === 'plan_to_watch' || item.status === 'completed')
-)))
-
-const haventWatchedList = computed(() => arrange(watchlist.value.filter(item =>
-  !isFinished(item) && (item.status === 'on_hold' || item.status === 'dropped')
-)))
-
-const watchedHistoryList = computed(() => arrange(watchlist.value.filter(isFinished)))
-
-const moviesWatchNextList = computed(() => arrange(watchlist.value.filter(item =>
-  item.status === 'plan_to_watch' || item.status === 'watching' || !item.status
-)))
-
-const moviesOnHoldList = computed(() => arrange(watchlist.value.filter(item =>
-  item.status === 'on_hold' || item.status === 'dropped'
-)))
-
-const moviesCompletedList = computed(() => arrange(watchlist.value.filter(item =>
-  item.status === 'watched' || item.status === 'completed'
-)))
-
-const isSyncingRadar = ref(false)
-
-const upcomingList = computed(() => {
-  return watchlist.value
-    .filter(item => item.movie?.next_air_date && item.movie.next_air_date !== '')
-    .sort((a, b) => (a.movie?.next_air_date || '').localeCompare(b.movie?.next_air_date || ''))
+  const items = q ? ofType.value.filter((e) => (e.movie?.title || '').toLowerCase().includes(q)) : ofType.value
+  return [...items].sort(sortKeys[sortBy.value])
 })
 
-const ongoingReturningList = computed(() => {
-  return watchlist.value.filter(item => {
-    const isTV = (item.movie?.media_type || item.media_type) === 'tv'
-    const hasUpcoming = item.movie?.next_air_date && item.movie.next_air_date !== ''
-    const isReturning = item.movie?.media_status === 'Returning Series' || item.movie?.media_status === 'In Production' || item.movie?.media_status === 'Planned'
-    return isTV && !hasUpcoming && isReturning
-  })
+const paused = (e: any) => e.status === 'on_hold' || e.status === 'dropped'
+
+const showSections = computed(() => [
+  {
+    title: 'Watch next',
+    lead: true,
+    checkable: true,
+    hint: 'Tick the episode or swipe a card right when you have seen it.',
+    items: shown.value.filter((e) => !nextEpisode.isFinished(e) && !paused(e))
+  },
+  { title: 'On hold or dropped', checkable: true, items: shown.value.filter((e) => !nextEpisode.isFinished(e) && paused(e)) },
+  { title: 'Finished', items: shown.value.filter((e) => nextEpisode.isFinished(e)) }
+].filter((s) => s.items.length))
+
+const movieSections = computed(() => [
+  { title: 'Want to watch', lead: true, items: shown.value.filter((e) => !e.status || e.status === 'plan_to_watch' || e.status === 'watching') },
+  { title: 'On hold or dropped', showStatus: true, items: shown.value.filter(paused) },
+  { title: 'Watched', items: shown.value.filter((e) => e.status === 'completed') }
+].filter((s) => s.items.length))
+
+const upcomingCount = computed(() => {
+  const now = new Date().toISOString().slice(0, 10)
+  return watchlist.value.filter((e) => {
+    const m = e.movie || {}
+    return (m.media_type === 'tv' && m.next_air_date >= now && e.status !== 'dropped') ||
+      (m.media_type === 'movie' && m.release_date > now && e.status !== 'completed')
+  }).length
 })
 
-const syncRadarAirDates = async () => {
-  if (!authStore.isAuth) {
-    showToast('Please sign in first.')
-    return
-  }
+// The detail works with TMDB titles, so a library entry is opened as its title.
+const asTitle = (entry: any) => ({ ...entry.movie, id: entry.movie?.tmdb_id })
+const openDetail = (entry: any) => { detailItem.value = asTitle(entry) }
 
-  isSyncingRadar.value = true
+const fetchLibrary = async () => {
   try {
-    const res = await api.syncRadar()
-    showToast(res.message || 'Air dates checked.')
-    await fetchWatchlist()
-  } catch (err: any) {
-    console.error('Failed to sync radar:', err)
-    showToast('Could not check air dates. Try again.')
-  } finally {
-    isSyncingRadar.value = false
-  }
-}
-
-const getAirDateCountdown = (dateStr?: string) => {
-  if (!dateStr) return { label: 'TBA', isToday: false, isSoon: false, isPast: false }
-  
-  const today = new Date()
-  today.setHours(0, 0, 0, 0)
-  
-  const airDate = new Date(dateStr)
-  airDate.setHours(0, 0, 0, 0)
-  
-  const diffTime = airDate.getTime() - today.getTime()
-  const diffDays = Math.ceil(diffTime / (1000 * 60 * 60 * 24))
-
-  if (diffDays < 0) {
-    return { label: `Aired (${dateStr})`, isToday: false, isSoon: false, isPast: true }
-  } else if (diffDays === 0) {
-    return { label: 'AIRS TODAY', isToday: true, isSoon: true, isPast: false }
-  } else if (diffDays === 1) {
-    return { label: 'TOMORROW', isToday: false, isSoon: true, isPast: false }
-  } else if (diffDays <= 7) {
-    return { label: `In ${diffDays} days (${dateStr})`, isToday: false, isSoon: true, isPast: false }
-  } else {
-    return { label: `Airs ${dateStr}`, isToday: false, isSoon: false, isPast: false }
-  }
-}
-
-const fetchWatchlist = async () => {
-  if (!authStore.isAuth) {
-    router.push('/login')
-    return
-  }
-  isLoading.value = true
-
-  try {
-    const params: any = {
-      media_type: mediaTypeTab.value
-    }
-
-    const res: any = await api.getLibrary(params)
+    const res = await api.getLibrary()
     watchlist.value = res.data || []
-    
-    // Ask the API to fill titles that still have no poster
-    enrichMissingMetadata()
-    fetchEpisodesForList(watchlist.value)
-  } catch (err) {
-    console.error(err)
+    nextEpisode.load(watchlist.value)
+  } catch {
+    showToast('Could not load your library.')
   } finally {
     isLoading.value = false
   }
 }
 
-const tvEpisodeDetails = ref<Record<string, { name: string; overview: string; still_path: string; air_date: string }>>({})
-
-const getEpisodeSeasonAndNumber = (item: any) => {
-  const totalWatched = item.episodes_watched || 0
-  const totalEps = getTotalEps(item)
-  const isFinished = totalEps > 0 && totalWatched >= totalEps
-  const nextWatched = isFinished ? totalWatched : (totalWatched + 1)
-
-  const seasons = item.movie?.seasons || item.seasons || []
-  if (seasons && seasons.length > 0) {
-    let accumulated = 0
-    for (const s of seasons) {
-      if (s.season_number === 0) continue
-      const count = s.episode_count || 0
-      if (nextWatched <= accumulated + count || (isFinished && nextWatched <= accumulated + count)) {
-        const episodeInSeason = Math.max(1, nextWatched - accumulated)
-        return { season: s.season_number || 1, episode: episodeInSeason, isFinished }
-      }
-      accumulated += count
-    }
-  }
-
-  const totalSeasons = item.movie?.total_seasons || 1
-  if (totalSeasons > 1 && totalEps > 0) {
-    const avgPerSeason = Math.ceil(totalEps / totalSeasons)
-    const currentSeason = Math.min(totalSeasons, Math.floor((Math.max(1, nextWatched) - 1) / avgPerSeason) + 1)
-    const currentEpsInSeason = ((Math.max(1, nextWatched) - 1) % avgPerSeason) + 1
-    return { season: currentSeason, episode: currentEpsInSeason, isFinished }
-  }
-
-  return { season: item.season_watched || 1, episode: Math.max(1, nextWatched), isFinished }
+const onSaved = (entry: any) => {
+  const i = watchlist.value.findIndex((e) => e.id === entry.id)
+  if (i >= 0) watchlist.value[i] = entry
+  else watchlist.value.unshift(entry)
+  if (entry.movie?.media_type === 'tv') nextEpisode.load([entry])
 }
 
-const fetchEpisodesForList = async (items: any[]) => {
-  if (!items || items.length === 0) return
-  const tvItems = items.filter(it => (it.movie?.media_type || it.media_type || mediaTypeTab.value) === 'tv')
-  const seasonFetchMap = new Map<string, { tmdbId: number; season: number }>()
+const onRemoved = (title: { id: number; media_type: string }) => {
+  watchlist.value = watchlist.value.filter((e) => !(e.movie?.tmdb_id === title.id && e.movie?.media_type === title.media_type))
+}
 
-  for (const item of tvItems) {
-    const tmdbId = item.movie?.tmdb_id || item.movie?.id || item.tmdb_id
-    if (!tmdbId) continue
-    const { season } = getEpisodeSeasonAndNumber(item)
-    const seasonKey = `${tmdbId}_S${season}`
-    if (!seasonFetchMap.has(seasonKey)) {
-      seasonFetchMap.set(seasonKey, { tmdbId, season })
-    }
+const markNextEpisode = async (entry: any) => {
+  const code = nextEpisode.next(entry).code
+  try {
+    const res = await api.incrementLibraryProgress(entry.id)
+    onSaved(res.data)
+    showToast(res.data.status === 'completed' ? `Finished ${entry.movie?.title}` : `Watched ${code} of ${entry.movie?.title}`)
+  } catch (err: any) {
+    showToast(err?.data?.error || 'Could not save the episode.')
   }
-
-  const promises = Array.from(seasonFetchMap.values()).map(async ({ tmdbId, season }) => {
-    try {
-      const res: any = await $fetch(useApiUrl('/api/tv/season'), {
-        params: { id: tmdbId, season }
-      })
-      if (res?.data && Array.isArray(res.data)) {
-        for (const ep of res.data) {
-          const epKey = `${tmdbId}_S${season}_E${ep.episode_number}`
-          tvEpisodeDetails.value[epKey] = {
-            name: ep.name || `Episode ${ep.episode_number}`,
-            overview: ep.overview || '',
-            still_path: ep.still_path || '',
-            air_date: ep.air_date || ''
-          }
-        }
-      }
-    } catch {
-      // silent
-    }
-  })
-
-  await Promise.allSettled(promises)
 }
 
-const getEpisodeThumbnail = (item: any) => {
-  const tmdbId = item.movie?.tmdb_id || item.movie?.id || item.tmdb_id
-  const { season, episode } = getEpisodeSeasonAndNumber(item)
-  const epKey = `${tmdbId}_S${season}_E${episode}`
-  const ep = tvEpisodeDetails.value[epKey]
-  if (ep?.still_path) {
-    return getEpisodeStillUrl(ep.still_path)
-  }
-  const backdrop = item.movie?.backdrop_path || item.backdrop_path
-  if (backdrop) {
-    return getEpisodeStillUrl(backdrop)
-  }
-  return getPosterUrl(item)
-}
-
-const getEpisodeTitle = (item: any) => {
-  const tmdbId = item.movie?.tmdb_id || item.movie?.id || item.tmdb_id
-  const { season, episode, isFinished } = getEpisodeSeasonAndNumber(item)
-  if (isFinished) return 'All Episodes Completed'
-  const epKey = `${tmdbId}_S${season}_E${episode}`
-  const ep = tvEpisodeDetails.value[epKey]
-  if (ep?.name) return ep.name
-  if (item.movie?.next_episode_name) return item.movie.next_episode_name
-  return `Episode ${episode}`
-}
-
-const getEpisodeOverview = (item: any) => {
-  const tmdbId = item.movie?.tmdb_id || item.movie?.id || item.tmdb_id
-  const { season, episode, isFinished } = getEpisodeSeasonAndNumber(item)
-  if (isFinished) return 'You have completed watching all episodes for this show.'
-  const epKey = `${tmdbId}_S${season}_E${episode}`
-  const ep = tvEpisodeDetails.value[epKey]
-  if (ep?.overview) return ep.overview
-  return item.movie?.overview || ''
-}
-
-const enrichMissingMetadata = async () => {
-  for (const item of watchlist.value) {
-    const m = item.movie || item
-    const hasPoster = m.poster_path && m.poster_path !== ''
-    const tmdbId = m.tmdb_id || m.id
-    if (!hasPoster && tmdbId) {
-      try {
-        const detailRes: any = await $fetch(useApiUrl('/api/detail'), {
-          params: {
-            id: tmdbId,
-            type: m.media_type || mediaTypeTab.value || 'movie'
-          }
-        })
-        if (detailRes?.data?.poster_path) {
-          if (item.movie) {
-            item.movie.poster_path = detailRes.data.poster_path
-            item.movie.backdrop_path = detailRes.data.backdrop_path || item.movie.backdrop_path
-          } else {
-            item.poster_path = detailRes.data.poster_path
-            item.backdrop_path = detailRes.data.backdrop_path || item.backdrop_path
-          }
-        }
-      } catch {
-        // silent
-      }
-    }
+const syncAirDates = async () => {
+  isSyncing.value = true
+  try {
+    const res = await api.syncRadar()
+    showToast(res.message || 'Air dates checked.')
+    await fetchLibrary()
+  } catch {
+    showToast('Could not check air dates. Try again.')
+  } finally {
+    isSyncing.value = false
   }
 }
 
 onMounted(() => {
-  fetchWatchlist()
+  authStore.initAuth()
+  if (!authStore.isAuth) {
+    navigateTo('/login')
+    return
+  }
+  fetchLibrary()
 })
-
-const getTotalEps = (item: any) => {
-  return item.movie?.total_episodes || item.total_episodes || 0
-}
-
-const getRemainingEps = (item: any) => {
-  const total = getTotalEps(item)
-  const watched = item.episodes_watched || 0
-  if (total > 0 && watched >= total) return 0
-  if (total <= 0) return 0
-  return Math.max(0, total - watched)
-}
-
-const getEpisodeProgressCode = (item: any) => {
-  const totalWatched = item.episodes_watched || 0
-  const nextWatched = totalWatched + 1
-  const totalEps = getTotalEps(item)
-
-  if (totalEps > 0 && totalWatched >= totalEps) {
-    return `S${padZero(item.movie?.total_seasons || item.season_watched || 1)} | All Caught Up`
-  }
-
-  const seasons = item.movie?.seasons || item.seasons || []
-  if (seasons && seasons.length > 0) {
-    let accumulated = 0
-    for (const s of seasons) {
-      const count = s.episode_count || 0
-      if (nextWatched <= accumulated + count) {
-        const episodeInSeason = nextWatched - accumulated
-        return `S${padZero(s.season_number || 1)} | E${padZero(episodeInSeason)}`
-      }
-      accumulated += count
-    }
-  }
-
-  // Without season data, guess the season from the episode count
-  const totalSeasons = item.movie?.total_seasons || 1
-  if (totalSeasons > 1 && totalEps > 0) {
-    const avgPerSeason = Math.ceil(totalEps / totalSeasons)
-    const currentSeason = Math.min(totalSeasons, Math.floor(totalWatched / avgPerSeason) + 1)
-    const currentEpsInSeason = (totalWatched % avgPerSeason) + 1
-    return `S${padZero(currentSeason)} | E${padZero(currentEpsInSeason)}`
-  }
-
-  return `S${padZero(item.season_watched || 1)} | E${padZero(nextWatched)}`
-}
-
-const getNextEpsName = (item: any) => {
-  if (item.movie?.next_episode_name) return item.movie.next_episode_name
-  const totalWatched = item.episodes_watched || 0
-  const totalEps = getTotalEps(item)
-  if (totalEps > 0 && totalWatched >= totalEps) return 'Season Completed'
-  const nextNum = totalWatched + 1
-  return `Episode ${nextNum}`
-}
-
-const getEpisodeStillUrl = (path: string) => {
-  if (!path || path === 'null' || path === 'undefined') {
-    return '/poster-placeholder.svg'
-  }
-  if (path.startsWith('http://') || path.startsWith('https://')) {
-    return path
-  }
-  if (path.startsWith('/uploads/') || path.startsWith('uploads/')) {
-    return useApiUrl(path)
-  }
-  return `https://image.tmdb.org/t/p/w500${path.startsWith('/') ? path : '/' + path}`
-}
-
-const openDetailModal = async (contextItem: any) => {
-  let movieObj = contextItem.movie ? contextItem.movie : contextItem
-  activeWatchlistContext.value = contextItem.movie ? contextItem : null
-  activeDetailMedia.value = { ...movieObj }
-  showDetailModal.value = true
-  selectedSeason.value = activeWatchlistContext.value?.season_watched || 1
-
-  const tmdbId = activeDetailMedia.value?.tmdb_id || activeDetailMedia.value?.id
-  const mediaType = activeDetailMedia.value?.media_type || mediaTypeTab.value || 'movie'
-
-  if (tmdbId) {
-    try {
-      const detailRes: any = await $fetch(useApiUrl('/api/detail'), {
-        params: {
-          id: tmdbId,
-          type: mediaType
-        }
-      })
-      if (detailRes?.data) {
-        activeDetailMedia.value = { ...activeDetailMedia.value, ...detailRes.data }
-
-        if (contextItem && contextItem.movie) {
-          contextItem.movie.poster_path = detailRes.data.poster_path || contextItem.movie.poster_path
-          contextItem.movie.backdrop_path = detailRes.data.backdrop_path || contextItem.movie.backdrop_path
-          contextItem.movie.overview = detailRes.data.overview || contextItem.movie.overview
-          contextItem.movie.director = detailRes.data.director || contextItem.movie.director
-        }
-        const match = watchlist.value.find(w => w.id === contextItem.id || (w.movie && (w.movie.id === movieObj.id || w.movie.tmdb_id === tmdbId)))
-        if (match && match.movie) {
-          match.movie.poster_path = detailRes.data.poster_path || match.movie.poster_path
-          match.movie.backdrop_path = detailRes.data.backdrop_path || match.movie.backdrop_path
-        }
-      }
-    } catch (e) {
-      console.error(e)
-    }
-
-    if (isTvShowContext.value) {
-      await fetchSeasonEpisodes(selectedSeason.value)
-    }
-  }
-}
-
-const fetchSeasonEpisodes = async (seasonNum: number) => {
-  selectedSeason.value = seasonNum
-  isLoadingEpisodes.value = true
-  try {
-    const tmdbId = activeDetailMedia.value?.tmdb_id || activeDetailMedia.value?.id
-    const res: any = await $fetch(useApiUrl('/api/tv/season'), {
-      params: {
-        id: tmdbId,
-        season: seasonNum
-      }
-    })
-    episodesList.value = res.data || []
-  } catch (err) {
-    console.error(err)
-  } finally {
-    isLoadingEpisodes.value = false
-  }
-}
-
-const getGlobalEpisodeNumber = (seasonNumber: number, epsNumber: number) => {
-  const seasons = activeDetailMedia.value?.seasons || activeWatchlistContext.value?.movie?.seasons || []
-  if (seasons && seasons.length > 0) {
-    let accumulated = 0
-    for (const s of seasons) {
-      if (s.season_number === 0 && seasonNumber !== 0) continue
-      if (s.season_number < seasonNumber) {
-        accumulated += s.episode_count || 0
-      }
-    }
-    return accumulated + epsNumber
-  }
-
-  // Without season data, guess the season from the episode count
-  const totalSeasons = activeDetailMedia.value?.total_seasons || activeWatchlistContext.value?.movie?.total_seasons || seasonsCount.value || 1
-  const totalEps = activeDetailMedia.value?.total_episodes || activeWatchlistContext.value?.movie?.total_episodes || 0
-  if (totalSeasons > 1 && totalEps > 0) {
-    const avgPerSeason = Math.ceil(totalEps / totalSeasons)
-    return ((seasonNumber - 1) * avgPerSeason) + epsNumber
-  }
-
-  return epsNumber
-}
-
-const isEpisodeWatched = (epsNumber: number) => {
-  if (!activeWatchlistContext.value) return false
-  const watchedEps = activeWatchlistContext.value.episodes_watched || 0
-  const totalEps = activeWatchlistContext.value.total_episodes || activeWatchlistContext.value.movie?.total_episodes || 0
-  
-  if (totalEps > 0 && watchedEps >= totalEps) {
-    return true
-  }
-
-  const globalEps = getGlobalEpisodeNumber(selectedSeason.value, epsNumber)
-  return globalEps <= watchedEps
-}
-
-const toggleEpisodeWatched = async (epsNumber: number) => {
-  const globalEps = getGlobalEpisodeNumber(selectedSeason.value, epsNumber)
-  const isWatched = isEpisodeWatched(epsNumber)
-  const targetEpsCount = isWatched ? Math.max(0, globalEps - 1) : globalEps
-  const totalEps = activeWatchlistContext.value?.total_episodes || activeWatchlistContext.value?.movie?.total_episodes || activeDetailMedia.value?.total_episodes || 0
-
-  if (!activeWatchlistContext.value) {
-    try {
-      const res: any = await api.addLibraryItem({
-        tmdb_id: activeDetailMedia.value.id || activeDetailMedia.value.tmdb_id,
-        media_type: activeDetailMedia.value.media_type || 'tv',
-        title: activeDetailMedia.value.title || activeDetailMedia.value.name,
-        overview: activeDetailMedia.value.overview,
-        poster_path: activeDetailMedia.value.poster_path,
-        backdrop_path: activeDetailMedia.value.backdrop_path,
-        release_date: activeDetailMedia.value.release_date || activeDetailMedia.value.first_air_date,
-        vote_average: activeDetailMedia.value.vote_average,
-        director: activeDetailMedia.value.director,
-        cast: activeDetailMedia.value.cast,
-        total_seasons: activeDetailMedia.value.total_seasons || seasonsCount.value,
-        total_episodes: activeDetailMedia.value.total_episodes,
-        status: (totalEps > 0 && targetEpsCount >= totalEps) ? 'completed' : 'watching',
-        season_watched: selectedSeason.value,
-        episodes_watched: targetEpsCount
-      })
-      if (res.data) {
-        activeWatchlistContext.value = res.data
-        fetchWatchlist()
-        showToast(`Saved: S${padZero(selectedSeason.value)} E${padZero(epsNumber)} (${targetEpsCount} eps watched)`)
-      }
-    } catch (err) {
-      console.error(err)
-    }
-    return
-  }
-
-  try {
-    const res: any = await api.setLibraryProgress(activeWatchlistContext.value.id, {
-      season_watched: selectedSeason.value,
-      episodes_watched: targetEpsCount
-    })
-
-    if (res.data) {
-      activeWatchlistContext.value.season_watched = res.data.season_watched
-      activeWatchlistContext.value.episodes_watched = res.data.episodes_watched
-      activeWatchlistContext.value.status = res.data.status
-      fetchWatchlist()
-
-      if (res.data.status === 'completed') {
-        showToast('Series completed.')
-      } else {
-        showToast(`Progress: S${padZero(selectedSeason.value)} E${padZero(epsNumber)} (${res.data.episodes_watched} eps)`)
-      }
-    }
-  } catch (err) {
-    console.error(err)
-  }
-}
-
-const updateItemRating = async (item: any, rating: number) => {
-  if (!item || !item.id) return
-  const newRating = Number(rating || 0)
-  item.rating = newRating
-
-  const isMovie = (item.movie?.media_type || item.media_type || currentMediaType.value) === 'movie'
-  let currentStatus = item.status
-  if (isMovie && newRating > 0) {
-    currentStatus = 'completed'
-  } else {
-    const total = getTotalEps(item)
-    const isFinished = total > 0 && (item.episodes_watched || 0) >= total
-    currentStatus = isFinished ? 'completed' : (item.status === 'completed' ? 'watching' : (item.status || 'watching'))
-  }
-
-  try {
-    const res: any = await api.updateLibraryItem(item.id, {
-      rating: newRating,
-      status: currentStatus,
-      favorite: item.favorite,
-      notes: item.notes || '',
-      episodes_watched: item.episodes_watched || 0,
-      season_watched: item.season_watched || 1
-    })
-    if (res.data) {
-      item.rating = res.data.rating
-      item.status = res.data.status
-      if (activeWatchlistContext.value && activeWatchlistContext.value.id === item.id) {
-        activeWatchlistContext.value.rating = res.data.rating
-        activeWatchlistContext.value.status = res.data.status
-      }
-      showToast(newRating > 0 ? `Rated ${newRating}/10` : 'Rating removed')
-    }
-  } catch (err) {
-    console.error('Failed to update rating:', err)
-  }
-}
-
-const toggleFavoriteStatus = async (item: any) => {
-  const newFavState = !item.favorite
-  try {
-    const res: any = await api.updateLibraryItem(item.id, {
-        status: item.status,
-        rating: item.rating,
-        favorite: newFavState,
-        notes: item.notes || '',
-        season_watched: item.season_watched,
-        episodes_watched: item.episodes_watched,
-        total_episodes: item.total_episodes
-    })
-    if (res.data) {
-      item.favorite = newFavState
-      if (activeWatchlistContext.value) {
-        activeWatchlistContext.value.favorite = newFavState
-      }
-      fetchWatchlist()
-      showToast(newFavState ? 'Added to favorites.' : 'Removed from favorites.')
-    }
-  } catch (err) {
-    console.error(err)
-  }
-}
-
-const { getPosterUrl, getBackdropUrl, onImageError, padZero, formatYear, getStatusLabel } = useFormatters()
-
-const truncateText = (text: string, len: number) => {
-  if (!text) return ''
-  return text.length > len ? text.substring(0, len) + '...' : text
-}
-
-const getStatusBadgeClass = (status: string) => {
-  switch (status) {
-    case 'watching': return 'badge-watching'
-    case 'completed': return 'badge-completed'
-    default: return 'badge-plan'
-  }
-}
-
-const incrementEpisode = async (item: any) => {
-  const total = getTotalEps(item)
-  if (total > 0 && item.episodes_watched >= total) {
-    showToast('Every episode is already watched.')
-    return
-  }
-
-  try {
-    const res: any = await api.incrementLibraryProgress(item.id)
-    if (res.data) {
-      item.episodes_watched = res.data.episodes_watched
-      item.season_watched = res.data.season_watched
-      item.status = res.data.status
-      fetchWatchlist()
-
-      if (res.data.status === 'completed') {
-        showToast('Series completed.')
-      } else {
-        showToast(`Episode logged (${getEpisodeProgressCode(item)})`)
-      }
-    }
-  } catch (err) {
-    console.error(err)
-  }
-}
-
-const openEditModal = (item: any) => {
-  editingItem.value = item
-  const initialRating = item.rating || 0
-  const isMovie = (item.movie?.media_type || item.media_type || currentMediaType.value) === 'movie'
-  editForm.value = {
-    status: (isMovie && initialRating > 0) ? 'completed' : (item.status || (initialRating > 0 ? 'completed' : 'plan_to_watch')),
-    rating: initialRating,
-    favorite: item.favorite || false,
-    notes: item.notes || item.review || '',
-    review: item.review || item.notes || '',
-    is_public_feed: typeof item.is_public_feed === 'boolean' ? item.is_public_feed : true,
-    season_watched: item.season_watched || 1,
-    episodes_watched: item.episodes_watched || 0,
-    total_episodes: item.total_episodes || item.movie?.total_episodes || 0
-  }
-  showEditModal.value = true
-}
-
-const onSelectRating = (score: number) => {
-  editForm.value.rating = score
-  const isMovie = (editingItem.value?.movie?.media_type || editingItem.value?.media_type || currentMediaType.value) === 'movie'
-  if (score > 0 && (isMovie || editForm.value.status === 'plan_to_watch' || !editForm.value.status)) {
-    editForm.value.status = 'completed'
-  }
-}
-
-const clearRating = () => {
-  editForm.value.rating = 0
-}
-
-const deleteRatingAndSave = async () => {
-  if (!editingItem.value) return
-  editForm.value.rating = 0
-  const isMovie = (editingItem.value?.movie?.media_type || editingItem.value?.media_type || currentMediaType.value) === 'movie'
-  if (isMovie && editForm.value.status === 'completed') {
-    editForm.value.status = 'watching'
-  }
-  try {
-    await api.updateLibraryItem(editingItem.value.id, editForm.value)
-    showEditModal.value = false
-    fetchWatchlist()
-    showToast('Rating cleared.')
-  } catch (err: any) {
-    showToast(err?.data?.error || 'Failed to delete rating.')
-  }
-}
-
-const updateWatchlist = async () => {
-  if (!editingItem.value) return
-  try {
-    await api.updateLibraryItem(editingItem.value.id, editForm.value)
-    showEditModal.value = false
-    fetchWatchlist()
-    showToast('Saved.')
-  } catch (err: any) {
-    showToast(err?.data?.error || 'Failed to update watchlist.')
-  }
-}
-
-const toggleMovieWatched = async (item: any) => {
-  const newStatus = item.status === 'completed' ? 'watching' : 'completed'
-  try {
-    const res: any = await api.updateLibraryItem(item.id, {
-      status: newStatus,
-      rating: item.rating || 0,
-      favorite: item.favorite,
-      notes: item.notes || ''
-    })
-    if (res.data) {
-      item.status = res.data.status
-      fetchWatchlist()
-      if (newStatus === 'completed') {
-        showToast('Marked as watched.')
-      } else {
-        showToast('Moved back to watching.')
-      }
-    }
-  } catch (err) {
-    console.error('Failed to toggle movie status:', err)
-  }
-}
-
-const promptDeleteItem = (item: any) => {
-  if (!item) return
-  itemToDelete.value = item
-  showDeleteModal.value = true
-}
-
-const confirmDeleteItem = async () => {
-  if (!itemToDelete.value) return
-  isDeleting.value = true
-  try {
-    const id = itemToDelete.value.id || itemToDelete.value
-    await api.deleteLibraryItem(id)
-    showDeleteModal.value = false
-    itemToDelete.value = null
-    showDetailModal.value = false
-    showEditModal.value = false
-    activeWatchlistContext.value = null
-    fetchWatchlist()
-    showToast('Title removed from watchlist.')
-  } catch (err: any) {
-    showToast(err?.data?.error || 'Failed to remove from watchlist.')
-  } finally {
-    isDeleting.value = false
-  }
-}
 </script>
 
 <style scoped>
+.library-page {
+  display: flex;
+  flex-direction: column;
+  gap: 18px;
+  max-width: 900px;
+  margin: 0 auto;
+  padding-bottom: 40px;
+}
+
 .toast-notification {
   position: fixed;
   top: 80px;
   right: 24px;
   z-index: 10000;
-  background: var(--accent);
-  color: var(--accent-ink);
-  padding: 12px 20px;
-  border-radius: 8px;
-  font-weight: 700;
-  font-size: 0.88rem;
   display: flex;
   align-items: center;
   gap: 10px;
+  padding: 12px 20px;
+  border-radius: 8px;
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-size: 0.88rem;
+  font-weight: 700;
 }
 
 .toast-icon {
@@ -1784,189 +278,34 @@ const confirmDeleteItem = async () => {
   height: 18px;
 }
 
-.icon-inline {
-  width: 16px;
-  height: 16px;
-}
-
-.check-svg {
-  width: 20px;
-  height: 20px;
-}
-
-.quick-add-bar {
-  padding: 14px;
-  border-radius: 10px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-.rating-header-flex {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 6px;
-}
-
-.rating-prompt-label {
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-  font-weight: 600;
-}
-
-.rating-score-highlight {
-  font-size: 0.84rem;
-  color: var(--accent-star);
-  font-weight: 700;
-}
-
-.rating-score-highlight.muted {
-  font-size: 0.76rem;
-  color: var(--text-muted);
-  font-weight: 500;
-}
-
-.card-rating-quick-bar {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  margin-top: 8px;
-  padding-top: 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
-}
-
-.rating-prompt-text {
-  font-size: 0.74rem;
-  color: var(--text-muted);
-  font-weight: 600;
-}
-
-.quick-stars {
-  display: flex;
-  align-items: center;
-  gap: 2px;
-}
-
-.mini-star {
-  font-size: 0.92rem;
-  color: #3f3f46;
-  cursor: pointer;
-  transition: all 0.15s ease;
-  line-height: 1;
-}
-
-.mini-star:hover {
-  transform: scale(1.25);
-  color: var(--accent-star);
-}
-
-.mini-star.active {
-  color: var(--accent-star);
-}
-
-.quick-rating-num {
-  font-size: 0.74rem;
-  font-weight: 700;
-  color: var(--accent-star);
-  margin-left: 2px;
-}
-
-.quick-action-icon-row {
-  display: flex;
-  gap: 10px;
-  width: 100%;
-}
-
-.icon-action-btn {
-  flex: 1;
-  height: 42px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  padding: 0;
-  border: 1px solid var(--border-subtle);
-}
-
-.icon-action-btn:hover {
-  transform: translateY(-2px);
-}
-
-.icon-action-btn.btn-primary {
-  background: var(--accent);
-  color: var(--accent-ink);
-  border-color: var(--accent);
-  box-shadow: 0 4px 14px rgba(240, 169, 59, 0.35);
-}
-
-.icon-action-btn.btn-primary:hover {
-  background: var(--accent-hover);
-  box-shadow: 0 6px 20px rgba(240, 169, 59, 0.5);
-}
-
-.icon-action-btn.btn-secondary {
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--text-secondary);
-}
-
-.icon-action-btn.btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
-}
-
-.icon-action-btn.btn-secondary.active {
-  background: rgba(240, 169, 59, 0.15);
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.action-svg {
-  width: 20px;
-  height: 20px;
-}
-
-.ep-container {
-  max-width: 860px;
-  margin: 0 auto;
-}
-
-.top-nav-bar {
-  display: flex;
-  justify-content: center;
-  margin-bottom: 20px;
-}
-
 .mode-switcher {
   display: flex;
+  gap: 6px;
+  align-self: center;
+  width: 100%;
+  max-width: 420px;
   padding: 4px;
   border-radius: 10px;
-  gap: 6px;
-  width: 100%;
-  max-width: 320px;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
 }
 
 .mode-tab {
   flex: 1;
-  background: transparent;
-  border: none;
-  color: var(--text-secondary);
-  padding: 9px;
-  border-radius: 6px;
-  font-weight: 700;
-  font-size: 0.88rem;
-  cursor: pointer;
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  transition: all 0.18s ease;
+  gap: 6px;
+  padding: 9px;
+  border: none;
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s;
 }
 
 .mode-tab.active {
@@ -1974,1347 +313,35 @@ const confirmDeleteItem = async () => {
   color: var(--accent-ink);
 }
 
-/* Watch list / upcoming tabs */
-.sub-tab-bar {
-  display: flex;
-  border-bottom: 1px solid var(--border-subtle);
-  margin-bottom: 24px;
-}
-
-.sub-tab-btn {
-  flex: 1;
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  font-weight: 800;
-  font-size: 0.9rem;
-  padding: 12px;
-  cursor: pointer;
-  letter-spacing: 0.05em;
-  position: relative;
-  transition: color 0.18s;
-}
-
-.sub-tab-btn.active {
-  color: #ffffff;
-}
-
-.sub-tab-btn.active::after {
-  content: '';
-  position: absolute;
-  bottom: -1px;
-  left: 0;
-  right: 0;
-  height: 2px;
-  background: var(--accent);
-}
-
-/* Sections */
-.section-group {
-  margin-bottom: 24px;
-}
-
-.section-pill-header {
-  margin-bottom: 12px;
-}
-
-.pill-badge {
-  display: inline-block;
-  padding: 3px 12px;
-  border-radius: 6px;
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.04em;
-  text-transform: uppercase;
-}
-
-.watch-next-badge {
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-
-.history-badge {
-  background: #262b33;
-  color: #a1a1aa;
-}
-
-.idle-badge {
-  background: #3f3f46;
-  color: #e4e4e7;
-}
-
-/* Episode cards */
-.shows-stack {
-  display: flex;
-  flex-direction: column;
-  gap: 12px;
-}
-
-/* Swipe to mark watched */
-.swipe-action-wrapper {
-  position: relative;
-  overflow: hidden;
+.count {
+  min-width: 20px;
+  padding: 1px 6px;
   border-radius: 10px;
-  touch-action: pan-y;
-}
-
-.swipe-action-reveal {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(90deg, #15803d 0%, var(--accent-success) 100%);
-  border-radius: 10px;
-  display: flex;
-  align-items: center;
-  padding-left: 28px;
-  color: #ffffff;
-  z-index: 1;
-  pointer-events: none;
-  transition: opacity 0.1s ease, transform 0.15s ease;
-  box-shadow: inset 0 0 20px rgba(0, 0, 0, 0.3);
-}
-
-.swipe-reveal-content {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  font-weight: 800;
-  font-size: 1.1rem;
-  color: #ffffff;
-  text-shadow: 0 2px 8px rgba(0, 0, 0, 0.4);
-}
-
-.swipe-check-icon {
-  width: 28px;
-  height: 28px;
-}
-
-.swipe-text {
-  letter-spacing: 0.03em;
-  text-transform: uppercase;
-}
-
-.ep-card {
-  position: relative;
-  z-index: 2;
-  display: flex;
-  align-items: stretch;
-  gap: 16px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  user-select: none;
-  touch-action: pan-y;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.ep-card:hover {
-  border-color: rgba(240, 169, 59, 0.35);
-  box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.7), 0 0 20px -5px rgba(240, 169, 59, 0.15);
-  transform: translateY(-2px);
-}
-
-.ep-thumb-frame {
-  position: relative;
-  width: 175px;
-  min-height: 105px;
-  border-radius: 8px;
-  overflow: hidden;
-  flex-shrink: 0;
-  background: #12151a;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.ep-episode-still {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.35s ease;
-}
-
-.ep-thumb-frame:hover .ep-episode-still {
-  transform: scale(1.06);
-}
-
-.thumb-gradient-overlay {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(0, 0, 0, 0.1) 0%, rgba(0, 0, 0, 0.8) 100%);
-  pointer-events: none;
-}
-
-.thumb-code-badge {
-  position: absolute;
-  bottom: 6px;
-  left: 6px;
-  background: rgba(14, 16, 21, 0.88);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  border: 1px solid rgba(255, 255, 255, 0.15);
-  color: #ffffff;
-  font-size: 0.72rem;
-  font-weight: 800;
-  letter-spacing: 0.02em;
-  padding: 2px 6px;
-  border-radius: 4px;
-  z-index: 2;
-}
-
-.thumb-remaining-badge {
-  position: absolute;
-  top: 6px;
-  right: 6px;
-  background: rgba(240, 169, 59, 0.85);
-  backdrop-filter: blur(6px);
-  -webkit-backdrop-filter: blur(6px);
-  color: #ffffff;
-  font-size: 0.65rem;
-  font-weight: 800;
-  padding: 2px 6px;
-  border-radius: 4px;
-  z-index: 2;
-}
-
-.ep-card-body {
-  flex: 1;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  gap: 3px;
-  min-width: 0;
-}
-
-.card-series-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-}
-
-.show-title-tag {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  cursor: pointer;
-  width: fit-content;
-  max-width: 100%;
-}
-
-.show-card-title {
-  font-size: 0.95rem;
-  font-weight: 800;
-  color: #ffffff;
-  letter-spacing: -0.01em;
-  line-height: 1.2;
-  transition: color 0.15s ease;
-  margin: 0;
-}
-
-.chevron-icon {
-  width: 14px;
-  height: 14px;
-  min-width: 14px;
-  min-height: 14px;
-  color: var(--text-muted);
-  transition: transform 0.2s ease, color 0.2s ease;
-  flex-shrink: 0;
-}
-
-.show-title-tag:hover .show-card-title {
+  background: var(--accent-ink);
   color: var(--accent);
-}
-
-.show-title-tag:hover .chevron-icon {
-  color: var(--accent);
-  transform: translateX(2px);
-}
-
-.card-episode-name {
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: #e2e8f0;
-  line-height: 1.25;
-  margin: 2px 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  cursor: pointer;
-  transition: color 0.15s ease;
-}
-
-.card-episode-name:hover {
-  color: #ffffff;
-}
-
-.card-episode-desc {
-  font-size: 0.78rem;
-  color: var(--text-secondary);
-  line-height: 1.4;
-  margin: 0 0 6px 0;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.card-footer-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 10px;
-  margin-top: auto;
-}
-
-.circle-check-btn {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: #262b33;
-  border: 1px solid var(--border-subtle);
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: all 0.2s ease;
-  margin-left: 8px;
-}
-
-.circle-check-btn:hover:not(:disabled) {
-  background: var(--accent);
-  color: var(--accent-ink);
-  border-color: var(--accent);
-  transform: scale(1.06);
-}
-
-.circle-check-btn.completed,
-.circle-check-btn:disabled {
-  background: var(--accent-success);
-  color: #ffffff;
-  border-color: var(--accent-success);
-  cursor: default;
-  transform: none;
-}
-
-.sub-tab-badge {
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-size: 0.68rem;
-  font-weight: 800;
-  padding: 2px 7px;
-  border-radius: 10px;
-  margin-left: 8px;
-}
-
-/* Upcoming */
-.radar-experience {
-  display: flex;
-  flex-direction: column;
-  gap: 24px;
-}
-
-.radar-control-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 20px;
-  padding: 20px 24px;
-  border-radius: 14px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  flex-wrap: wrap;
-}
-
-.radar-info-col {
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.radar-title-row {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  flex-wrap: wrap;
-}
-
-.radar-title-row h2 {
-  font-size: 1.25rem;
-  font-weight: 800;
-  color: #ffffff;
-  margin: 0;
-}
-
-.radar-pulse-dot {
-  width: 10px;
-  height: 10px;
-  border-radius: 50%;
-  background: var(--accent-success);
-  box-shadow: 0 0 10px var(--accent-success);
-  animation: pulseDot 2s infinite ease-in-out;
-}
-
-@keyframes pulseDot {
-  0%, 100% { opacity: 1; transform: scale(1); }
-  50% { opacity: 0.4; transform: scale(0.85); }
-}
-
-.radar-count-tag {
-  font-size: 0.76rem;
-  font-weight: 700;
-  color: var(--text-secondary);
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--border-subtle);
-  padding: 2px 10px;
-  border-radius: 6px;
-}
-
-.radar-desc {
-  font-size: 0.84rem;
-  color: var(--text-muted);
-  margin: 0;
-}
-
-.btn-sync-radar {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  background: rgba(240, 169, 59, 0.12);
-  border: 1px solid var(--border-accent);
-  color: var(--accent);
-  padding: 9px 18px;
-  border-radius: 8px;
-  font-size: 0.84rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s ease;
-  white-space: nowrap;
-}
-
-.btn-sync-radar:hover:not(:disabled) {
-  background: var(--accent);
-  color: var(--accent-ink);
-  transform: translateY(-1px);
-}
-
-.btn-sync-radar:disabled {
-  opacity: 0.6;
-  cursor: not-allowed;
-}
-
-.sync-icon {
-  width: 16px;
-  height: 16px;
-}
-
-.sync-icon.spinning {
-  animation: spin 1s linear infinite;
-}
-
-@keyframes spin {
-  100% { transform: rotate(360deg); }
-}
-
-.radar-schedule-group {
-  margin-bottom: 8px;
-}
-
-.radar-schedule-badge {
-  background: #1e3a8a;
-  color: #93c5fd;
-  border: 1px solid rgba(147, 197, 253, 0.3);
-}
-
-.ep-poster {
-  width: 68px;
-  height: 98px;
-  object-fit: cover;
-  border-radius: 8px;
-  flex-shrink: 0;
-  border: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.radar-item-card {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  padding: 12px 14px;
-  border-radius: 12px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  transition: transform 0.2s ease, border-color 0.2s ease;
-}
-
-.radar-item-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(240, 169, 59, 0.4);
-  box-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.6), 0 0 16px -4px rgba(240, 169, 59, 0.15);
-}
-
-.radar-countdown-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-  margin: 4px 0 2px 0;
-}
-
-.countdown-badge {
-  font-size: 0.78rem;
-  font-weight: 800;
-  padding: 3px 10px;
-  border-radius: 6px;
-  letter-spacing: 0.02em;
-}
-
-.countdown-badge.badge-today {
-  background: rgba(239, 68, 68, 0.2);
-  border: 1px solid rgba(239, 68, 68, 0.6);
-  color: var(--accent-warning);
-  box-shadow: 0 0 10px rgba(239, 68, 68, 0.3);
-}
-
-.countdown-badge.badge-soon {
-  background: rgba(234, 179, 8, 0.16);
-  border: 1px solid rgba(234, 179, 8, 0.45);
-  color: var(--accent-hover);
-}
-
-.countdown-badge.badge-future {
-  background: rgba(59, 130, 246, 0.14);
-  border: 1px solid rgba(59, 130, 246, 0.35);
-  color: #93c5fd;
-}
-
-.countdown-badge.badge-tba {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-muted);
-}
-
-.radar-status-pill {
-  font-size: 0.72rem;
-  font-weight: 700;
-  color: var(--text-muted);
-  background: rgba(255, 255, 255, 0.04);
-  padding: 2px 8px;
-  border-radius: 4px;
-}
-
-.btn-radar-details {
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--border-subtle);
-  color: #ffffff;
-  font-size: 0.76rem;
-  font-weight: 700;
-  padding: 8px 14px;
-  border-radius: 8px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.btn-radar-details:hover {
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-/* Movies */
-.movies-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
-  gap: 18px;
-}
-
-.movie-item-card {
-  overflow: hidden;
-  display: flex;
-  flex-direction: column;
-  border-radius: 10px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  transition: all 0.2s ease;
-}
-
-.movie-item-card:hover {
-  border-color: var(--border-accent);
-  transform: translateY(-3px);
-}
-
-.card-poster {
-  position: relative;
-  width: 100%;
-  padding-top: 140%;
-  background: #161a20;
-}
-
-.poster-img {
-  position: absolute;
-  top: 0;
-  left: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.status-badge {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-}
-
-.fav-badge {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  background: rgba(14, 16, 21, 0.88);
-  backdrop-filter: blur(6px);
-  color: var(--accent-star);
-  font-weight: 700;
-  font-size: 0.72rem;
-  padding: 3px 6px;
-  border-radius: 4px;
-  border: 1px solid var(--border-subtle);
-}
-
-.card-details {
-  padding: 12px;
-  display: flex;
-  flex-direction: column;
-  flex: 1;
-}
-
-.details-top {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 4px;
-}
-
-.movie-year {
-  font-size: 0.78rem;
-  color: var(--text-muted);
-}
-
-.user-rating {
-  font-size: 0.8rem;
-  color: var(--accent-star);
-}
-
-.movie-title {
-  font-size: 0.95rem;
-  color: #ffffff;
-  font-weight: 700;
-  margin-bottom: 4px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.card-side-actions {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-left: 8px;
-  flex-shrink: 0;
-}
-
-.circle-trash-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-muted);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  flex-shrink: 0;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  padding: 0;
-}
-
-.circle-trash-btn:hover {
-  background: rgba(239, 68, 68, 0.15);
-  border-color: #ef4444;
-  color: #ef4444;
-  transform: scale(1.08);
-}
-
-.trash-svg {
-  width: 16px;
-  height: 16px;
-}
-
-.movie-card-icon-actions {
-  display: flex;
-  align-items: center;
-  justify-content: flex-end;
-  gap: 8px;
-  margin-top: 10px;
-  padding-top: 8px;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
-}
-
-.movie-action-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  padding: 0;
-  border: 1px solid var(--border-subtle);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text-muted);
-}
-
-.movie-action-btn.btn-check:hover {
-  border-color: var(--accent);
-  color: #ffffff;
-  transform: scale(1.08);
-  background: rgba(240, 169, 59, 0.15);
-}
-
-.movie-action-btn.btn-check.active {
-  background: var(--accent-success);
-  border-color: var(--accent-success);
-  color: #ffffff;
-  box-shadow: 0 0 12px rgba(34, 197, 94, 0.45);
-}
-
-.movie-action-btn.btn-trash:hover {
-  background: rgba(239, 68, 68, 0.15);
-  border-color: #ef4444;
-  color: #ef4444;
-  transform: scale(1.08);
-}
-
-.btn-danger-icon {
-  background: rgba(239, 68, 68, 0.08);
-  border-color: rgba(239, 68, 68, 0.3);
-  color: #ef4444;
-}
-
-.btn-danger-icon:hover {
-  background: rgba(239, 68, 68, 0.2);
-  border-color: #ef4444;
-  color: #ffffff;
-  box-shadow: 0 4px 14px rgba(239, 68, 68, 0.3);
-}.close-btn-fixed {
-  position: absolute;
-  top: 16px;
-  right: 18px;
-  z-index: 40;
-  background: rgba(14, 16, 21, 0.85);
-  backdrop-filter: blur(8px);
-  border: 1px solid var(--border-subtle);
-  color: #ffffff;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  font-size: 1.4rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.close-btn-fixed:hover {
-  background: var(--accent);
-  border-color: var(--accent);
-}.eps-check-btn .check-svg {
-  width: 18px;
-  height: 18px;
-}
-
-.badge-premiere {
-  display: inline-block;
-  padding: 2px 6px;
-  border-radius: 3px;
-  background: var(--accent-subtle);
-  border: 1px solid var(--border-accent);
-  color: var(--accent);
-  font-size: 0.62rem;
-  font-weight: 800;
-  letter-spacing: 0.06em;
-}
-
-/* Rate button */
-.card-log-action-row {
-  margin-top: 4px;
-}
-
-.btn-minimal-rate {
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-  background: transparent;
-  justify-content: center;
-  gap: 4px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  color: #a1a1aa;
-  font-size: 0.74rem;
-  font-weight: 600;
-  padding: 4px 10px;
-  border-radius: 20px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  height: 26px;
-  min-width: 26px;
-  padding: 0 7px;
-  border-radius: 9999px;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  letter-spacing: 0.02em;
-  transition: all 0.18s cubic-bezier(0.16, 1, 0.3, 1);
-  letter-spacing: -0.01em;
-}
-
-.btn-minimal-rate:not(.rated) {
-  width: 26px;
-  height: 26px;
-  padding: 0;
-}
-
-.btn-minimal-rate:hover {
-  background: rgba(255, 255, 255, 0.06);
-  border-color: rgba(255, 255, 255, 0.3);
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(255, 170, 0, 0.4);
-  color: var(--accent);
-  transform: translateY(-1px);
-}
-
-.rate-star-icon {
-  width: 12px;
-  height: 12px;
-  width: 13px;
-  height: 13px;
-  flex-shrink: 0;
-  transition: transform 0.15s ease;
-}
-
-.btn-minimal-rate:hover .rate-star-icon {
-  transform: scale(1.1);
-}
-
-.btn-minimal-rate.rated {
-  background: rgba(255, 170, 0, 0.08);
-  border-color: rgba(255, 170, 0, 0.3);
-  color: var(--accent);
-  background: rgba(245, 158, 11, 0.1);
-  border-color: rgba(245, 158, 11, 0.35);
-  color: var(--accent);
-}
-
-.btn-minimal-rate.rated:hover {
-  background: rgba(255, 170, 0, 0.15);
-  border-color: var(--accent);
-  color: var(--accent-hover);
-  background: rgba(245, 158, 11, 0.18);
-  border-color: var(--accent);
-  color: var(--accent-hover);
-}
-
-.rate-val {
-  font-weight: 800;
-  color: var(--accent);
-  font-weight: 700;
-  color: var(--accent);
-  line-height: 1;
-}
-
-.rate-max {
-  font-size: 0.64rem;
-  color: rgba(255, 170, 0, 0.65);
-}
-
-.movie-card-bottom-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 8px;
-  margin-top: 6px;
-  padding-top: 6px;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
-}
-
-/* Log and rate modal */
-.edit-modal-box {
-  width: 90vw;
-  max-width: 480px;
-  padding: 24px;
-  border-radius: 12px;
-  background: #12151a;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85);
-}
-
-.modal-media-header {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  margin-bottom: 18px;
-  padding-bottom: 14px;
-  border-bottom: 1px solid rgba(255, 255, 255, 0.08);
-}
-
-.modal-poster-mini {
-  width: 48px;
-  height: 70px;
-  object-fit: cover;
-  border-radius: 6px;
-  background: #222;
-  box-shadow: 0 4px 10px rgba(0, 0, 0, 0.5);
-  flex-shrink: 0;
-}
-
-.modal-header-info {
-  flex: 1;
-  min-width: 0;
-}
-
-.modal-title {
-  font-size: 1.15rem;
-  font-weight: 800;
-  color: #ffffff;
-  margin-bottom: 4px;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.modal-tags-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.modal-type-badge {
-  font-size: 0.64rem;
-  font-weight: 800;
-  padding: 2px 6px;
-  border-radius: 3px;
-  background: rgba(240, 169, 59, 0.2);
-  color: var(--accent);
-  letter-spacing: 0.04em;
-}
-
-.modal-year {
-  font-size: 0.76rem;
-  color: var(--text-muted);
-}
-
-.modal-form {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.form-group label {
-  display: block;
-  font-size: 0.82rem;
-  color: var(--text-secondary);
-  font-weight: 600;
-  margin-bottom: 6px;
-}
-
-.rating-header-row, .review-label-row {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  margin-bottom: 6px;
-}
-
-.rating-score-display {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  font-size: 0.85rem;
-  font-weight: 800;
-  color: var(--accent);
-}
-
-.btn-clear-rating {
-  background: rgba(239, 68, 68, 0.12);
-  color: #ef4444;
-  border: 1px solid rgba(239, 68, 68, 0.3);
-  border-radius: 4px;
-  font-size: 0.72rem;
-  font-weight: 700;
-  padding: 2px 7px;
-  cursor: pointer;
-  transition: all 0.15s ease;
-}
-
-.btn-clear-rating:hover {
-  background: rgba(239, 68, 68, 0.28);
-  border-color: #ef4444;
-  color: #ffffff;
-}
-
-.star-gold {
-  color: var(--accent);
-}
-
-.auto-complete-notice {
-  font-size: 0.72rem;
-  color: #10b981;
-  font-weight: 700;
-  margin-left: 6px;
-}
-
-.char-count-text {
   font-size: 0.7rem;
-  color: var(--text-muted);
 }
 
-.form-input {
-  width: 100%;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-subtle);
-  color: #ffffff;
-  padding: 10px 12px;
-  border-radius: 8px;
-  font-size: 0.88rem;
+.mode-tab:not(.active) .count {
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
-.form-input.text-area {
-  resize: vertical;
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  padding: 0;
-  margin: -1px;
-  overflow: hidden;
-  clip: rect(0, 0, 0, 0);
-  white-space: nowrap;
-  border-width: 0;
-}
-
-/* Modal toggles */
-.modal-toggles-box {
-  display: flex;
-  flex-direction: column;
-  gap: 8px;
-}
-
-.cinema-toggle-card {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  padding: 10px 12px;
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  cursor: pointer;
-  user-select: none;
-  transition: background-color 0.18s cubic-bezier(0.16, 1, 0.3, 1), 
-              border-color 0.18s cubic-bezier(0.16, 1, 0.3, 1), 
-              transform 0.1s ease;
-}
-
-.cinema-toggle-card:hover {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.14);
-}
-
-.cinema-toggle-card:active {
-  transform: scale(0.992);
-}
-
-.cinema-toggle-card:has(input:focus-visible) {
-  outline: 2px solid var(--accent-red, var(--accent));
-  outline-offset: 2px;
-}
-
-.cinema-toggle-card.is-checked {
-  background: rgba(255, 255, 255, 0.05);
-  border-color: rgba(255, 255, 255, 0.18);
-}
-
-.toggle-lead {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  min-width: 0;
-}
-
-.toggle-icon-wrap {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  width: 32px;
-  height: 32px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.04);
-  color: #71717a;
-  flex-shrink: 0;
-  transition: all 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.cinema-toggle-card.is-checked .community-icon {
-  background: rgba(240, 169, 59, 0.12);
-  color: var(--accent);
-}
-
-.cinema-toggle-card.is-checked .favorite-icon {
-  background: rgba(244, 63, 94, 0.15);
-  color: #fb7185;
-}
-
-.toggle-text-col {
-  display: flex;
-  flex-direction: column;
-  gap: 1px;
-  min-width: 0;
-}
-
-.toggle-title {
-  font-size: 0.82rem;
-  font-weight: 700;
-  color: #d4d4d8;
-  letter-spacing: -0.01em;
-  transition: color 0.18s ease;
-}
-
-.cinema-toggle-card.is-checked .toggle-title {
-  color: #ffffff;
-}
-
-.toggle-desc {
-  font-size: 0.72rem;
-  color: #71717a;
-  line-height: 1.3;
-}
-
-/* Switch */
-.cinema-switch {
-  position: relative;
-  width: 38px;
-  height: 22px;
-  border-radius: 9999px;
-  background: rgba(255, 255, 255, 0.12);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  flex-shrink: 0;
-  padding: 2px;
-  box-sizing: border-box;
-  transition: background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1), 
-              border-color 0.2s cubic-bezier(0.16, 1, 0.3, 1),
-              box-shadow 0.2s ease;
-}
-
-.switch-thumb {
-  display: block;
-  width: 16px;
-  height: 16px;
-  border-radius: 50%;
-  background: #a1a1aa;
-  box-shadow: 0 1px 3px rgba(0, 0, 0, 0.4);
-  transition: transform 0.2s cubic-bezier(0.16, 1, 0.3, 1), 
-              background-color 0.2s cubic-bezier(0.16, 1, 0.3, 1);
-}
-
-.cinema-toggle-card.is-checked .cinema-switch {
-  background: var(--accent-red, var(--accent));
-  border-color: var(--accent-red, var(--accent));
-}
-
-.cinema-toggle-card.is-checked .cinema-switch.switch-fav {
-  background: #f43f5e;
-  border-color: #f43f5e;
-  box-shadow: 0 0 12px rgba(244, 63, 94, 0.4);
-}
-
-.cinema-toggle-card.is-checked .switch-thumb {
-  transform: translateX(16px);
-  background: #ffffff;
-}
-
-.modal-actions {
-  display: flex;
-  justify-content: flex-end;
-  gap: 10px;
-  margin-top: 8px;
-}
-
-.modal-actions.modal-actions-split {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  margin-top: 14px;
-}
-
-.modal-actions-right {
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  margin-left: auto;
-}
-
-.btn-delete-rate {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: rgba(239, 68, 68, 0.1);
-  color: #ef4444;
-  border: 1px solid rgba(239, 68, 68, 0.25);
-  border-radius: 8px;
-  font-size: 0.82rem;
-  font-weight: 700;
-  padding: 8px 14px;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-}
-
-.btn-delete-rate:hover {
-  background: rgba(239, 68, 68, 0.22);
-  border-color: #ef4444;
-  color: #ffffff;
-  transform: translateY(-1px);
-}
-
-.btn-action-icon {
-  width: 15px;
-  height: 15px;
-  flex-shrink: 0;
-}
-
-.loading-state, .empty-state {
-  text-align: center;
-  padding: 48px;
-  color: var(--text-secondary);
-}
-
-.text-sm {
-  font-size: 0.78rem;
-  padding: 6px 12px;
-}
-
-/* Delete confirmation */
-.confirm-delete-dialog {
-  max-width: 420px;
-  width: 90%;
-  text-align: center;
-  padding: 32px 24px;
-  border-radius: 12px;
-  background: #141416;
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  box-shadow: 0 24px 60px rgba(0, 0, 0, 0.9);
-}
-
-.confirm-icon-box {
-  width: 56px;
-  height: 56px;
-  margin: 0 auto 16px auto;
-  border-radius: 50%;
-  background: rgba(240, 169, 59, 0.12);
-  border: 1px solid rgba(240, 169, 59, 0.35);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  color: var(--accent);
-}
-
-.confirm-icon-box svg {
-  width: 26px;
-  height: 26px;
-}
-
-.confirm-dialog-title {
-  font-size: 1.25rem;
-  font-weight: 700;
-  color: #ffffff;
-  margin-bottom: 10px;
-  letter-spacing: -0.01em;
-}
-
-.confirm-dialog-desc {
-  font-size: 0.88rem;
-  color: var(--text-secondary);
-  line-height: 1.5;
-  margin-bottom: 24px;
-}
-
-.confirm-dialog-desc strong {
-  color: #ffffff;
-}
-
-.confirm-dialog-actions {
-  display: flex;
-  gap: 12px;
-  justify-content: center;
-}
-
-.confirm-dialog-actions button {
-  min-width: 110px;
-  flex: 1;
-}
-
-.modal-overlay {
-  position: fixed !important;
-  inset: 0 !important;
-  top: 0 !important;
-  left: 0 !important;
-  width: 100vw !important;
-  height: 100vh !important;
-  background: rgba(0, 0, 0, 0.85) !important;
-  backdrop-filter: blur(12px) !important;
-  -webkit-backdrop-filter: blur(12px) !important;
-  z-index: 9999 !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  padding: 20px !important;
-}
-
-@media (max-width: 480px) {
-  /* On phones the still shrinks so the title and synopsis keep most of the row. */
-  .ep-thumb-frame {
-    width: 112px;
-    min-height: 72px;
-  }
-}
-
-@media (max-width: 768px) {
-  .modal-overlay {
-    padding: 0 !important;
-  }  .close-btn-fixed {
-    top: 12px;
-    right: 12px;
-    width: 32px;
-    height: 32px;
-    font-size: 1.2rem;
-  }.fav-toggle-btn {
-    width: 100%;
-  }}
 .list-tools {
   display: flex;
-  gap: 10px;
   align-items: center;
-  margin: 0 auto 18px;
-  max-width: 900px;
+  gap: 10px;
 }
 
 .list-filter {
   flex: 1;
   min-width: 0;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  color: var(--text-primary);
   padding: 9px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
   font-size: 0.88rem;
 }
 
@@ -3328,16 +355,81 @@ const confirmDeleteItem = async () => {
   display: flex;
   align-items: center;
   gap: 8px;
-  font-size: 0.8rem;
   color: var(--text-muted);
+  font-size: 0.8rem;
 }
 
 .list-sort select {
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  color: var(--text-primary);
   padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
   font-size: 0.85rem;
+}
+
+.section {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.section-title {
+  align-self: flex-start;
+  color: var(--text-secondary);
+  font-family: var(--font-body);
+  font-size: 0.75rem;
+  font-weight: 800;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.section-title.lead {
+  padding: 3px 10px;
+  border-radius: 6px;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.section-hint {
+  margin-top: -4px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.show-stack {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.poster-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 14px;
+}
+
+.state {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 14px;
+  padding: 48px 0;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+@media (max-width: 600px) {
+  .toast-notification {
+    left: 16px;
+    right: 16px;
+    top: 70px;
+  }
+
+  .poster-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 12px;
+  }
 }
 </style>
