@@ -275,6 +275,13 @@
             </form>
           </div>
         </article>
+
+        <div class="feed-more">
+          <button v-if="hasMoreActivities" class="btn-secondary" :disabled="isLoadingMore" @click="loadMoreActivities">
+            {{ isLoadingMore ? 'Loading...' : 'Load older activity' }}
+          </button>
+          <p v-else class="feed-end">That is everything so far.</p>
+        </div>
       </div>
     </section>
 
@@ -401,15 +408,40 @@ onMounted(async () => {
   ])
 })
 
+const FEED_PAGE_SIZE = 20
+const feedPage = ref(1)
+const hasMoreActivities = ref(false)
+const isLoadingMore = ref(false)
+
 const loadActivityFeed = async () => {
   isLoadingActivities.value = true
   try {
-    const res = await api.getSocialFeed({ type: 'following', limit: 30 })
+    const res = await api.getSocialFeed({ type: 'following', limit: FEED_PAGE_SIZE, page: 1 })
     activities.value = res?.data || []
+    feedPage.value = 1
+    hasMoreActivities.value = activities.value.length === FEED_PAGE_SIZE
   } catch (err) {
     console.error('Failed to load social feed:', err)
   } finally {
     isLoadingActivities.value = false
+  }
+}
+
+// A full page means there may be more; the API has no total count.
+const loadMoreActivities = async () => {
+  isLoadingMore.value = true
+  try {
+    const next = feedPage.value + 1
+    const res = await api.getSocialFeed({ type: 'following', limit: FEED_PAGE_SIZE, page: next })
+    const seen = new Set(activities.value.map(a => a.id))
+    const fresh = (res?.data || []).filter((a: any) => !seen.has(a.id))
+    activities.value = [...activities.value, ...fresh]
+    feedPage.value = next
+    hasMoreActivities.value = (res?.data || []).length === FEED_PAGE_SIZE
+  } catch (err) {
+    console.error('Failed to load older activity:', err)
+  } finally {
+    isLoadingMore.value = false
   }
 }
 
@@ -1565,5 +1597,15 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
     width: 54px;
     height: 80px;
   }
+}
+.feed-more {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0 24px;
+}
+
+.feed-end {
+  font-size: 0.82rem;
+  color: var(--text-muted);
 }
 </style>
