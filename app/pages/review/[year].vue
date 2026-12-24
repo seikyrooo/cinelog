@@ -72,7 +72,7 @@
       <section v-if="h && h.active_days" class="panel">
         <p class="kicker">Showing up</p>
         <h2>
-          Something watched on {{ h.active_days }} {{ h.active_days === 1 ? 'day' : 'days' }}<template v-if="h.longest_streak > 1">, and {{ h.longest_streak }} days in a row at best</template>.
+          You watched something on {{ h.active_days === 1 ? 'one day' : `${h.active_days} days` }} of {{ year }}<template v-if="h.longest_streak > 1">, {{ h.longest_streak }} of them in a row</template>.
         </h2>
       </section>
 

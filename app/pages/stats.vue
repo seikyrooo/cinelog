@@ -49,10 +49,10 @@
         </div>
       </section>
 
-      <p v-if="!year && (stats.current_streak || stats.longest_streak)" class="streak-line">
+      <p v-if="!year && (stats.current_streak || stats.longest_streak > 1)" class="streak-line">
         <template v-if="stats.current_streak > 1">{{ stats.current_streak }} days in a row with something watched.</template>
         <template v-else-if="stats.current_streak === 1">You watched something today or yesterday.</template>
-        Longest run: {{ plural(stats.longest_streak, 'day') }}.
+        <template v-if="stats.longest_streak > 1"> Longest run: {{ stats.longest_streak }} days.</template>
       </p>
       <NuxtLink v-if="reviewYear" :to="`/review/${reviewYear}`" class="review-link">
         <span>Your {{ reviewYear }} in review</span>
