@@ -6,7 +6,7 @@
         {{ stats.total_entries }} titles in your library, {{ stats.by_status.completed || 0 }} of them finished.
       </p>
       <p v-else-if="stats" class="lede">
-        {{ stats.movies_completed }} movies and {{ stats.series_completed }} series marked completed in {{ year }}.
+        {{ plural(stats.movies_completed, 'movie') }} and {{ stats.series_completed }} series marked completed in {{ year }}.
       </p>
       <nav v-if="years.length" class="year-tabs" aria-label="Period">
         <button :class="['year-tab', { active: !year }]" :aria-pressed="!year" @click="load()">All time</button>
@@ -30,7 +30,7 @@
         <div class="figure">
           <span class="figure-label">Watched</span>
           <span class="figure-value">{{ hours }}<small> h</small></span>
-          <span class="figure-note">about {{ days }} days</span>
+          <span class="figure-note">{{ timeNote }}</span>
         </div>
         <div class="figure">
           <span class="figure-label">Movies finished</span>
@@ -40,12 +40,12 @@
         <div class="figure">
           <span class="figure-label">Episodes</span>
           <span class="figure-value">{{ stats.episodes_watched }}</span>
-          <span class="figure-note">{{ year ? 'from the series finished that year' : 'across every show' }}</span>
+          <span class="figure-note">{{ year ? 'in series finished' : 'across every show' }}</span>
         </div>
         <div class="figure">
           <span class="figure-label">Average rating</span>
           <span class="figure-value">{{ stats.rated_count ? stats.average_rating.toFixed(1) : '–' }}<small> / 10</small></span>
-          <span class="figure-note">from {{ stats.rated_count }} ratings</span>
+          <span class="figure-note">from {{ plural(stats.rated_count, 'rating') }}</span>
         </div>
       </section>
 
@@ -128,7 +128,7 @@
         still watching have no date of their own, so they only show up in All time.
       </p>
       <p v-if="stats.movies_missing_runtime" class="footnote">
-        {{ stats.movies_missing_runtime }} finished movies have no runtime yet and are not in the hours above.
+        {{ plural(stats.movies_missing_runtime, 'finished movie') }} without a runtime yet, left out of the hours above.
         They are looked up on TMDB in the background, so the total grows on its own.
       </p>
     </template>
@@ -149,7 +149,12 @@ const loading = ref(true)
 const error = ref('')
 
 const hours = computed(() => Math.round(stats.value?.watch_hours || 0))
-const days = computed(() => ((stats.value?.watch_hours || 0) / 24).toFixed(1))
+const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
+
+const timeNote = computed(() => {
+  const minutes = stats.value?.watch_minutes || 0
+  return minutes < 24 * 60 ? `${minutes} minutes in all` : `about ${(minutes / 60 / 24).toFixed(1)} days`
+})
 
 const monthFmtShort = new Intl.DateTimeFormat('en', { month: 'short' })
 const monthFmtLong = new Intl.DateTimeFormat('en', { month: 'long', year: 'numeric' })
