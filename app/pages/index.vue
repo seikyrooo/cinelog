@@ -6,20 +6,24 @@
         <polyline points="22 4 12 14.01 9 11.01"></polyline>
       </svg>
       <span>{{ toastMessage }}</span>
+      <button v-if="toastUndo" class="toast-undo" @click="runUndo">Undo</button>
     </div>
 
     <!-- Signed in: what to watch next, before anything to discover -->
-    <section v-if="authStore.isAuth && !isSearchMode && (upNext.length || airingSoon.length)" class="home-next" aria-label="Your next episodes">
+    <section v-if="authStore.isAuth && !isSearchMode && upNext.length" class="home-next" aria-label="Continue watching">
       <div v-if="upNext.length" class="next-block">
         <div class="next-head">
-          <h2>Up next</h2>
-          <NuxtLink to="/watchlist" class="next-all">Watchlist →</NuxtLink>
+          <h2>Continue watching</h2>
+          <NuxtLink v-if="airingSoon.length" to="/watchlist?tab=upcoming" class="next-all">
+            {{ airingSoon.length }} coming up →
+          </NuxtLink>
+          <NuxtLink v-else to="/watchlist" class="next-all">Library →</NuxtLink>
         </div>
         <ul class="next-list">
           <li v-for="entry in upNext" :key="entry.id" class="next-item">
-            <NuxtLink to="/watchlist" class="next-poster">
-              <img :src="getImageUrl(entry.movie)" :alt="entry.movie?.title" loading="lazy" @error="onImageError" />
-            </NuxtLink>
+            <button class="next-poster" :aria-label="`Open ${entry.movie?.title}`" @click="openSaveModal({ ...entry.movie, id: entry.movie?.tmdb_id })">
+              <img :src="getImageUrl(entry.movie)" alt="" loading="lazy" @error="onImageError" />
+            </button>
             <div class="next-body">
               <span class="next-title">{{ entry.movie?.title }}</span>
               <span class="next-meta">
@@ -41,18 +45,6 @@
         </ul>
       </div>
 
-      <div v-if="airingSoon.length" class="next-block next-airing">
-        <div class="next-head">
-          <h2>Airing soon</h2>
-        </div>
-        <ul class="airing-list">
-          <li v-for="entry in airingSoon" :key="entry.id">
-            <time :datetime="entry.movie.next_air_date">{{ formatAirDate(entry.movie.next_air_date) }}</time>
-            <span class="airing-title">{{ entry.movie.title }}</span>
-            <span v-if="entry.movie.next_episode_name" class="airing-ep">{{ entry.movie.next_episode_name }}</span>
-          </li>
-        </ul>
-      </div>
     </section>
 
     <section 
@@ -255,7 +247,9 @@
         subtitle="Movies and shows getting the most attention on TMDB this week"
         :items="trendingList"
         :status-of="getUserMediaStatus"
+        :quick-add="authStore.isAuth"
         @open="openSaveModal"
+        @add="quickAddToWatchlist"
       />
 
       <TitleShelf
@@ -269,8 +263,10 @@
           :key="`${item.media_type}-${item.id}`"
           :item="item"
           :entry="getUserMediaStatus(item)"
+          :quick-add="authStore.isAuth"
           class="shelf-item"
           @open="openSaveModal"
+          @add="quickAddToWatchlist"
         >
           <template v-if="item.because?.length" #meta>Like {{ item.because[0] }}</template>
           <button class="dismiss-btn" :aria-label="`Not interested in ${item.title || item.name}`" @click.stop="dismissRecommendation(item)">
@@ -285,7 +281,9 @@
         subtitle="Most popular on TMDB right now"
         :items="popularMovies"
         :status-of="getUserMediaStatus"
+        :quick-add="authStore.isAuth"
         @open="openSaveModal"
+        @add="quickAddToWatchlist"
       />
 
       <TitleShelf
@@ -294,7 +292,9 @@
         subtitle="Most popular shows on TMDB right now"
         :items="popularShows"
         :status-of="getUserMediaStatus"
+        :quick-add="authStore.isAuth"
         @open="openSaveModal"
+        @add="quickAddToWatchlist"
       />
 
       <TitleShelf
@@ -324,14 +324,18 @@
         subtitle="Highest TMDB user scores"
         :items="topRatedList"
         :status-of="getUserMediaStatus"
+        :quick-add="authStore.isAuth"
         @open="openSaveModal"
+        @add="quickAddToWatchlist"
       />
 
     </div>
 
     <TitleDetail
       v-if="detailItem"
+      :key="`${detailItem.media_type}-${detailItem.id}`"
       :item="detailItem"
+      @open="detailItem = $event"
       @close="detailItem = null"
       @saved="rememberEntry"
       @removed="forgetEntry"
@@ -485,14 +489,7 @@ const airingSoon = computed(() => {
   return userLibrary.value
     .filter(e => e.movie?.next_air_date && e.movie.next_air_date >= today && e.status !== 'dropped')
     .sort((a, b) => a.movie.next_air_date.localeCompare(b.movie.next_air_date))
-    .slice(0, 5)
 })
-
-const formatAirDate = (value: string) => {
-  if (value === todayKey()) return 'Today'
-  const [y, m, d] = value.split('-').map(Number)
-  return new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(y, m - 1, d))
-}
 
 const markNextEpisode = async (entry: any) => {
   markingId.value = entry.id
@@ -656,7 +653,10 @@ const quickAddToWatchlist = async (item: any) => {
       const type = item.media_type || 'movie'
       userWatchlistMap.value[`${id}_${type}`] = res.data
       userWatchlistMap.value[`${id}`] = res.data
-      showToast(`Saved to Want to watch: ${payload.title}`)
+      showToast(`Saved to Want to watch: ${payload.title}`, async () => {
+        await api.deleteLibraryItem(res.data.id).catch(() => null)
+        forgetEntry({ id: Number(id), media_type: type })
+      })
     }
   } catch (err: any) {
     console.error('Quick add to watchlist error:', err)
@@ -751,11 +751,24 @@ const loadDiscoveryFeeds = async () => {
   }
 }
 
-const showToast = (msg: string) => {
+const toastUndo = ref<(() => Promise<void>) | null>(null)
+let toastTimer: ReturnType<typeof setTimeout> | undefined
+
+const showToast = (msg: string, undo: (() => Promise<void>) | null = null) => {
   toastMessage.value = msg
-  setTimeout(() => {
+  toastUndo.value = undo
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => {
     toastMessage.value = ''
-  }, 3500)
+    toastUndo.value = null
+  }, undo ? 6000 : 3500)
+}
+
+const runUndo = async () => {
+  const undo = toastUndo.value
+  toastMessage.value = ''
+  toastUndo.value = null
+  await undo?.()
 }
 
 const handleSearch = async () => {
@@ -1475,12 +1488,6 @@ const rememberEntry = (entry: any) => {
 /* Up next (signed in) */
 .home-next {
   display: grid;
-  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
-  gap: 20px;
-}
-
-.home-next:has(.next-block:only-child) {
-  grid-template-columns: minmax(0, 1fr);
 }
 
 .next-block {
@@ -1512,7 +1519,7 @@ const rememberEntry = (entry: any) => {
 .next-list {
   list-style: none;
   display: grid;
-  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
   column-gap: 18px;
 }
 
@@ -1523,6 +1530,13 @@ const rememberEntry = (entry: any) => {
   gap: 12px;
   padding: 10px 0;
   border-top: 1px solid var(--border-subtle);
+}
+
+.next-poster {
+  padding: 0;
+  border: none;
+  background: none;
+  cursor: pointer;
 }
 
 .next-poster img {
@@ -1598,46 +1612,6 @@ const rememberEntry = (entry: any) => {
   cursor: wait;
 }
 
-.next-airing {
-  align-self: start;
-}
-
-.airing-list {
-  list-style: none;
-}
-
-.airing-list li {
-  display: grid;
-  grid-template-columns: 6.5rem minmax(0, 1fr);
-  column-gap: 12px;
-  padding: 10px 0;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.airing-list time {
-  grid-row: span 2;
-  font-size: 0.8rem;
-  font-weight: 700;
-  color: var(--accent);
-  font-variant-numeric: tabular-nums;
-}
-
-.airing-title {
-  font-weight: 700;
-  font-size: 0.9rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.airing-ep {
-  font-size: 0.78rem;
-  color: var(--text-secondary);
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
 @media (max-width: 900px) {
   .home-next {
     grid-template-columns: minmax(0, 1fr);
@@ -1710,5 +1684,26 @@ const rememberEntry = (entry: any) => {
 .dismiss-btn:hover {
   border-color: var(--border-medium);
   color: var(--text-primary);
+}
+
+@media (max-width: 600px) {
+  .toast-notification {
+    top: auto;
+    left: 16px;
+    right: 16px;
+    bottom: 20px;
+  }
+}
+
+.toast-undo {
+  margin-left: 6px;
+  padding: 3px 10px;
+  border: 1px solid currentColor;
+  border-radius: 6px;
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  font-weight: 800;
+  cursor: pointer;
 }
 </style>

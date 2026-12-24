@@ -27,5 +27,26 @@ export const useLibraryStatus = () => {
     delete entries.value[key(title.id, title.media_type)]
   }
 
-  return { entries, load, statusOf, remember, forget }
+  // Saves a TMDB title as Want to watch and returns the new entry.
+  const quickSave = async (item: any) => {
+    const res: any = await $fetch(useApiUrl('/api/me/library'), {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${auth.token}` },
+      body: {
+        tmdb_id: Number(item.id || item.tmdb_id),
+        media_type: item.media_type || 'movie',
+        title: item.title || item.name || '',
+        overview: item.overview || '',
+        poster_path: item.poster_path || '',
+        backdrop_path: item.backdrop_path || '',
+        release_date: item.release_date || item.first_air_date || '',
+        vote_average: item.vote_average || 0,
+        status: 'plan_to_watch'
+      }
+    })
+    remember(res.data)
+    return res.data
+  }
+
+  return { entries, load, statusOf, remember, forget, quickSave }
 }

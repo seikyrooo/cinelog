@@ -12,6 +12,16 @@
       <span :class="['badge', isTv ? 'badge-tv' : 'badge-movie', 'poster-type']">{{ isTv ? 'TV' : 'Movie' }}</span>
       <span v-if="item.vote_average" class="poster-score">★ {{ Number(item.vote_average).toFixed(1) }}</span>
       <span v-if="entry" :class="['status-pill', entry.status]">{{ entryLabel(entry) }}</span>
+      <button
+        v-if="quickAdd && !entry"
+        class="quick-add"
+        :aria-label="`Save ${name} to Want to watch`"
+        title="Save to Want to watch"
+        @click.stop="emit('add', item)"
+        @keyup.enter.stop
+      >
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
+      </button>
     </div>
     <div class="poster-info">
       <h3 class="poster-title">{{ name }}</h3>
@@ -25,8 +35,8 @@
 
 <script setup lang="ts">
 // A TMDB title as a poster: type, TMDB score, and the viewer's library status when known.
-const props = defineProps<{ item: any; entry?: any }>()
-const emit = defineEmits<{ open: [item: any] }>()
+const props = defineProps<{ item: any; entry?: any; quickAdd?: boolean }>()
+const emit = defineEmits<{ open: [item: any]; add: [item: any] }>()
 
 const { getPosterUrl, onImageError, formatYear, entryLabel } = useFormatters()
 
@@ -108,5 +118,35 @@ const isTv = computed(() => props.item.media_type === 'tv')
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+}
+
+.quick-add {
+  position: absolute;
+  right: 8px;
+  bottom: 8px;
+  z-index: 2;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid rgba(244, 239, 230, 0.25);
+  background: rgba(14, 16, 21, 0.82);
+  color: var(--text-primary);
+  cursor: pointer;
+  transition: background 0.15s, color 0.15s, transform 0.15s;
+}
+
+.quick-add svg {
+  width: 18px;
+  height: 18px;
+}
+
+.quick-add:hover,
+.quick-add:focus-visible {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  transform: scale(1.06);
 }
 </style>

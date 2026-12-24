@@ -24,8 +24,10 @@
           :key="`${item.media_type}-${item.id}`"
           :item="item"
           :entry="statusOf?.(item)"
+          :quick-add="quickAdd"
           class="shelf-item"
           @open="emit('open', $event)"
+          @add="emit('add', $event)"
         />
       </slot>
     </div>
@@ -41,8 +43,9 @@ defineProps<{
   items?: any[]
   statusOf?: (item: any) => any
   wide?: boolean
+  quickAdd?: boolean
 }>()
-const emit = defineEmits<{ open: [item: any] }>()
+const emit = defineEmits<{ open: [item: any]; add: [item: any] }>()
 
 const track = ref<HTMLElement | null>(null)
 const scroll = (direction: number) => {

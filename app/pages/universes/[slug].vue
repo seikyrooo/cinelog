@@ -39,14 +39,18 @@
           :key="`${item.media_type}-${item.id}`"
           :item="item"
           :entry="library.statusOf(item)"
+          :quick-add="authStore.isAuth"
           @open="detailItem = $event"
+          @add="quickSave"
         />
       </div>
     </template>
 
     <TitleDetail
       v-if="detailItem"
+      :key="`${detailItem.media_type}-${detailItem.id}`"
       :item="detailItem"
+      @open="detailItem = $event"
       @close="detailItem = null"
       @saved="library.remember"
       @removed="library.forget"
@@ -90,6 +94,15 @@ const shown = computed(() => {
 })
 
 const savedCount = computed(() => (universe.value?.items || []).filter((i: any) => library.statusOf(i)).length)
+
+const quickSave = async (item: any) => {
+  try {
+    await library.quickSave(item)
+    showToast(`Saved to Want to watch: ${item.title || item.name}`)
+  } catch (err: any) {
+    showToast(err?.data?.error || 'Could not save it.')
+  }
+}
 
 const showToast = (message: string) => {
   toast.value = message
