@@ -1,13 +1,28 @@
 <template>
   <div class="stats-page">
     <header class="stats-head">
-      <h1>What you've watched</h1>
-      <p v-if="stats" class="lede">
+      <h1>{{ year ? `What you finished in ${year}` : "What you've watched" }}</h1>
+      <p v-if="stats && !year" class="lede">
         {{ stats.total_entries }} titles in your library, {{ stats.by_status.completed || 0 }} of them finished.
       </p>
+      <p v-else-if="stats" class="lede">
+        {{ stats.movies_completed }} movies and {{ stats.series_completed }} series marked completed in {{ year }}.
+      </p>
+      <nav v-if="years.length" class="year-tabs" aria-label="Period">
+        <button :class="['year-tab', { active: !year }]" :aria-pressed="!year" @click="load()">All time</button>
+        <button
+          v-for="y in years"
+          :key="y"
+          :class="['year-tab', { active: year === y }]"
+          :aria-pressed="year === y"
+          @click="load(y)"
+        >
+          {{ y }}
+        </button>
+      </nav>
     </header>
 
-    <p v-if="loading" class="state">Loading your stats...</p>
+    <p v-if="loading && !stats" class="state">Loading your stats...</p>
     <p v-else-if="error" class="state state-error">{{ error }}</p>
 
     <template v-else-if="stats">
@@ -25,7 +40,7 @@
         <div class="figure">
           <span class="figure-label">Episodes</span>
           <span class="figure-value">{{ stats.episodes_watched }}</span>
-          <span class="figure-note">across every show</span>
+          <span class="figure-note">{{ year ? 'from the series finished that year' : 'across every show' }}</span>
         </div>
         <div class="figure">
           <span class="figure-label">Average rating</span>
@@ -37,7 +52,7 @@
       <div class="panels">
         <section class="panel panel-wide">
           <h2>Finished per month</h2>
-          <p class="panel-sub">Movies and series marked completed, last 12 months.</p>
+          <p class="panel-sub">{{ year ? `Movies and series marked completed, January to December ${year}.` : 'Movies and series marked completed, last 12 months.' }}</p>
           <div class="bars" role="img" :aria-label="monthSummary">
             <div
               v-for="m in months"
@@ -84,18 +99,20 @@
         </section>
 
         <section class="panel">
-          <h2>Library</h2>
-          <p class="panel-sub">Every title by its current status.</p>
-          <ul class="rows">
-            <li v-for="s in statuses" :key="s.key">
-              <span class="row-name">{{ s.label }}</span>
-              <span class="row-track"><span class="row-fill" :style="{ width: share(s.count, stats.total_entries) }"></span></span>
-              <span class="row-count">{{ s.count }}</span>
-            </li>
-          </ul>
+          <template v-if="!year">
+            <h2>Library</h2>
+            <p class="panel-sub">Every title by its current status.</p>
+            <ul class="rows">
+              <li v-for="s in statuses" :key="s.key">
+                <span class="row-name">{{ s.label }}</span>
+                <span class="row-track"><span class="row-fill" :style="{ width: share(s.count, stats.total_entries) }"></span></span>
+                <span class="row-count">{{ s.count }}</span>
+              </li>
+            </ul>
+          </template>
 
-          <h2 class="panel-gap">Top genres</h2>
-          <p class="panel-sub">From what you watched or are watching.</p>
+          <h2 :class="{ 'panel-gap': !year }">Top genres</h2>
+          <p class="panel-sub">{{ year ? `From the titles finished in ${year}.` : 'From what you watched or are watching.' }}</p>
           <ol v-if="stats.top_genres.length" class="genres">
             <li v-for="g in stats.top_genres" :key="g.name">
               <span>{{ g.name }}</span>
@@ -106,6 +123,10 @@
         </section>
       </div>
 
+      <p v-if="year" class="footnote">
+        A year counts the titles marked completed in it. Episodes of shows you are
+        still watching have no date of their own, so they only show up in All time.
+      </p>
       <p v-if="stats.movies_missing_runtime" class="footnote">
         {{ stats.movies_missing_runtime }} finished movies have no runtime yet and are not in the hours above.
         They are looked up on TMDB in the background, so the total grows on its own.
@@ -159,19 +180,30 @@ const statuses = computed(() => {
 const barHeight = (n: number, max: number) => (max ? `${Math.max((n / max) * 100, n ? 4 : 1.5)}%` : '1.5%')
 const share = (n: number, total: number) => (total ? `${(n / total) * 100}%` : '0%')
 
-onMounted(async () => {
-  if (!authStore.isAuth) {
-    router.push('/login')
-    return
-  }
+const year = ref<number | undefined>()
+const years = ref<number[]>([])
+
+const load = async (y?: number) => {
+  loading.value = true
+  error.value = ''
   try {
-    const res = await api.getStats()
+    const res = await api.getStats(y)
     stats.value = res.data
+    year.value = y
+    years.value = res.data.available_years || []
   } catch (e: any) {
     error.value = e?.data?.error || 'Could not load your stats.'
   } finally {
     loading.value = false
   }
+}
+
+onMounted(() => {
+  if (!authStore.isAuth) {
+    router.push('/login')
+    return
+  }
+  load()
 })
 </script>
 
@@ -191,6 +223,35 @@ onMounted(async () => {
   margin-top: 10px;
   color: var(--text-secondary);
   font-size: 1rem;
+}
+
+.year-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  margin-top: 18px;
+}
+
+.year-tab {
+  background: transparent;
+  border: 1px solid var(--border-medium);
+  color: var(--text-secondary);
+  border-radius: 999px;
+  padding: 6px 14px;
+  font-size: 0.82rem;
+  font-weight: 600;
+  cursor: pointer;
+  font-variant-numeric: tabular-nums;
+}
+
+.year-tab:hover {
+  color: var(--text-primary);
+}
+
+.year-tab.active {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .state {

@@ -59,6 +59,8 @@ export type UserStats = {
   rating_distribution: number[]
   completed_by_month: { month: string; count: number }[]
   movies_missing_runtime: number
+  year?: number
+  available_years: number[]
 }
 
 export const useApi = () => {
@@ -204,8 +206,9 @@ export const useApi = () => {
     })
   }
 
-  const getStats = () => $fetch<{ success: boolean; data: UserStats }>(useApiUrl('/api/me/stats'), {
-    headers: authHeaders()
+  const getStats = (year?: number) => $fetch<{ success: boolean; data: UserStats }>(useApiUrl('/api/me/stats'), {
+    headers: authHeaders(),
+    params: year ? { year } : undefined
   })
 
   const getRadar = () => $fetch<{ success: boolean; data: any[] }>(useApiUrl('/api/me/radar'), {
