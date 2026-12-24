@@ -16,6 +16,14 @@ import (
 	"gorm.io/gorm"
 )
 
+// tokenVersionMatches rejects tokens from sessions that ended with a password change.
+func tokenVersionMatches(userID uint, claims jwt.MapClaims) bool {
+	version, _ := claims["ver"].(float64)
+	var current struct{ TokenVersion int }
+	err := database.DB.Table("users").Select("token_version").Where("id = ?", userID).Take(&current).Error
+	return err == nil && current.TokenVersion == int(version)
+}
+
 func getOptionalUserID(c *fiber.Ctx) uint {
 	userIDVal := c.Locals("user_id")
 	if userIDVal != nil {
@@ -30,7 +38,7 @@ func getOptionalUserID(c *fiber.Ctx) uint {
 		}, jwt.WithValidMethods([]string{"HS256"}))
 		if err == nil && token.Valid {
 			if claims, ok := token.Claims.(jwt.MapClaims); ok {
-				if uid, ok := claims["user_id"].(float64); ok {
+				if uid, ok := claims["user_id"].(float64); ok && tokenVersionMatches(uint(uid), claims) {
 					return uint(uid)
 				}
 			}
