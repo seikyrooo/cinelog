@@ -1,6 +1,6 @@
 <template>
   <div class="explore-page">
-    <div v-if="toastMessage" class="toast-notification animate-fade-in" role="status" aria-live="polite">
+    <div v-if="toastMessage" class="toast-notification" role="status" aria-live="polite">
       <svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
         <polyline points="22 4 12 14.01 9 11.01"></polyline>
@@ -103,7 +103,7 @@
 
     <section class="search-section" aria-labelledby="search-heading">
       <div class="search-bar-wrapper">
-        <div class="search-box surface" role="search" aria-label="Search movies and TV shows">
+        <div class="search-box glass" role="search" aria-label="Search movies and TV shows">
           <div class="search-input-field">
             <svg class="search-leading-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="11" cy="11" r="8"></circle>
@@ -129,7 +129,7 @@
           </div>
 
           <div class="search-controls">
-            <div class="filter-type">
+            <div v-lens class="filter-type">
               <button 
                 v-for="t in mediaTypes" 
                 :key="t.value"
@@ -864,27 +864,6 @@ const rememberEntry = (entry: any) => {
   gap: 36px;
 }
 
-.toast-notification {
-  position: fixed;
-  top: 80px;
-  right: 24px;
-  z-index: 10000;
-  background: var(--accent);
-  color: var(--accent-ink);
-  padding: 12px 20px;
-  border-radius: 8px;
-  font-weight: 700;
-  font-size: 0.88rem;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-}
-
-.toast-icon {
-  width: 18px;
-  height: 18px;
-}
-
 .icon-inline {
   width: 16px;
   height: 16px;
@@ -1007,19 +986,18 @@ const rememberEntry = (entry: any) => {
 .search-box {
   display: flex;
   align-items: center;
-  padding: 6px 8px 6px 16px;
+  padding: 6px 6px 6px 18px;
   gap: 12px;
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 50px;
-  box-shadow: 0 8px 30px rgba(0, 0, 0, 0.5);
-  transition: all 0.3s cubic-bezier(0.4, 0, 0.2, 1);
+  border-radius: var(--radius-control);
+  transition: box-shadow 0.3s var(--ease-out);
+}
+
+.search-box:hover {
+  transform: none;
 }
 
 .search-box:focus-within {
-  border-color: var(--accent);
-  box-shadow: 0 0 0 3px rgba(240, 169, 59, 0.2), 0 12px 40px rgba(0, 0, 0, 0.7);
-  background: rgba(255, 255, 255, 0.05);
+  box-shadow: var(--glass-rim), 0 0 0 2px var(--accent), var(--glass-drop);
 }
 
 .search-input-field {
@@ -1078,28 +1056,29 @@ const rememberEntry = (entry: any) => {
 
 .filter-type {
   display: flex;
-  gap: 3px;
-  background: rgba(255, 255, 255, 0.04);
+  gap: 2px;
+  background: rgba(0, 0, 0, 0.25);
   padding: 3px;
-  border-radius: 8px;
+  border-radius: var(--radius-control);
+  --lens-inset: 3px;
 }
 
 .type-btn {
   background: transparent;
   border: none;
   color: var(--text-secondary);
-  padding: 6px 12px;
-  border-radius: 6px;
+  padding: 7px 14px;
+  border-radius: var(--radius-control);
   font-weight: 600;
   font-size: 0.8rem;
   cursor: pointer;
-  transition: all 0.15s ease;
+  transition: color 0.2s ease;
   white-space: nowrap;
 }
 
 .type-btn.active {
-  background: var(--accent);
-  color: var(--accent-ink);
+  color: var(--text-primary);
+  font-weight: 700;
 }
 
 .search-action-btn {
@@ -1389,8 +1368,7 @@ const rememberEntry = (entry: any) => {
   }
 
   .search-action-btn {
-    padding: 7px 16px;
-    border-radius: 8px;
+    padding: 8px 16px;
     font-size: 0.82rem;
   }
 
@@ -1708,26 +1686,6 @@ const rememberEntry = (entry: any) => {
   color: var(--text-primary);
 }
 
-@media (max-width: 600px) {
-  .toast-notification {
-    top: auto;
-    left: 16px;
-    right: 16px;
-    bottom: 20px;
-  }
-}
-
-.toast-undo {
-  margin-left: 6px;
-  padding: 3px 10px;
-  border: 1px solid currentColor;
-  border-radius: 6px;
-  background: transparent;
-  color: inherit;
-  font: inherit;
-  font-weight: 800;
-  cursor: pointer;
-}
 
 .results-actions {
   display: flex;

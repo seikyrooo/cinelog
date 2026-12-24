@@ -62,7 +62,7 @@
         </div>
       </header>
 
-      <div class="tabs" role="tablist" aria-label="Public profile tabs">
+      <div v-lens class="tabs" role="tablist" aria-label="Public profile tabs">
         <button :class="['tab-btn', { active: activeTab === 'favorites' }]" type="button" @click="activeTab = 'favorites'">
           Public Favorites ({{ favorites.length }})
         </button>
@@ -449,30 +449,33 @@ const { getPosterUrl, getAvatarUrl, onAvatarError, onImageError, formatYear, get
 
 .tabs {
   display: flex;
-  gap: 8px;
+  gap: 2px;
+  align-self: flex-start;
+  max-width: 100%;
+  padding: 4px;
+  border-radius: var(--radius-control);
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
 .tab-btn {
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border-subtle);
-  border-radius: 4px;
+  flex-shrink: 0;
+  background: transparent;
+  border: none;
+  border-radius: var(--radius-control);
   color: var(--text-secondary);
   cursor: pointer;
   font-weight: 700;
   font-size: 0.84rem;
   padding: 8px 16px;
-  transition: all 0.2s ease;
+  transition: color 0.2s ease;
 }
 
-.tab-btn.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-}
-
-.tab-btn:hover:not(.active) {
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
+.tab-btn.active,
+.tab-btn:hover {
+  color: var(--text-primary);
 }
 
 .public-grid {

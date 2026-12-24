@@ -224,20 +224,6 @@ onMounted(async () => {
   color: var(--text-secondary);
 }
 
-.toast {
-  position: fixed;
-  bottom: 24px;
-  left: 50%;
-  transform: translateX(-50%);
-  z-index: 3000;
-  padding: 10px 16px;
-  border-radius: 8px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-accent);
-  color: var(--text-primary);
-  font-size: 0.88rem;
-}
-
 @media (max-width: 600px) {
   .poster-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));

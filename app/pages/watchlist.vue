@@ -1,6 +1,6 @@
 <template>
   <div class="library-page">
-    <div v-if="toastMessage" class="toast-notification animate-fade-in" role="status" aria-live="polite">
+    <div v-if="toastMessage" class="toast-notification" role="status" aria-live="polite">
       <svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
         <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
         <polyline points="22 4 12 14.01 9 11.01"></polyline>
@@ -8,7 +8,7 @@
       <span>{{ toastMessage }}</span>
     </div>
 
-    <div class="mode-switcher surface" role="tablist" aria-label="Library">
+    <div v-lens class="mode-switcher glass" role="tablist" aria-label="Library">
       <button
         v-for="t in tabs"
         :key="t.value"
@@ -292,37 +292,14 @@ onMounted(() => {
   padding-bottom: 40px;
 }
 
-.toast-notification {
-  position: fixed;
-  top: 80px;
-  right: 24px;
-  z-index: 10000;
-  display: flex;
-  align-items: center;
-  gap: 10px;
-  padding: 12px 20px;
-  border-radius: 8px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-size: 0.88rem;
-  font-weight: 700;
-}
-
-.toast-icon {
-  width: 18px;
-  height: 18px;
-}
-
 .mode-switcher {
   display: flex;
-  gap: 6px;
+  gap: 2px;
   align-self: center;
   width: 100%;
   max-width: 480px;
   padding: 4px;
-  border-radius: 10px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+  border-radius: var(--radius-control);
 }
 
 .mode-tab {
@@ -333,7 +310,7 @@ onMounted(() => {
   gap: 6px;
   padding: 9px;
   border: none;
-  border-radius: 6px;
+  border-radius: var(--radius-control);
   background: transparent;
   color: var(--text-secondary);
   font: inherit;
@@ -345,22 +322,16 @@ onMounted(() => {
 }
 
 .mode-tab.active {
-  background: var(--accent);
-  color: var(--accent-ink);
+  color: var(--text-primary);
 }
 
 .count {
   min-width: 20px;
   padding: 1px 6px;
   border-radius: 10px;
-  background: var(--accent-ink);
-  color: var(--accent);
-  font-size: 0.7rem;
-}
-
-.mode-tab:not(.active) .count {
   background: var(--accent);
   color: var(--accent-ink);
+  font-size: 0.7rem;
 }
 
 .list-tools {
@@ -416,10 +387,11 @@ onMounted(() => {
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  padding: 6px 12px;
+  padding: 7px 13px;
   border-radius: 999px;
-  border: 1px solid var(--border-medium);
-  background: transparent;
+  border: none;
+  background: rgba(255, 255, 255, 0.05);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.08);
   color: var(--text-secondary);
   font: inherit;
   font-size: 0.82rem;
@@ -476,13 +448,6 @@ onMounted(() => {
   .mode-tab {
     padding: 8px 4px;
     font-size: 0.8rem;
-  }
-
-  .toast-notification {
-    top: auto;
-    left: 16px;
-    right: 16px;
-    bottom: 20px;
   }
 
   .poster-grid {
