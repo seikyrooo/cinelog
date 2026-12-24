@@ -33,6 +33,8 @@ type libraryRow struct {
 	StartedAt       *time.Time `json:"started_at"`
 	CompletedAt     *time.Time `json:"completed_at"`
 	LastWatchedAt   *time.Time `json:"last_watched_at"`
+
+	lookup *tmdbLookup // set for Letterboxd and IMDb rows, which still need a TMDB id
 }
 
 var csvHeader = []string{"tmdb_id", "media_type", "title", "year", "status", "rating", "favorite", "season_watched", "episodes_watched", "review", "notes", "started_at", "completed_at", "last_watched_at"}
@@ -121,7 +123,7 @@ func ExportLibrary(c *fiber.Ctx) error {
 
 // parseImport reads rows from a Cinelog export, JSON or CSV. Unknown CSV
 // columns are ignored, so a file edited in a spreadsheet still loads.
-func parseImport(data []byte) ([]libraryRow, error) {
+func parseImport(data []byte, filename string) ([]libraryRow, error) {
 	trimmed := bytes.TrimSpace(data)
 	if len(trimmed) == 0 {
 		return nil, fmt.Errorf("the file is empty")
@@ -151,14 +153,17 @@ func parseImport(data []byte) ([]libraryRow, error) {
 	for i, h := range header {
 		col[strings.ToLower(strings.TrimSpace(h))] = i
 	}
-	if _, ok := col["tmdb_id"]; !ok {
-		return nil, fmt.Errorf("the CSV has no tmdb_id column")
-	}
 	get := func(rec []string, name string) string {
 		if i, ok := col[name]; ok && i < len(rec) {
 			return strings.TrimSpace(rec[i])
 		}
 		return ""
+	}
+	if format := externalFormat(col); format != "" {
+		return parseExternal(format, filename, r, get)
+	}
+	if _, ok := col["tmdb_id"]; !ok {
+		return nil, fmt.Errorf("the CSV is not a Cinelog, Letterboxd or IMDb export")
 	}
 	var rows []libraryRow
 	for {
@@ -194,7 +199,9 @@ func ImportLibrary(c *fiber.Ctx) error {
 		return err
 	}
 	data := c.Body()
+	filename := ""
 	if fh, err := c.FormFile("file"); err == nil {
+		filename = fh.Filename
 		if fh.Size > maxImportBytes {
 			return c.Status(400).JSON(fiber.Map{"error": "The file is larger than 5 MB"})
 		}
@@ -212,18 +219,26 @@ func ImportLibrary(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "The file is larger than 5 MB"})
 	}
 
-	rows, err := parseImport(data)
+	rows, err := parseImport(data, filename)
 	if err != nil {
 		return c.Status(400).JSON(fiber.Map{"error": "Could not import: " + err.Error()})
 	}
-	if len(rows) > maxImportRows {
-		return c.Status(400).JSON(fiber.Map{"error": fmt.Sprintf("The file has more than %d titles", maxImportRows)})
+	limit := maxImportRows
+	if len(rows) > 0 && rows[0].lookup != nil {
+		limit = maxExternalRows
 	}
+	if len(rows) > limit {
+		return c.Status(400).JSON(fiber.Map{"error": fmt.Sprintf("The file has more than %d titles", limit)})
+	}
+	unmatched := resolveLookups(rows)
 
 	imported, skipped, invalid := 0, 0, 0
 	var created []uint
 	err = database.DB.Transaction(func(tx *gorm.DB) error {
 		for _, r := range rows {
+			if r.lookup != nil && r.TMDBID == 0 {
+				continue // counted in unmatched
+			}
 			if r.TMDBID <= 0 || (r.MediaType != "movie" && r.MediaType != "tv") {
 				invalid++
 				continue
@@ -275,5 +290,5 @@ func ImportLibrary(c *fiber.Ctx) error {
 	for _, id := range created {
 		enrichMediaAsync(id)
 	}
-	return c.JSON(fiber.Map{"imported": imported, "skipped": skipped, "invalid": invalid})
+	return c.JSON(fiber.Map{"imported": imported, "skipped": skipped, "invalid": invalid, "unmatched": unmatched})
 }
