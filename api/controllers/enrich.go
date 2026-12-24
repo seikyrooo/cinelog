@@ -42,7 +42,7 @@ func enrichMedia(mediaID uint) error {
 	if err := database.DB.First(&media, mediaID).Error; err != nil {
 		return err
 	}
-	if media.Runtime > 0 && media.Genres != "" {
+	if media.Runtime > 0 && media.Genres != "" && media.PosterPath != "" {
 		return nil
 	}
 
@@ -67,9 +67,36 @@ func enrichMedia(mediaID uint) error {
 	return applyDetailMetadata(&media, detail)
 }
 
-// applyDetailMetadata stores runtime and genres from a TMDB detail where the columns are empty.
+// applyDetailMetadata fills empty columns from a TMDB detail. Titles added by an
+// import start with little more than the TMDB id, so every column is a candidate.
 func applyDetailMetadata(media *models.Media, detail models.TMDBDetail) error {
 	updates := map[string]any{}
+	setText := func(column, current, value string) {
+		if current == "" && value != "" {
+			updates[column] = value
+		}
+	}
+	title := detail.Title
+	if title == "" {
+		title = detail.Name
+	}
+	if title != "" && media.Title == fmt.Sprintf("TMDB %d", media.TMDBID) {
+		updates["title"] = title
+	}
+	setText("overview", media.Overview, detail.Overview)
+	setText("poster_path", media.PosterPath, detail.PosterPath)
+	setText("backdrop_path", media.BackdropPath, detail.BackdropPath)
+	setText("release_date", media.ReleaseDate, detail.ReleaseDate)
+	setText("first_air_date", media.FirstAirDate, detail.FirstAirDate)
+	if media.VoteAverage == 0 && detail.VoteAverage > 0 {
+		updates["vote_average"] = detail.VoteAverage
+	}
+	if media.TotalSeasons == 0 && detail.NumberOfSeasons > 0 {
+		updates["total_seasons"] = detail.NumberOfSeasons
+	}
+	if media.TotalEpisodes == 0 && detail.NumberOfEpisodes > 0 {
+		updates["total_episodes"] = detail.NumberOfEpisodes
+	}
 	if media.Runtime == 0 {
 		if m := detail.RuntimeMinutes(); m > 0 {
 			updates["runtime"] = m
@@ -105,7 +132,7 @@ func backfillLibraryMetadata(pause time.Duration) (done, failed int) {
 	var ids []uint
 	inLibrary := database.DB.Model(&models.UserList{}).Select("movie_id")
 	database.DB.Model(&models.Media{}).
-		Where("(runtime = 0 OR genres = '' OR genres IS NULL) AND id IN (?)", inLibrary).
+		Where("(runtime = 0 OR genres = '' OR genres IS NULL OR poster_path = '' OR poster_path IS NULL) AND id IN (?)", inLibrary).
 		Order("id").Pluck("id", &ids)
 
 	for i, id := range ids {

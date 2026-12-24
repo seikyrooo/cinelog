@@ -43,9 +43,9 @@ func fakeTMDB(t *testing.T, body string) *[]string {
 	return &paths
 }
 
-func TestEnrichMediaFillsRuntimeAndGenres(t *testing.T) {
+func TestEnrichMediaFillsMissingDetails(t *testing.T) {
 	setupTestDB(t)
-	paths := fakeTMDB(t, `{"id":550,"runtime":139,"genres":[{"id":18,"name":"Drama"},{"id":53,"name":"Thriller"}]}`)
+	paths := fakeTMDB(t, `{"id":550,"runtime":139,"poster_path":"/fc.jpg","genres":[{"id":18,"name":"Drama"},{"id":53,"name":"Thriller"}]}`)
 
 	media := models.Media{TMDBID: 550, MediaType: "movie", Title: "Fight Club"}
 	database.DB.Create(&media)
@@ -92,7 +92,7 @@ func TestBackfillFillsOnlyLibraryTitles(t *testing.T) {
 	paths := fakeTMDB(t, `{"id":1,"runtime":100,"genres":[{"id":18,"name":"Drama"}]}`)
 
 	inLibrary := models.Media{TMDBID: 1, MediaType: "movie", Title: "In a library"}
-	complete := models.Media{TMDBID: 2, MediaType: "movie", Title: "Complete", Runtime: 90, Genres: "Comedy"}
+	complete := models.Media{TMDBID: 2, MediaType: "movie", Title: "Complete", Runtime: 90, Genres: "Comedy", PosterPath: "/c.jpg"}
 	cacheOnly := models.Media{TMDBID: 3, MediaType: "movie", Title: "Only searched"}
 	database.DB.Create(&inLibrary)
 	database.DB.Create(&complete)
@@ -112,5 +112,30 @@ func TestBackfillFillsOnlyLibraryTitles(t *testing.T) {
 	database.DB.First(&inLibrary, inLibrary.ID)
 	if inLibrary.Runtime != 100 || inLibrary.Genres != "Drama" {
 		t.Fatalf("library title not filled: runtime=%d genres=%q", inLibrary.Runtime, inLibrary.Genres)
+	}
+}
+
+func TestEnrichFillsImportedTitleWithoutOverwriting(t *testing.T) {
+	setupTestDB(t)
+	fakeTMDB(t, `{"title":"Dune: Part Two","overview":"Paul joins the Fremen.","poster_path":"/p.jpg","backdrop_path":"/b.jpg","release_date":"2024-02-27","vote_average":8.1,"runtime":167,"genres":[{"name":"Science Fiction"}]}`)
+
+	imported := models.Media{TMDBID: 693134, MediaType: "movie", Title: "TMDB 693134"}
+	kept := models.Media{TMDBID: 438631, MediaType: "movie", Title: "Dune", PosterPath: "/own.jpg", Overview: "Kept as is."}
+	database.DB.Create(&imported)
+	database.DB.Create(&kept)
+
+	for _, id := range []uint{imported.ID, kept.ID} {
+		if err := enrichMedia(id); err != nil {
+			t.Fatal(err)
+		}
+	}
+	database.DB.First(&imported, imported.ID)
+	database.DB.First(&kept, kept.ID)
+
+	if imported.Title != "Dune: Part Two" || imported.PosterPath != "/p.jpg" || imported.ReleaseDate != "2024-02-27" || imported.Runtime != 167 {
+		t.Errorf("imported title not filled: %+v", imported)
+	}
+	if kept.Title != "Dune" || kept.PosterPath != "/own.jpg" || kept.Overview != "Kept as is." {
+		t.Errorf("existing values overwritten: %+v", kept)
 	}
 }
