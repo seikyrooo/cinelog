@@ -30,9 +30,14 @@
 
           <slot v-if="!wide" name="actions" />
 
-          <p v-if="director" class="made-by">
+          <p v-if="makers.length || director" class="made-by">
             <span>{{ isTv ? 'Created by' : 'Directed by' }}</span>
-            {{ director }}
+            <div v-if="makers.length" class="made-by-names">
+              <template v-for="(person, n) in makers" :key="person.id">
+                <NuxtLink :to="`/person/${person.id}`" class="person-link">{{ person.name }}</NuxtLink><template v-if="n < makers.length - 1">, </template>
+              </template>
+            </div>
+            <template v-else>{{ director }}</template>
           </p>
         </div>
 
@@ -46,10 +51,12 @@
             <h4 class="section-subtitle">Cast</h4>
             <ul class="cast-row">
               <li v-for="person in castList" :key="person.name + person.character">
-                <img v-if="person.profile_path" :src="`https://image.tmdb.org/t/p/w185${person.profile_path}`" alt="" loading="lazy" />
-                <span v-else class="cast-initials" aria-hidden="true">{{ initials(person.name) }}</span>
-                <strong>{{ person.name }}</strong>
-                <span>{{ person.character }}</span>
+                <component :is="person.id ? NuxtLink : 'div'" :to="person.id ? `/person/${person.id}` : undefined" class="cast-person">
+                  <img v-if="person.profile_path" :src="`https://image.tmdb.org/t/p/w185${person.profile_path}`" alt="" loading="lazy" />
+                  <span v-else class="cast-initials" aria-hidden="true">{{ initials(person.name) }}</span>
+                  <strong>{{ person.name }}</strong>
+                  <span>{{ person.character }}</span>
+                </component>
               </li>
             </ul>
           </section>
@@ -183,7 +190,9 @@ const posterUrl = computed(() => getPosterUrl(props.media))
 const backdropUrl = computed(() => getBackdropUrl(props.media))
 const year = computed(() => formatYear(props.media?.release_date || props.media?.first_air_date))
 
+const NuxtLink = resolveComponent('NuxtLink')
 const castList = computed(() => props.detail?.cast_list || [])
+const makers = computed<{ id: number; name: string }[]>(() => props.detail?.makers || [])
 const initials = (name: string) => name.split(' ').map((w) => w[0]).slice(0, 2).join('')
 
 const runtimeText = computed(() => {
@@ -767,10 +776,37 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 .cast-row li {
   flex: 0 0 84px;
+  font-size: 0.75rem;
+}
+
+.cast-person {
   display: flex;
   flex-direction: column;
   gap: 2px;
-  font-size: 0.75rem;
+  color: inherit;
+  text-decoration: none;
+}
+
+a.cast-person img,
+a.cast-person .cast-initials {
+  transition: transform 0.3s var(--ease-out), box-shadow 0.3s ease;
+}
+
+a.cast-person:hover img,
+a.cast-person:hover .cast-initials {
+  transform: translateY(-2px);
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
+a.cast-person:hover strong,
+.person-link:hover {
+  color: var(--accent);
+}
+
+.person-link {
+  color: var(--text-primary);
+  font-weight: 700;
+  text-decoration: none;
 }
 
 .cast-row img,

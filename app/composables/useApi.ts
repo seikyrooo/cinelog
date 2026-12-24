@@ -121,6 +121,33 @@ export type CollectionDetail = {
   items: any[]
 }
 
+export interface PersonCredit {
+  id: number
+  media_type: 'movie' | 'tv'
+  title: string
+  poster_path: string
+  backdrop_path: string
+  release_date: string
+  vote_average: number
+  vote_count?: number
+  character?: string
+  jobs: string[]
+  departments: string[]
+  episodes?: number
+}
+
+export interface Person {
+  id: number
+  name: string
+  biography: string
+  birthday: string
+  deathday: string
+  place_of_birth: string
+  profile_path: string
+  known_for_department: string
+  credits: PersonCredit[]
+}
+
 export const useApi = () => {
   const auth = useAuthStore()
 
@@ -264,6 +291,8 @@ export const useApi = () => {
     })
   }
 
+  const getPerson = (id: number | string) => $fetch<{ success: boolean; data: Person }>(useApiUrl('/api/person'), { params: { id } })
+
   const getStats = (year?: number) => $fetch<{ success: boolean; data: UserStats }>(useApiUrl('/api/me/stats'), {
     headers: authHeaders(),
     params: year ? { year } : undefined
@@ -396,6 +425,7 @@ export const useApi = () => {
   })
 
   return {
+    getPerson,
     getMyCollections,
     createCollection,
     updateCollection,
