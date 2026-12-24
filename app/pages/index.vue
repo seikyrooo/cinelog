@@ -1189,8 +1189,8 @@ const getEpisodeStillUrl = (path: string) => getPosterUrl(path)
 
 const onEpsImageError = (e: Event) => {
   const target = e.target as HTMLImageElement
-  if (target && !target.src.includes('unsplash')) {
-    target.src = 'https://images.unsplash.com/photo-1574375927938-d5a98e8ffe85?auto=format&fit=crop&w=500&q=80'
+  if (target && !target.src.includes('-placeholder.svg')) {
+    target.src = '/poster-placeholder.svg'
   }
 }
 

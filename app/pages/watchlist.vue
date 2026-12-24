@@ -1521,7 +1521,7 @@ const getBackdropStyle = (media: any) => {
   if (!media) return { background: '#121216' }
   const path = media?.backdrop_path || media?.local_backdrop_path || media?.poster_path || media?.local_poster_path || media?.movie?.backdrop_path || media?.movie?.poster_path
   if (!path || path === 'null' || path === 'undefined') {
-    return { backgroundImage: `url(https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=1280&q=80)` }
+    return { backgroundImage: `url(/backdrop-placeholder.svg)` }
   }
   if (path.startsWith('http://') || path.startsWith('https://')) {
     return { backgroundImage: `url(${path})` }
@@ -1534,7 +1534,7 @@ const getBackdropStyle = (media: any) => {
 
 const getEpisodeStillUrl = (path: string) => {
   if (!path || path === 'null' || path === 'undefined') {
-    return 'https://images.unsplash.com/photo-1574375927938-d5a98e8ffe85?auto=format&fit=crop&w=500&q=80'
+    return '/poster-placeholder.svg'
   }
   if (path.startsWith('http://') || path.startsWith('https://')) {
     return path
@@ -1772,8 +1772,8 @@ const { getPosterUrl, getBackdropUrl, onImageError, padZero, formatYear, getStat
 
 const onEpsImageError = (e: Event) => {
   const target = e.target as HTMLImageElement
-  if (target && !target.src.includes('unsplash')) {
-    target.src = 'https://images.unsplash.com/photo-1574375927938-d5a98e8ffe85?auto=format&fit=crop&w=500&q=80'
+  if (target && !target.src.includes('-placeholder.svg')) {
+    target.src = '/poster-placeholder.svg'
   }
 }
 

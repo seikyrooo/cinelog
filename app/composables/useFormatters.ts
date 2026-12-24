@@ -1,6 +1,6 @@
 export const useFormatters = () => {
-  const FALLBACK_POSTER = 'https://images.unsplash.com/photo-1489599849927-2ee91cede3ba?auto=format&fit=crop&w=500&q=80'
-  const FALLBACK_BACKDROP = 'https://images.unsplash.com/photo-1517604931442-7e0c8ed2963c?auto=format&fit=crop&w=1200&q=80'
+  const FALLBACK_POSTER = '/poster-placeholder.svg'
+  const FALLBACK_BACKDROP = '/backdrop-placeholder.svg'
 
   const getPosterUrl = (movieOrItem: any): string => {
     if (!movieOrItem) return FALLBACK_POSTER
@@ -80,7 +80,7 @@ export const useFormatters = () => {
 
   const onImageError = (e: Event) => {
     const target = e.target as HTMLImageElement
-    if (target && !target.src.includes('unsplash')) {
+    if (target && !target.src.includes('-placeholder.svg')) {
       target.src = FALLBACK_POSTER
     }
   }
