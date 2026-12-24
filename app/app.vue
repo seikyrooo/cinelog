@@ -282,6 +282,7 @@ const handleNotificationClick = async (item: any) => {
   }
   showNotifDropdown.value = false
   if (item.type === 'follow' && item.actor?.username) router.push(`/users/${item.actor.username}`)
+  else if (item.user_media_entry_id) router.push({ path: '/community', query: { post: item.user_media_entry_id } })
   else router.push('/community')
 }
 

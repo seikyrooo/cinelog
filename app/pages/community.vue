@@ -28,7 +28,7 @@
         </div>
       </div>
 
-      <div v-else-if="activities.length === 0" class="empty-note">
+      <div v-else-if="feedPosts.length === 0" class="empty-note">
         <h2>Nothing rated yet</h2>
         <p>Rate a title in your library and it shows up here, next to what your friends rate.</p>
         <div class="empty-actions">
@@ -38,7 +38,11 @@
       </div>
 
       <div v-else class="feed-list">
-        <article v-for="act in activities" :key="'act-' + act.id" :class="['post', { quiet: !(act.review || act.notes) }]">
+        <article
+          v-for="act in feedPosts"
+          :key="'act-' + act.id"
+          :class="['post', { quiet: !(act.review || act.notes), focused: act.id === focusPost?.id }]"
+        >
           <img
             v-if="act.movie"
             class="post-ambient"
@@ -232,7 +236,8 @@ onMounted(async () => {
   authStore.initAuth()
   await Promise.all([
     loadActivityFeed(),
-    loadUsers()
+    loadUsers(),
+    loadFocusPost()
   ])
 })
 
@@ -272,6 +277,35 @@ const loadMoreActivities = async () => {
     isLoadingMore.value = false
   }
 }
+
+// A notification links to one post (?post=id): it goes first in the feed with
+// its comments open, even when it is too old for the first page.
+const route = useRoute()
+const focusPost = ref<any>(null)
+const feedPosts = computed(() => {
+  const pinned = focusPost.value
+  if (!pinned) return activities.value
+  return [pinned, ...activities.value.filter(a => a.id !== pinned.id)]
+})
+
+const loadFocusPost = async () => {
+  const id = Number(route.query.post)
+  if (!id) {
+    focusPost.value = null
+    return
+  }
+  activeTab.value = 'activity'
+  try {
+    const res = await api.getActivity(id)
+    focusPost.value = res.data
+    expandedComments[id] = true
+    await loadComments(id)
+  } catch {
+    focusPost.value = null
+    showToast('That post is private or was removed.')
+  }
+}
+watch(() => route.query.post, loadFocusPost)
 
 const loadUsers = async (q?: string) => {
   isLoadingUsers.value = true
@@ -317,7 +351,7 @@ const ambientUrl = (movie: any) => getPosterUrl(movie).replace('/t/p/w500/', '/t
 
 const setAmbient = useAmbient()
 watchEffect(() => {
-  const first = activeTab.value === 'activity' ? activities.value[0]?.movie : null
+  const first = activeTab.value === 'activity' ? feedPosts.value[0]?.movie : null
   setAmbient(first ? ambientUrl(first) : '')
 })
 
@@ -547,6 +581,11 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
   border-radius: 22px;
   background: var(--bg-card);
   box-shadow: inset 0 0 0 1px var(--border-subtle);
+}
+
+/* The post a notification pointed to. */
+.post.focused {
+  box-shadow: inset 0 0 0 1px color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
 /* The poster's own colors glow behind the post. */

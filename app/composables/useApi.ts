@@ -322,6 +322,10 @@ export const useApi = () => {
     headers: authHeaders()
   })
 
+  const getActivity = (activityId: number) => $fetch<{ success: boolean; data: any }>(useApiUrl(`/api/activity/${activityId}`), {
+    headers: authHeaders()
+  })
+
   const getActivityComments = (activityId: number) => $fetch<{ success: boolean; data: any[]; count: number }>(useApiUrl(`/api/activity/${activityId}/comments`), {
     headers: authHeaders()
   })
@@ -480,6 +484,7 @@ export const useApi = () => {
     followUser,
     unfollowUser,
     toggleActivityLike,
+    getActivity,
     getActivityComments,
     postActivityComment,
     deleteActivityComment,
