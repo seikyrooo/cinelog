@@ -6,7 +6,7 @@
         {{ stats.total_entries }} titles in your library, {{ stats.by_status.completed || 0 }} of them finished.
       </p>
       <p v-else-if="stats" class="lede">
-        {{ plural(stats.movies_completed, 'movie') }} and {{ stats.series_completed }} series marked completed in {{ year }}.
+        {{ plural(stats.movies_completed, 'movie') }} and {{ stats.series_completed }} series finished in {{ year }}.
       </p>
       <nav v-if="years.length" class="year-tabs" aria-label="Period">
         <button :class="['year-tab', { active: !year }]" :aria-pressed="!year" @click="load()">All time</button>
@@ -62,7 +62,7 @@
       <div class="panels">
         <section class="panel panel-wide">
           <h2>Finished per month</h2>
-          <p class="panel-sub">{{ year ? `Movies and series marked completed, January to December ${year}.` : 'Movies and series marked completed, last 12 months.' }}</p>
+          <p class="panel-sub">{{ year ? `Movies and series you finished, January to December ${year}.` : 'Movies and series you finished, last 12 months.' }}</p>
           <div class="bars" role="img" :aria-label="monthSummary">
             <div
               v-for="m in months"
@@ -187,8 +187,8 @@ const statuses = computed(() => {
   const by = stats.value?.by_status || {}
   return [
     { key: 'watching', label: 'Watching' },
-    { key: 'completed', label: 'Completed' },
-    { key: 'plan_to_watch', label: 'Plan to watch' },
+    { key: 'completed', label: 'Watched' },
+    { key: 'plan_to_watch', label: 'Want to watch' },
     { key: 'on_hold', label: 'On hold' },
     { key: 'dropped', label: 'Dropped' }
   ].map(s => ({ ...s, count: by[s.key] || 0 }))
