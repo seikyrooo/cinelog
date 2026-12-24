@@ -1,161 +1,121 @@
 <template>
   <section class="public-profile-page">
-    <div v-if="isLoading" class="public-state surface" aria-busy="true">
-      <div class="spinner"></div>
-      <p>Loading profile...</p>
+    <div v-if="isLoading" class="profile-head" aria-busy="true">
+      <div class="avatar xl sk"></div>
+      <div class="head-text">
+        <div class="sk sk-title"></div>
+        <div class="sk sk-line"></div>
+      </div>
     </div>
-    <div v-else-if="error" class="public-state surface" role="alert">
+
+    <div v-else-if="error" class="missing" role="alert">
       <h1>Profile unavailable</h1>
       <p>{{ error }}</p>
-      <NuxtLink to="/" class="btn-primary" style="margin-top: 14px;">Back to Explore</NuxtLink>
+      <NuxtLink to="/" class="btn-secondary">Back to Explore</NuxtLink>
     </div>
+
     <template v-else-if="profile">
-      <header class="public-hero surface">
-        <div class="public-avatar" aria-hidden="true">
-          <img v-if="profile.user.avatar_url" :src="getAvatarUrl(profile.user.avatar_url)" alt="User avatar" @error="onAvatarError" />
-          <span v-else>{{ profile.user.username.slice(0, 2).toUpperCase() }}</span>
+      <header class="profile-head">
+        <div class="avatar xl" aria-hidden="true">
+          <img v-if="profile.user.avatar_url" :src="getAvatarUrl(profile.user.avatar_url)" alt="" @error="onAvatarError" />
+          <span v-else>{{ initials(profile.user.username) }}</span>
         </div>
-        <div class="public-copy">
-          <div class="username-row">
-            <h1>@{{ profile.user.username }}</h1>
-            <button 
-              v-if="authStore.isAuth && authStore.user?.username !== profile.user.username"
-              @click="toggleFollow" 
-              :class="['btn-follow', { following: isFollowing }]"
-            >
-              {{ isFollowing ? 'Following' : 'Follow' }}
+
+        <div class="head-text">
+          <h1>@{{ profile.user.username }}</h1>
+          <p class="meta">
+            <span v-if="joined">Joined {{ joined }}</span>
+            <button type="button" @click="activeTab = 'followers'">
+              <strong>{{ followersCount }}</strong> {{ followersCount === 1 ? 'follower' : 'followers' }}
             </button>
-            <NuxtLink
-              v-else-if="authStore.isAuth && authStore.user?.username === profile.user.username"
-              to="/profile"
-              class="btn-edit-profile"
-            >
-              Edit profile
-            </NuxtLink>
-            <NuxtLink
-              v-else
-              to="/login"
-              class="btn-follow"
-            >
-              Follow
-            </NuxtLink>
-          </div>
-          <p v-if="profile.user.bio" class="bio-text">{{ profile.user.bio }}</p>
+            <button type="button" @click="activeTab = 'following'">
+              <strong>{{ followingCount }}</strong> following
+            </button>
+          </p>
+          <p v-if="profile.user.bio" class="bio">{{ profile.user.bio }}</p>
         </div>
-        <div class="public-stats" aria-label="Public statistics">
-          <div class="stat-card clickable" @click="activeTab = 'favorites'">
-            <strong>{{ profile.favorite_count }}</strong>
-            <span>Favorites</span>
-          </div>
-          <div class="stat-card clickable" @click="activeTab = 'ratings'">
-            <strong>{{ profile.rating_count }}</strong>
-            <span>Ratings</span>
-          </div>
-          <div class="stat-card clickable" @click="selectFollowTab('followers')">
-            <strong>{{ profile.followers_count ?? followers.length }}</strong>
-            <span>Followers</span>
-          </div>
-          <div class="stat-card clickable" @click="selectFollowTab('following')">
-            <strong>{{ profile.following_count ?? following.length }}</strong>
-            <span>Following</span>
-          </div>
+
+        <div class="head-action">
+          <NuxtLink v-if="isSelf" to="/profile" class="btn-secondary">Edit profile</NuxtLink>
+          <button
+            v-else-if="authStore.isAuth"
+            :class="isFollowing ? 'btn-secondary' : 'btn-primary'"
+            :disabled="followBusy"
+            @click="toggleFollow"
+          >
+            {{ isFollowing ? 'Following' : 'Follow' }}
+          </button>
+          <NuxtLink v-else to="/login" class="btn-primary">Follow</NuxtLink>
         </div>
       </header>
 
-      <div v-lens class="tabs" role="tablist" aria-label="Public profile tabs">
-        <button :class="['tab-btn', { active: activeTab === 'favorites' }]" type="button" @click="activeTab = 'favorites'">
-          Favorites <span>{{ favorites.length }}</span>
-        </button>
-        <button :class="['tab-btn', { active: activeTab === 'ratings' }]" type="button" @click="activeTab = 'ratings'">
-          Ratings <span>{{ ratings.length }}</span>
-        </button>
-        <button :class="['tab-btn', { active: activeTab === 'collections' }]" type="button" @click="activeTab = 'collections'">
-          Collections <span>{{ collections.length }}</span>
-        </button>
-        <button :class="['tab-btn', { active: activeTab === 'followers' }]" type="button" @click="selectFollowTab('followers')">
-          Followers <span>{{ profile.followers_count ?? followers.length }}</span>
-        </button>
-        <button :class="['tab-btn', { active: activeTab === 'following' }]" type="button" @click="selectFollowTab('following')">
-          Following <span>{{ profile.following_count ?? following.length }}</span>
-        </button>
-      </div>
-
-      <div v-if="(activeTab === 'favorites' || activeTab === 'ratings') && activeItems.length === 0" class="public-state surface">
-        No public {{ activeTab === 'favorites' ? 'favorites' : 'ratings' }} shared yet.
-      </div>
-
-      <div v-else-if="activeTab === 'favorites' || activeTab === 'ratings'" class="public-grid">
-        <article
-          v-for="item in activeItems"
-          :key="item.id"
-          class="public-card surface"
-          role="button"
-          tabindex="0"
-          :aria-label="`Open ${item.movie?.title || 'title'}`"
-          @click="open(item)"
-          @keydown.enter="open(item)"
+      <div v-lens class="segmented glass" role="tablist" aria-label="Profile sections">
+        <button
+          v-for="t in tabs"
+          :key="t.value"
+          role="tab"
+          :aria-selected="activeTab === t.value"
+          :class="{ active: activeTab === t.value }"
+          @click="activeTab = t.value"
         >
-          <div class="public-card-poster">
-            <img :src="getPosterUrl(item.movie)" :alt="item.movie?.title || 'Media poster'" @error="onImageError" loading="lazy" decoding="async" />
-            <span :class="['badge', item.movie?.media_type === 'tv' ? 'badge-tv' : 'badge-movie', 'poster-type-badge']">
-              {{ item.movie?.media_type === 'tv' ? 'TV' : 'Movie' }}
-            </span>
-          </div>
-          <div class="public-card-body">
-            <h2>{{ item.movie?.title || 'Untitled' }}</h2>
-            <p>{{ formatYear(item.movie?.release_date || item.movie?.first_air_date) }} · {{ getStatusLabel(item.status) }}</p>
-            <p v-if="library.statusOf(titleOf(item))" class="yours">Yours: {{ entryLabel(library.statusOf(titleOf(item))) }}</p>
-            <div class="card-footer-tags">
-              <span v-if="item.rating" class="user-rating-pill">
-                <span class="star-icon">★</span>
-                <span class="rating-val">{{ item.rating }}/10</span>
-              </span>
-              <span v-if="item.favorite" class="favorite-tag">Favorite</span>
-            </div>
-          </div>
-        </article>
+          {{ t.label }} <span>{{ t.count }}</span>
+        </button>
       </div>
+
+      <template v-if="activeTab === 'favorites' || activeTab === 'ratings'">
+        <p v-if="!activeItems.length" class="empty">No public {{ activeTab }} yet.</p>
+        <div v-else class="title-grid">
+          <button v-for="item in activeItems" :key="item.id" class="title-card" @click="open(item)">
+            <span class="poster">
+              <img :src="getPosterUrl(item.movie)" alt="" loading="lazy" decoding="async" @error="onImageError" />
+              <svg v-if="item.favorite" class="fav" viewBox="0 0 24 24" fill="currentColor" aria-label="Favorite" role="img">
+                <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" />
+              </svg>
+            </span>
+            <strong class="title">{{ item.movie?.title || 'Untitled' }}</strong>
+            <span class="line">
+              <span v-if="item.rating" class="score">★ {{ item.rating }}</span>
+              <span>{{ getStatusLabel(item.status) }}</span>
+            </span>
+            <span v-if="!isSelf && library.statusOf(titleOf(item))" class="yours">
+              You: {{ entryLabel(library.statusOf(titleOf(item))) }}
+            </span>
+          </button>
+        </div>
+      </template>
 
       <template v-else-if="activeTab === 'collections'">
-        <div v-if="!collections.length" class="public-state surface">No public collections yet.</div>
+        <p v-if="!collections.length" class="empty">No public collections yet.</p>
         <div v-else class="collections-grid">
           <CollectionCard v-for="c in collections" :key="c.id" :collection="c" />
         </div>
       </template>
 
-      <div v-else-if="activeTab === 'followers' || activeTab === 'following'" class="followers-tab-content">
-        <div v-if="isLoadingFollows" class="public-state surface">
-          <div class="spinner"></div>
-          <p>Loading {{ activeTab }}...</p>
-        </div>
-        <div v-else-if="currentFollowUsers.length === 0" class="public-state surface">
-          <p>No {{ activeTab }} to display yet.</p>
-        </div>
-        <div v-else class="followers-grid">
-          <article v-for="user in currentFollowUsers" :key="user.id" class="follower-card surface">
-            <NuxtLink :to="`/users/${encodeURIComponent(user.username)}`" class="follower-avatar">
-              <img v-if="user.avatar_url" :src="getAvatarUrl(user.avatar_url)" :alt="user.username" loading="lazy" decoding="async" />
-              <span v-else>{{ user.username.slice(0, 2).toUpperCase() }}</span>
+      <template v-else>
+        <p v-if="!followUsers.length" class="empty">
+          {{ activeTab === 'followers' ? 'No followers yet.' : 'Not following anyone yet.' }}
+        </p>
+        <ul v-else class="people-list">
+          <li v-for="user in followUsers" :key="user.id" class="person">
+            <NuxtLink :to="profileLink(user)" class="avatar" :aria-label="`@${user.username}`">
+              <img v-if="user.avatar_url" :src="getAvatarUrl(user.avatar_url)" alt="" loading="lazy" decoding="async" @error="onAvatarError" />
+              <span v-else>{{ initials(user.username) }}</span>
             </NuxtLink>
-            <div class="follower-meta">
-              <NuxtLink :to="`/users/${encodeURIComponent(user.username)}`" class="follower-username">
-                <h4>@{{ user.username }}</h4>
-              </NuxtLink>
-              <p v-if="user.bio" class="follower-bio">{{ user.bio }}</p>
+            <div class="person-text">
+              <NuxtLink :to="profileLink(user)" class="person-name">@{{ user.username }}</NuxtLink>
+              <p v-if="user.bio" class="person-bio">{{ user.bio }}</p>
             </div>
-            <div class="follower-action">
-              <span v-if="user.is_self" class="self-badge">You</span>
-              <button
-                v-else-if="authStore.isAuth"
-                @click="toggleUserFollow(user)"
-                :class="['btn-follow-chip', { following: user.is_following }]"
-              >
-                {{ user.is_following ? 'Following' : 'Follow' }}
-              </button>
-            </div>
-          </article>
-        </div>
-      </div>
+            <span v-if="user.is_self" class="you">You</span>
+            <button
+              v-else-if="authStore.isAuth"
+              :class="['follow-btn', user.is_following ? 'btn-secondary' : 'btn-primary']"
+              @click="toggleUserFollow(user)"
+            >
+              {{ user.is_following ? 'Following' : 'Follow' }}
+            </button>
+          </li>
+        </ul>
+      </template>
     </template>
 
     <TitleDetail
@@ -172,13 +132,19 @@
 </template>
 
 <script setup lang="ts">
-import { computed, onMounted, ref } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import type { PublicProfile, CommunityUser } from '~/composables/useApi'
 
+type Tab = 'favorites' | 'ratings' | 'collections' | 'followers' | 'following'
+
 const route = useRoute()
+const router = useRouter()
 const api = useApi()
 const authStore = useAuthStore()
+const library = useLibraryStatus()
+const setAmbient = useAmbient()
+const { showToast } = useToast()
+const { getPosterUrl, getAvatarUrl, onAvatarError, onImageError, getStatusLabel, entryLabel } = useFormatters()
 
 const username = computed(() => {
   const raw = String(route.params.username || '')
@@ -188,25 +154,43 @@ const username = computed(() => {
     return raw
   }
 })
+
 const profile = ref<PublicProfile | null>(null)
 const favorites = ref<any[]>([])
 const ratings = ref<any[]>([])
 const followers = ref<CommunityUser[]>([])
 const following = ref<CommunityUser[]>([])
 const collections = ref<any[]>([])
-const activeTab = ref<'favorites' | 'ratings' | 'collections' | 'followers' | 'following'>('favorites')
+const activeTab = ref<Tab>('favorites')
 const isLoading = ref(true)
-const isLoadingFollows = ref(false)
 const isFollowing = ref(false)
+const followBusy = ref(false)
 const error = ref('')
-
-const activeItems = computed(() => activeTab.value === 'favorites' ? favorites.value : ratings.value)
-const currentFollowUsers = computed(() => activeTab.value === 'followers' ? followers.value : following.value)
-
-const router = useRouter()
-const library = useLibraryStatus()
-const { showToast } = useToast()
 const detailItem = ref<any>(null)
+
+useHead(() => ({ title: profile.value ? `@${profile.value.user.username} · Cinelog` : 'Cinelog' }))
+
+const isSelf = computed(() => !!profile.value?.is_self || authStore.user?.username === profile.value?.user.username)
+const followersCount = computed(() => profile.value?.followers_count ?? followers.value.length)
+const followingCount = computed(() => profile.value?.following_count ?? following.value.length)
+const joined = computed(() => {
+  const at = profile.value?.user.created_at
+  return at ? new Date(at).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' }) : ''
+})
+
+const tabs = computed<{ value: Tab; label: string; count: number }[]>(() => [
+  { value: 'favorites', label: 'Favorites', count: favorites.value.length },
+  { value: 'ratings', label: 'Ratings', count: ratings.value.length },
+  { value: 'collections', label: 'Collections', count: collections.value.length },
+  { value: 'followers', label: 'Followers', count: followersCount.value },
+  { value: 'following', label: 'Following', count: followingCount.value },
+])
+
+const activeItems = computed(() => (activeTab.value === 'favorites' ? favorites.value : ratings.value))
+const followUsers = computed(() => (activeTab.value === 'followers' ? followers.value : following.value))
+
+const initials = (name: string) => name.slice(0, 2).toUpperCase()
+const profileLink = (user: CommunityUser) => `/users/${encodeURIComponent(user.username)}`
 
 // A library entry's title in the shape TitleDetail and statusOf expect.
 const titleOf = (item: any) => ({ ...item.movie, id: item.movie?.tmdb_id, name: item.movie?.title })
@@ -217,94 +201,56 @@ const open = (item: any) => {
 onMounted(async () => {
   authStore.initAuth()
   library.load()
-  try {
-    const [profileRes, favoritesRes, ratingsRes, followersRes, followingRes, collectionsRes] = await Promise.allSettled([
-      api.getPublicProfile(username.value),
-      api.getPublicFavorites(username.value),
-      api.getPublicRatings(username.value),
-      api.getUserFollowers(username.value),
-      api.getUserFollowing(username.value),
-      api.getUserCollections(username.value)
-    ])
+  const [profileRes, favoritesRes, ratingsRes, followersRes, followingRes, collectionsRes] = await Promise.allSettled([
+    api.getPublicProfile(username.value),
+    api.getPublicFavorites(username.value),
+    api.getPublicRatings(username.value),
+    api.getUserFollowers(username.value),
+    api.getUserFollowing(username.value),
+    api.getUserCollections(username.value)
+  ])
 
-    if (profileRes.status === 'fulfilled' && profileRes.value?.data) {
-      profile.value = profileRes.value.data
-      isFollowing.value = profileRes.value.data.is_following || false
-    } else {
-      const reason = profileRes.status === 'rejected' ? profileRes.reason : null
-      error.value = reason?.data?.error || reason?.message || 'This profile does not exist or is private.'
-    }
-
-    if (favoritesRes.status === 'fulfilled') {
-      favorites.value = favoritesRes.value?.data || []
-    }
-    if (ratingsRes.status === 'fulfilled') {
-      ratings.value = ratingsRes.value?.data || []
-    }
-    if (followersRes.status === 'fulfilled') {
-      followers.value = followersRes.value?.data || []
-    }
-    if (followingRes.status === 'fulfilled') {
-      following.value = followingRes.value?.data || []
-    }
-    if (collectionsRes.status === 'fulfilled') {
-      collections.value = collectionsRes.value?.data || []
-    }
-    // Open on the first tab that has something in it.
-    if (!favorites.value.length) {
-      if (ratings.value.length) activeTab.value = 'ratings'
-      else if (collections.value.length) activeTab.value = 'collections'
-    }
-  } catch (err: any) {
-    error.value = err?.data?.error || 'Failed to load user profile.'
-  } finally {
-    isLoading.value = false
+  if (profileRes.status === 'fulfilled' && profileRes.value?.data) {
+    profile.value = profileRes.value.data
+    isFollowing.value = !!profileRes.value.data.is_following
+  } else {
+    const reason: any = profileRes.status === 'rejected' ? profileRes.reason : null
+    error.value = reason?.data?.error || 'This profile does not exist or is private.'
   }
+  const value = (res: PromiseSettledResult<any>) => (res.status === 'fulfilled' ? res.value?.data || [] : [])
+  favorites.value = value(favoritesRes)
+  ratings.value = value(ratingsRes)
+  followers.value = value(followersRes)
+  following.value = value(followingRes)
+  collections.value = value(collectionsRes)
+
+  // Open on the first tab that has something in it.
+  if (!favorites.value.length) {
+    if (ratings.value.length) activeTab.value = 'ratings'
+    else if (collections.value.length) activeTab.value = 'collections'
+  }
+
+  const lit = [...favorites.value, ...ratings.value].find((i) => i.movie?.backdrop_path)
+  if (lit) setAmbient(`https://image.tmdb.org/t/p/w300${lit.movie.backdrop_path}`)
+  isLoading.value = false
 })
 
-const selectFollowTab = (tab: 'followers' | 'following') => {
-  activeTab.value = tab
-}
-
-const loadFollowers = async () => {
-  isLoadingFollows.value = true
-  try {
-    const res = await api.getUserFollowers(username.value)
-    followers.value = res.data || []
-  } catch (err) {
-    console.error('Failed to load followers:', err)
-  } finally {
-    isLoadingFollows.value = false
-  }
-}
-
 const toggleFollow = async () => {
-  if (!profile.value?.user?.id) return
-  if (!authStore.isAuth) {
-    router.push('/login')
-    return
-  }
-  const targetId = profile.value.user.id
-  const currentlyFollowing = isFollowing.value
-  isFollowing.value = !currentlyFollowing
-
-  if (profile.value) {
-    profile.value.followers_count = Math.max(0, (profile.value.followers_count || 0) + (currentlyFollowing ? -1 : 1))
-  }
-
+  if (!profile.value || followBusy.value) return
+  const was = isFollowing.value
+  const step = was ? -1 : 1
+  isFollowing.value = !was
+  profile.value.followers_count = Math.max(0, followersCount.value + step)
+  followBusy.value = true
   try {
-    if (currentlyFollowing) {
-      await api.unfollowUser(targetId)
-    } else {
-      await api.followUser(targetId)
-    }
-    await loadFollowers()
-  } catch (err) {
-    console.error('Failed to toggle follow status:', err)
-    isFollowing.value = currentlyFollowing
-    if (profile.value) {
-      profile.value.followers_count = Math.max(0, (profile.value.followers_count || 0) + (currentlyFollowing ? 1 : -1))
-    }
+    await (was ? api.unfollowUser(profile.value.user.id) : api.followUser(profile.value.user.id))
+    followers.value = (await api.getUserFollowers(username.value)).data || []
+  } catch (err: any) {
+    isFollowing.value = was
+    profile.value.followers_count = Math.max(0, followersCount.value - step)
+    showToast(err?.data?.error || 'Could not update that. Try again.')
+  } finally {
+    followBusy.value = false
   }
 }
 
@@ -313,485 +259,396 @@ const toggleUserFollow = async (user: CommunityUser) => {
     router.push('/login')
     return
   }
-  const currentlyFollowing = user.is_following
-  user.is_following = !currentlyFollowing
-  user.followers_count = Math.max(0, user.followers_count + (currentlyFollowing ? -1 : 1))
-
+  const was = user.is_following
+  user.is_following = !was
   try {
-    if (currentlyFollowing) {
-      await api.unfollowUser(user.id)
-    } else {
-      await api.followUser(user.id)
-    }
-  } catch (err) {
-    console.error('Failed to toggle user follow:', err)
-    user.is_following = currentlyFollowing
-    user.followers_count = Math.max(0, user.followers_count + (currentlyFollowing ? 1 : -1))
+    await (was ? api.unfollowUser(user.id) : api.followUser(user.id))
+  } catch (err: any) {
+    user.is_following = was
+    showToast(err?.data?.error || 'Could not update that. Try again.')
   }
 }
-
-const { getPosterUrl, getAvatarUrl, onAvatarError, onImageError, formatYear, getStatusLabel, entryLabel } = useFormatters()
 </script>
 
 <style scoped>
 .public-profile-page {
-  display: grid;
-  gap: 24px;
-}
-
-.username-row {
   display: flex;
-  align-items: center;
-  gap: 12px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 28px;
+  max-width: 1080px;
+  width: 100%;
+  margin: 0 auto;
+  padding-top: 16px;
 }
 
-.btn-edit-profile {
-  font-size: 0.8rem;
-  font-weight: 700;
-  padding: 6px 14px;
-  border-radius: 4px;
-  background: rgba(255, 255, 255, 0.08);
-  border: 1px solid var(--border-subtle);
-  color: #ffffff;
-  text-decoration: none;
-  transition: all 0.2s ease;
-}
-
-.btn-edit-profile:hover {
-  border-color: rgba(255, 255, 255, 0.25);
-  background: rgba(255, 255, 255, 0.14);
-}
-
-.btn-follow {
-  font-size: 0.8rem;
-  font-weight: 700;
-  padding: 6px 14px;
-  border-radius: 4px;
-  background: var(--accent);
-  border: 1px solid var(--accent);
-  color: var(--accent-ink);
-  cursor: pointer;
-  text-decoration: none;
-  transition: all 0.2s ease;
-}
-
-.btn-follow:hover {
-  background: #b80710;
-}
-
-.btn-follow.following {
-  background: rgba(34, 197, 94, 0.15);
-  border-color: rgba(34, 197, 94, 0.4);
-  color: #4ade80;
-}
-
-.public-hero {
-  align-items: center;
+/* Header */
+.profile-head {
   display: grid;
-  gap: 24px;
-  grid-template-columns: auto 1fr auto;
-  padding: 24px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 12px;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  gap: 28px;
+  align-items: center;
 }
 
-.public-avatar {
-  width: 80px;
-  height: 80px;
-  border-radius: 14px;
-  background: rgba(240, 169, 59, 0.12);
-  border: 1px solid var(--border-accent);
-  color: var(--accent);
+.avatar {
+  flex-shrink: 0;
   display: grid;
-  font-size: 1.6rem;
-  font-weight: 800;
-  overflow: hidden;
   place-items: center;
+  width: 48px;
+  height: 48px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: rgba(240, 169, 59, 0.16);
+  color: var(--accent);
+  font-size: 0.85rem;
+  font-weight: 800;
+  text-decoration: none;
 }
 
-.public-avatar img,
-.public-card img {
+.avatar img {
+  width: 100%;
   height: 100%;
   object-fit: cover;
-  width: 100%;
 }
 
-.public-copy h1 {
-  font-size: 1.8rem;
-  margin: 0 0 4px;
-  color: #ffffff;
+.avatar.xl {
+  width: 112px;
+  height: 112px;
+  font-family: var(--font-heading);
+  font-size: 2.2rem;
+  box-shadow: 0 18px 40px rgba(0, 0, 0, 0.45);
 }
 
-.public-copy p,
-.public-card-body p,
-.public-state p {
+.head-text h1 {
+  font-size: clamp(2rem, 4.5vw, 3rem);
+  line-height: 1.05;
+  letter-spacing: -0.03em;
+  overflow-wrap: anywhere;
+}
+
+.meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: baseline;
+  gap: 4px 16px;
+  margin-top: 10px;
   color: var(--text-secondary);
-  font-size: 0.88rem;
+  font-size: 0.92rem;
 }
 
-.public-hero {
-  border-radius: 6px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
+.meta button {
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  cursor: pointer;
 }
 
-.public-stats {
+.meta button:hover {
+  color: var(--text-primary);
+}
+
+.meta strong {
+  color: var(--text-primary);
+  font-variant-numeric: tabular-nums;
+}
+
+.bio {
+  max-width: 62ch;
+  margin-top: 12px;
+  color: var(--text-primary);
+  line-height: 1.6;
+  white-space: pre-line;
+}
+
+.head-action > * {
+  min-width: 112px;
+}
+
+/* Tabs */
+.segmented {
   display: flex;
-  gap: 8px;
-}
-
-.public-stats div {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-subtle);
-  border-radius: 4px;
-  min-width: 80px;
-  padding: 8px 12px;
-  text-align: center;
-}
-
-.public-stats strong {
-  display: block;
-  font-size: 1.2rem;
-  font-weight: 800;
-  color: #ffffff;
-}
-
-.public-stats span {
-  color: var(--text-muted);
-  font-size: 0.7rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.tabs {
-  display: flex;
-  gap: 2px;
   align-self: flex-start;
+  gap: 2px;
   max-width: 100%;
   padding: 4px;
   border-radius: var(--radius-control);
-  background: rgba(255, 255, 255, 0.05);
-  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.07);
   overflow-x: auto;
   scrollbar-width: none;
 }
 
-.tab-btn {
+.segmented button {
   flex-shrink: 0;
-  background: transparent;
+  padding: 8px 16px;
   border: none;
   border-radius: var(--radius-control);
+  background: transparent;
   color: var(--text-secondary);
-  cursor: pointer;
+  font: inherit;
+  font-size: 0.86rem;
   font-weight: 700;
-  font-size: 0.84rem;
-  padding: 8px 16px;
+  white-space: nowrap;
+  cursor: pointer;
   transition: color 0.2s ease;
 }
 
-.tab-btn.active,
-.tab-btn:hover {
-  color: var(--text-primary);
-}
-
-.public-grid {
-  display: grid;
-  gap: 18px;
-  grid-template-columns: repeat(auto-fill, minmax(170px, 1fr));
-}
-
-.public-card {
-  overflow: hidden;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  border-radius: 8px;
-  transition: all 0.25s ease;
-}
-
-.public-card:hover {
-  border-color: var(--border-accent);
-  transform: translateY(-4px);
-}
-
-.public-card img {
-  aspect-ratio: 2 / 3;
-  display: block;
-}
-
-.public-card-body {
-  display: grid;
-  gap: 6px;
-  padding: 12px;
-}
-
-.public-card-body h2 {
-  font-size: 0.92rem;
-  line-height: 1.3;
-  color: #ffffff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.username-row {
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  flex-wrap: wrap;
-}
-
-.btn-follow {
-  background: rgba(240, 169, 59, 0.14);
-  border: 1px solid var(--border-accent);
-  color: var(--accent);
-  font-size: 0.78rem;
-  font-weight: 700;
-  padding: 4px 14px;
-  border-radius: 20px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.btn-follow:hover {
-  background: var(--accent);
-  color: var(--accent-ink);
-  transform: translateY(-1px);
-}
-
-.btn-follow.following {
-  background: rgba(34, 197, 94, 0.12);
-  border-color: rgba(34, 197, 94, 0.4);
-  color: #4ade80;
-}
-
-.public-card-poster {
-  position: relative;
-  overflow: hidden;
-}
-
-.poster-type-badge {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  font-size: 0.65rem;
-  font-weight: 800;
-  padding: 2px 6px;
-  border-radius: 4px;
-  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.6);
-}
-
-.card-footer-tags {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.stat-card.clickable {
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.stat-card.clickable:hover {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(240, 169, 59, 0.3);
-  transform: translateY(-2px);
-}
-
-.followers-tab-content {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.followers-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  gap: 16px;
-}
-
-.follower-card {
-  padding: 16px;
-  border-radius: 12px;
-  display: flex;
-  align-items: center;
-  gap: 14px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  transition: transform 0.2s ease, border-color 0.2s ease;
-}
-
-.follower-card:hover {
-  transform: translateY(-2px);
-  border-color: rgba(240, 169, 59, 0.35);
-}
-
-.follower-avatar {
-  width: 44px;
-  height: 44px;
-  border-radius: 10px;
-  background: rgba(240, 169, 59, 0.12);
-  border: 1px solid var(--border-accent);
-  color: var(--accent);
-  display: grid;
-  place-items: center;
-  font-weight: 800;
-  font-size: 1rem;
-  overflow: hidden;
-  text-decoration: none;
-  flex-shrink: 0;
-}
-
-.follower-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.follower-meta {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.follower-username {
-  text-decoration: none;
-  color: #ffffff;
-}
-
-.follower-username h4 {
-  font-size: 0.95rem;
-  font-weight: 800;
-  margin: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.follower-username:hover h4 {
-  color: var(--accent);
-}
-
-.follower-bio {
-  font-size: 0.78rem;
-  color: var(--text-secondary);
-  margin: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.follower-action {
-  flex-shrink: 0;
-}
-
-.self-badge {
-  font-size: 0.72rem;
-  font-weight: 800;
-  padding: 4px 10px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text-muted);
-}
-
-.btn-follow-chip {
-  background: rgba(240, 169, 59, 0.14);
-  border: 1px solid var(--border-accent);
-  color: var(--accent);
-  font-size: 0.76rem;
-  font-weight: 700;
-  padding: 5px 12px;
-  border-radius: 18px;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.btn-follow-chip:hover {
-  background: var(--accent);
-  color: var(--accent-ink);
-}
-
-.btn-follow-chip.following {
-  background: rgba(34, 197, 94, 0.12);
-  border-color: rgba(34, 197, 94, 0.4);
-  color: #4ade80;
-}
-
-.public-state {
-  padding: 40px 24px;
-  text-align: center;
-  border-radius: 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-}
-
-@media (max-width: 760px) {
-  .public-hero {
-    align-items: flex-start;
-    grid-template-columns: 1fr;
-  }
-
-  .public-stats {
-    width: 100%;
-    display: grid;
-    grid-template-columns: repeat(4, minmax(0, 1fr));
-    gap: 6px;
-  }
-
-  .public-stats div {
-    min-width: 0;
-    padding: 8px 4px;
-  }
-
-  .public-stats span {
-    font-size: 0.6rem;
-    letter-spacing: 0.02em;
-  }
-
-  /* The four tabs scroll sideways instead of wrapping into tall buttons. */
-  .tabs {
-    overflow-x: auto;
-    scrollbar-width: none;
-  }
-
-  .tab-btn {
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-}
-
-.collections-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
-  gap: 16px;
-}
-
-.tab-btn span {
-  margin-left: 2px;
+.segmented button span {
+  margin-left: 3px;
   color: var(--text-muted);
   font-weight: 600;
   font-variant-numeric: tabular-nums;
 }
 
-.public-card {
+.segmented button.active,
+.segmented button:hover {
+  color: var(--text-primary);
+}
+
+.empty {
+  padding: 40px 0;
+  color: var(--text-secondary);
+  text-align: center;
+}
+
+/* Titles */
+.title-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+  gap: 24px 18px;
+}
+
+.title-card {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
 }
 
-.public-card:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
+.poster {
+  position: relative;
+  display: block;
+  margin-bottom: 6px;
+  border-radius: var(--radius-card);
+  overflow: hidden;
+  background: var(--bg-surface);
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+  transition: transform 0.3s var(--ease-out);
 }
 
-.public-card .yours {
-  margin-top: 4px;
+.poster img {
+  display: block;
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  object-fit: cover;
+}
+
+.title-card:hover .poster {
+  transform: translateY(-3px);
+}
+
+.title-card:focus-visible {
+  outline: none;
+}
+
+.title-card:focus-visible .poster {
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.fav {
+  position: absolute;
+  top: 8px;
+  right: 8px;
+  width: 26px;
+  height: 26px;
+  padding: 6px;
+  border-radius: 50%;
+  background: rgba(14, 16, 21, 0.72);
+  color: #ff6b81;
+}
+
+.title {
+  color: var(--text-primary);
+  font-size: 0.92rem;
+  line-height: 1.3;
+}
+
+.title-card:hover .title {
+  color: var(--accent);
+}
+
+.line {
+  display: flex;
+  gap: 8px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.score {
+  color: var(--accent-star);
+  font-weight: 800;
+  font-variant-numeric: tabular-nums;
+}
+
+.yours {
   color: var(--accent);
   font-size: 0.76rem;
   font-weight: 700;
+}
+
+.collections-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+/* People */
+.people-list {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  max-width: 720px;
+}
+
+.person {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 4px;
+  border-bottom: 1px solid var(--border-subtle);
+}
+
+.person:last-child {
+  border-bottom: none;
+}
+
+.person-text {
+  flex: 1;
+  min-width: 0;
+}
+
+.person-name {
+  color: var(--text-primary);
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.person-name:hover {
+  color: var(--accent);
+}
+
+.person-bio {
+  margin-top: 2px;
+  color: var(--text-secondary);
+  font-size: 0.88rem;
+  line-height: 1.45;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.follow-btn {
+  flex-shrink: 0;
+  min-width: 104px;
+  padding: 8px 16px;
+  font-size: 0.84rem;
+}
+
+.you {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: var(--radius-control);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+/* Loading and missing */
+.sk {
+  border-radius: 10px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.04));
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.avatar.sk {
+  border-radius: 50%;
+}
+
+.sk-title {
+  width: 50%;
+  height: 44px;
+  margin-bottom: 14px;
+}
+
+.sk-line {
+  width: 70%;
+  height: 14px;
+}
+
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+.missing {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 12px;
+  padding: 40px 0;
+}
+
+.missing p {
+  color: var(--text-secondary);
+}
+
+@media (max-width: 700px) {
+  .public-profile-page {
+    gap: 22px;
+    padding-top: 4px;
+  }
+
+  .profile-head {
+    grid-template-columns: 76px minmax(0, 1fr);
+    gap: 14px 18px;
+  }
+
+  .avatar.xl {
+    width: 76px;
+    height: 76px;
+    font-size: 1.5rem;
+  }
+
+  .head-text h1 {
+    font-size: 1.9rem;
+  }
+
+  .meta {
+    gap: 2px 12px;
+    margin-top: 6px;
+    font-size: 0.85rem;
+  }
+
+  .head-action {
+    grid-column: 1 / -1;
+  }
+
+  .head-action > * {
+    width: 100%;
+  }
+
+  .title-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px 14px;
+  }
 }
 </style>
