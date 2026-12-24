@@ -250,6 +250,11 @@ onMounted(async () => {
     if (collectionsRes.status === 'fulfilled') {
       collections.value = collectionsRes.value?.data || []
     }
+    // Open on the first tab that has something in it.
+    if (!favorites.value.length) {
+      if (ratings.value.length) activeTab.value = 'ratings'
+      else if (collections.value.length) activeTab.value = 'collections'
+    }
   } catch (err: any) {
     error.value = err?.data?.error || 'Failed to load user profile.'
   } finally {
