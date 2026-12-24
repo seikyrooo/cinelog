@@ -13,6 +13,8 @@ type TMDBMedia struct {
 	FirstAirDate string  `json:"first_air_date,omitempty"`
 	MediaType    string  `json:"media_type,omitempty"`
 	VoteAverage  float64 `json:"vote_average"`
+	VoteCount    int     `json:"vote_count,omitempty"`
+	Popularity   float64 `json:"popularity,omitempty"`
 }
 
 type TMDBResponse struct {

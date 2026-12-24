@@ -3,8 +3,10 @@ package controllers
 import (
 	"encoding/json"
 	"fmt"
+	"math"
 	"net/http"
 	"net/url"
+	"regexp"
 	"sort"
 	"strconv"
 	"strings"
@@ -213,48 +215,97 @@ func GetDiscover(c *fiber.Ctx) error {
 	})
 }
 
+// SearchMovies searches TMDB and orders the results: by default the titles
+// that match the query best come first, and among them the ones more people
+// know. ?sort=popular and ?sort=newest order by those alone.
 func SearchMovies(c *fiber.Ctx) error {
 	query := strings.TrimSpace(c.Query("q"))
 	if query == "" {
 		return c.Status(400).JSON(fiber.Map{"error": "Search query parameter 'q' is required"})
 	}
-
 	mediaType := c.Query("type", "all")
-	apiKey := getTMDBApiKey()
-
-	escapedQuery := url.QueryEscape(query)
-	var tmdbURL string
-	if mediaType == "movie" {
-		tmdbURL = "https://api.themoviedb.org/3/search/movie?query=" + escapedQuery + "&api_key=" + apiKey
-	} else if mediaType == "tv" {
-		tmdbURL = "https://api.themoviedb.org/3/search/tv?query=" + escapedQuery + "&api_key=" + apiKey
-	} else {
-		tmdbURL = "https://api.themoviedb.org/3/search/multi?query=" + escapedQuery + "&api_key=" + apiKey
+	path := "/search/multi"
+	if mediaType == "movie" || mediaType == "tv" {
+		path = "/search/" + mediaType
 	}
 
-	resp, err := tmdbHttpClient.Get(tmdbURL)
-	if err != nil || resp.StatusCode != 200 {
-		return c.JSON(fiber.Map{
-			"success": true,
-			"data":    []models.TMDBMedia{},
-		})
+	// Two pages give the ranking more to choose from than TMDB's first twenty.
+	pages := make([][]models.TMDBMedia, 2)
+	var wg sync.WaitGroup
+	for i := range pages {
+		wg.Add(1)
+		go func(i int) {
+			defer wg.Done()
+			var res models.TMDBResponse
+			if tmdbGet(path, url.Values{"query": {query}, "page": {strconv.Itoa(i + 1)}}, &res) == nil {
+				pages[i] = res.Results
+			}
+		}(i)
 	}
-	defer resp.Body.Close()
+	wg.Wait()
 
-	var tmdbResp models.TMDBResponse
-	if err := json.NewDecoder(resp.Body).Decode(&tmdbResp); err != nil {
-		return c.JSON(fiber.Map{
-			"success": true,
-			"data":    []models.TMDBMedia{},
-		})
+	seen := map[string]bool{}
+	results := []models.TMDBMedia{}
+	for _, page := range pages {
+		for _, item := range sanitizeTMDBResults(page, mediaType) {
+			key := fmt.Sprintf("%s:%d", item.MediaType, item.ID)
+			if !seen[key] {
+				seen[key] = true
+				results = append(results, item)
+			}
+		}
 	}
+	rankSearchResults(results, query, c.Query("sort", "relevant"))
+	return c.JSON(fiber.Map{"success": true, "data": results})
+}
 
-	filteredResults := sanitizeTMDBResults(tmdbResp.Results, mediaType)
+var nonWord = regexp.MustCompile(`[^\p{L}\p{N}]+`)
 
-	return c.JSON(fiber.Map{
-		"success": true,
-		"data":    filteredResults,
-	})
+func normalizeTitle(s string) string {
+	return strings.TrimSpace(nonWord.ReplaceAllString(strings.ToLower(s), " "))
+}
+
+// titleMatch scores how well a title fits the query: 3 for the same title,
+// 2 when it starts with the query, 1 when it holds every word of it.
+func titleMatch(title, query string) float64 {
+	t, q := normalizeTitle(title), normalizeTitle(query)
+	switch {
+	case q == "":
+		return 0
+	case t == q:
+		return 3
+	case strings.HasPrefix(t, q+" "):
+		return 2
+	}
+	words := strings.Fields(t)
+	for _, w := range strings.Fields(q) {
+		found := false
+		for _, tw := range words {
+			if strings.HasPrefix(tw, w) {
+				found = true
+				break
+			}
+		}
+		if !found {
+			return 0
+		}
+	}
+	return 1
+}
+
+func rankSearchResults(items []models.TMDBMedia, query, order string) {
+	known := func(m models.TMDBMedia) float64 {
+		return math.Log10(1+float64(m.VoteCount)) + 0.5*math.Log10(1+m.Popularity)
+	}
+	switch order {
+	case "popular":
+		sort.SliceStable(items, func(i, j int) bool { return known(items[i]) > known(items[j]) })
+	case "newest":
+		sort.SliceStable(items, func(i, j int) bool { return items[i].ReleaseDate > items[j].ReleaseDate })
+	default:
+		score := func(m models.TMDBMedia) float64 { return 2*titleMatch(m.Title, query) + known(m) }
+		sort.SliceStable(items, func(i, j int) bool { return score(items[i]) > score(items[j]) })
+	}
 }
 
 const detailTTL = 6 * time.Hour
