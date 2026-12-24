@@ -61,6 +61,27 @@ export type UserStats = {
   movies_missing_runtime: number
   year?: number
   available_years: number[]
+  rewatches: number
+  current_streak: number
+  longest_streak: number
+  highlights?: YearHighlights
+}
+
+export type HighlightTitle = {
+  tmdb_id: number
+  media_type: 'movie' | 'tv'
+  title: string
+  poster_path: string
+  rating: number
+  finished_at: string
+}
+
+export type YearHighlights = {
+  active_days: number
+  longest_streak: number
+  top_rated: HighlightTitle[]
+  first: HighlightTitle | null
+  last: HighlightTitle | null
 }
 
 export type CollectionSummary = {

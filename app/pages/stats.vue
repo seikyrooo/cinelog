@@ -49,6 +49,16 @@
         </div>
       </section>
 
+      <p v-if="!year && (stats.current_streak || stats.longest_streak)" class="streak-line">
+        <template v-if="stats.current_streak > 1">{{ stats.current_streak }} days in a row with something watched.</template>
+        <template v-else-if="stats.current_streak === 1">You watched something today or yesterday.</template>
+        Longest run: {{ plural(stats.longest_streak, 'day') }}.
+      </p>
+      <NuxtLink v-if="reviewYear" :to="`/review/${reviewYear}`" class="review-link">
+        <span>Your {{ reviewYear }} in review</span>
+        <span aria-hidden="true">→</span>
+      </NuxtLink>
+
       <div class="panels">
         <section class="panel panel-wide">
           <h2>Finished per month</h2>
@@ -154,7 +164,9 @@ const plural = (n: number, word: string) => `${n} ${word}${n === 1 ? '' : 's'}`
 
 const timeNote = computed(() => {
   const minutes = stats.value?.watch_minutes || 0
-  return minutes < 24 * 60 ? `${minutes} minutes in all` : `about ${(minutes / 60 / 24).toFixed(1)} days`
+  const total = minutes < 24 * 60 ? `${minutes} minutes in all` : `about ${(minutes / 60 / 24).toFixed(1)} days`
+  const rewatches = stats.value?.rewatches || 0
+  return rewatches ? `${total}, ${rewatches} ${rewatches === 1 ? 'rewatch' : 'rewatches'} included` : total
 })
 
 const monthFmtShort = new Intl.DateTimeFormat('en', { month: 'short' })
@@ -187,6 +199,7 @@ const barHeight = (n: number, max: number) => (max ? `${Math.max((n / max) * 100
 const share = (n: number, total: number) => (total ? `${(n / total) * 100}%` : '0%')
 
 const year = ref<number | undefined>()
+const reviewYear = computed(() => year.value || years.value[0])
 const years = ref<number[]>([])
 
 const load = async (y?: number) => {
@@ -545,5 +558,31 @@ onMounted(() => {
   .bar-label {
     font-size: 0.62rem;
   }
+}
+
+.streak-line {
+  margin-top: 16px;
+  color: var(--text-secondary);
+  font-size: 0.9rem;
+}
+
+.review-link {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  margin-top: 20px;
+  padding: 16px 20px;
+  border-radius: 12px;
+  border: 1px solid var(--border-accent);
+  background: linear-gradient(100deg, rgba(240, 169, 59, 0.16), rgba(240, 169, 59, 0.02) 70%);
+  color: var(--text-primary);
+  font-family: var(--font-heading);
+  font-size: 1.1rem;
+  font-weight: 800;
+  text-decoration: none;
+}
+
+.review-link:hover {
+  border-color: var(--accent);
 }
 </style>
