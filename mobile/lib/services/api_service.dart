@@ -1,11 +1,76 @@
 import 'dart:convert';
+import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 import 'package:shared_preferences/shared_preferences.dart';
 import '../models/media_item.dart';
 
+// Signs the user out when the API answers 401 to a request that carried a token,
+// which happens once the token expires or the password was changed elsewhere.
+class _SessionClient extends http.BaseClient {
+  final http.Client _inner = http.Client();
+
+  @override
+  Future<http.StreamedResponse> send(http.BaseRequest request) async {
+    final resp = await _inner.send(request);
+    if (resp.statusCode == 401 && request.headers.containsKey('Authorization')) {
+      await ApiService.endSession();
+    }
+    return resp;
+  }
+}
+
+final _client = _SessionClient();
+
 class ApiService {
-  // Production Cloud API Base URL:
-  static String baseUrl = 'https://cinelog.dwikooo.cloud/api';
+  static String baseUrl = const String.fromEnvironment('CINELOG_API', defaultValue: 'https://cinelog.dwikooo.cloud/api');
+
+  // Tokens last 72 hours; one older than 12 hours is swapped for a fresh one.
+  static const _refreshAfter = Duration(hours: 12);
+  static const _tokenLifetime = Duration(hours: 72);
+
+  // Bumped whenever the session ends, so screens can drop what they show.
+  static final ValueNotifier<int> sessionEnded = ValueNotifier(0);
+
+  static Future<void> endSession() async {
+    if (await getToken() == null) return;
+    await logout();
+    sessionEnded.value++;
+  }
+
+  static DateTime? _tokenExpiry(String token) {
+    try {
+      final parts = token.split('.');
+      if (parts.length != 3) return null;
+      final payload = jsonDecode(utf8.decode(base64Url.decode(base64Url.normalize(parts[1]))));
+      final exp = payload['exp'];
+      return exp is num ? DateTime.fromMillisecondsSinceEpoch(exp.toInt() * 1000) : null;
+    } catch (_) {
+      return null;
+    }
+  }
+
+  static Future<void> refreshIfOld() async {
+    final token = await getToken();
+    if (token == null) return;
+    final expiry = _tokenExpiry(token);
+    if (expiry == null) return;
+    if (expiry.isBefore(DateTime.now())) {
+      await endSession();
+      return;
+    }
+    final issued = expiry.subtract(_tokenLifetime);
+    if (DateTime.now().difference(issued) < _refreshAfter) return;
+    try {
+      final resp = await _client.post(
+        Uri.parse('$baseUrl/auth/refresh'),
+        headers: {'Authorization': 'Bearer $token'},
+      );
+      if (resp.statusCode == 200) {
+        final fresh = jsonDecode(resp.body)['token'];
+        if (fresh is String) await setToken(fresh);
+      }
+    } catch (_) {}
+  }
 
   static Future<String?> getToken() async {
     final prefs = await SharedPreferences.getInstance();
@@ -45,7 +110,7 @@ class ApiService {
   static Future<Map<String, dynamic>> login(String email, String password) async {
     final url = Uri.parse('$baseUrl/auth/login');
     try {
-      final resp = await http.post(
+      final resp = await _client.post(
         url,
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'email': email, 'password': password}),
@@ -72,7 +137,7 @@ class ApiService {
   static Future<Map<String, dynamic>> register(String username, String email, String password) async {
     final url = Uri.parse('$baseUrl/auth/register');
     try {
-      final resp = await http.post(
+      final resp = await _client.post(
         url,
         headers: {'Content-Type': 'application/json'},
         body: jsonEncode({'username': username, 'email': email, 'password': password}),
@@ -91,7 +156,7 @@ class ApiService {
   static Future<List<MediaItem>> searchMedia(String query, {String type = 'all'}) async {
     final url = Uri.parse('$baseUrl/search?q=${Uri.encodeComponent(query)}&type=$type');
     try {
-      final resp = await http.get(url);
+      final resp = await _client.get(url);
       if (resp.statusCode == 200) {
         final data = jsonDecode(resp.body);
         final List results = data['data'] ?? [];
@@ -104,7 +169,7 @@ class ApiService {
   static Future<Map<String, dynamic>?> fetchMediaDetail(int id, String mediaType) async {
     final url = Uri.parse('$baseUrl/detail?id=$id&type=$mediaType');
     try {
-      final resp = await http.get(url);
+      final resp = await _client.get(url);
       if (resp.statusCode == 200) {
         final data = jsonDecode(resp.body);
         return data['data'];
@@ -116,7 +181,7 @@ class ApiService {
   static Future<List<dynamic>> fetchTVSeasonEpisodes(int tmdbId, int seasonNumber) async {
     final url = Uri.parse('$baseUrl/tv/season?id=$tmdbId&season=$seasonNumber');
     try {
-      final resp = await http.get(url);
+      final resp = await _client.get(url);
       if (resp.statusCode == 200) {
         final data = jsonDecode(resp.body);
         return data['data'] ?? [];
@@ -147,7 +212,7 @@ class ApiService {
     final queryStr = queryParts.isNotEmpty ? '?${queryParts.join('&')}' : '';
     final url = Uri.parse('$baseUrl/user/watchlist$queryStr');
     try {
-      final resp = await http.get(
+      final resp = await _client.get(
         url,
         headers: {'Authorization': 'Bearer $token'},
       );
@@ -181,7 +246,7 @@ class ApiService {
 
     final url = Uri.parse('$baseUrl/user/watchlist');
     try {
-      final resp = await http.post(
+      final resp = await _client.post(
         url,
         headers: {
           'Content-Type': 'application/json',
@@ -235,7 +300,7 @@ class ApiService {
 
     final url = Uri.parse('$baseUrl/user/watchlist/$id');
     try {
-      final resp = await http.put(
+      final resp = await _client.put(
         url,
         headers: {
           'Content-Type': 'application/json',
@@ -266,7 +331,7 @@ class ApiService {
 
     final url = Uri.parse('$baseUrl/user/watchlist/$id/progress');
     try {
-      final resp = await http.put(
+      final resp = await _client.put(
         url,
         headers: {'Authorization': 'Bearer $token'},
       );
@@ -283,7 +348,7 @@ class ApiService {
 
     final url = Uri.parse('$baseUrl/user/watchlist/$id');
     try {
-      final resp = await http.delete(
+      final resp = await _client.delete(
         url,
         headers: {'Authorization': 'Bearer $token'},
       );
@@ -297,7 +362,7 @@ class ApiService {
   static Future<List<MediaItem>> fetchTrendingMedia({String type = 'all', String time = 'week'}) async {
     final url = Uri.parse('$baseUrl/trending?type=$type&time=$time');
     try {
-      final resp = await http.get(url);
+      final resp = await _client.get(url);
       if (resp.statusCode == 200) {
         final data = jsonDecode(resp.body);
         final List list = data['data'] ?? [];
@@ -310,7 +375,7 @@ class ApiService {
   static Future<List<MediaItem>> fetchDiscoverMedia({String type = 'movie', String sort = 'popularity.desc'}) async {
     final url = Uri.parse('$baseUrl/discover?type=$type&sort=$sort');
     try {
-      final resp = await http.get(url);
+      final resp = await _client.get(url);
       if (resp.statusCode == 200) {
         final data = jsonDecode(resp.body);
         final List list = data['data'] ?? [];
@@ -332,7 +397,7 @@ class ApiService {
     }
 
     try {
-      final resp = await http.get(url, headers: headers);
+      final resp = await _client.get(url, headers: headers);
       if (resp.statusCode == 200) {
         final data = jsonDecode(resp.body);
         final List list = data['data'] ?? [];
@@ -342,9 +407,9 @@ class ApiService {
     return [];
   }
 
-  static Future<List<SocialActivityItem>> fetchSocialActivities({String type = 'following', int limit = 30}) async {
+  static Future<List<SocialActivityItem>> fetchSocialActivities({String type = 'following', int limit = 30, int page = 1}) async {
     final token = await getToken();
-    final url = Uri.parse('$baseUrl/community/activity?type=$type&limit=$limit');
+    final url = Uri.parse('$baseUrl/community/activity?type=$type&limit=$limit&page=$page');
     
     final headers = <String, String>{};
     if (token != null) {
@@ -352,7 +417,7 @@ class ApiService {
     }
 
     try {
-      final resp = await http.get(url, headers: headers);
+      final resp = await _client.get(url, headers: headers);
       if (resp.statusCode == 200) {
         final data = jsonDecode(resp.body);
         final List list = data['data'] ?? [];
@@ -367,7 +432,7 @@ class ApiService {
     if (token == null) return false;
     final url = Uri.parse('$baseUrl/me/follow/$userId');
     try {
-      final resp = await http.post(url, headers: {'Authorization': 'Bearer $token'});
+      final resp = await _client.post(url, headers: {'Authorization': 'Bearer $token'});
       return resp.statusCode == 200 || resp.statusCode == 201;
     } catch (_) {}
     return false;
@@ -378,7 +443,7 @@ class ApiService {
     if (token == null) return false;
     final url = Uri.parse('$baseUrl/me/follow/$userId');
     try {
-      final resp = await http.delete(url, headers: {'Authorization': 'Bearer $token'});
+      final resp = await _client.delete(url, headers: {'Authorization': 'Bearer $token'});
       return resp.statusCode == 200;
     } catch (_) {}
     return false;
@@ -427,5 +492,53 @@ class ApiService {
       return '$baseUrl$avatarPath';
     }
     return '$baseUrl/uploads/avatars/$avatarPath';
+  }
+
+  static Future<Map<String, String>> _authHeaders() async {
+    final token = await getToken();
+    return token == null ? {} : {'Authorization': 'Bearer $token'};
+  }
+
+  // year == null gives all-time figures.
+  static Future<Map<String, dynamic>?> fetchStats({int? year}) async {
+    final url = Uri.parse('$baseUrl/me/stats${year != null ? '?year=$year' : ''}');
+    try {
+      final resp = await _client.get(url, headers: await _authHeaders());
+      if (resp.statusCode == 200) {
+        return jsonDecode(resp.body)['data'] as Map<String, dynamic>?;
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  static Future<List<AppNotification>?> fetchNotifications() async {
+    try {
+      final resp = await _client.get(Uri.parse('$baseUrl/me/notifications'), headers: await _authHeaders());
+      if (resp.statusCode == 200) {
+        final List list = jsonDecode(resp.body)['data'] ?? [];
+        return list.map((e) => AppNotification.fromJson(e)).toList();
+      }
+    } catch (_) {}
+    return null;
+  }
+
+  static Future<int> fetchUnreadNotificationCount() async {
+    try {
+      final resp = await _client.get(Uri.parse('$baseUrl/me/notifications/unread-count'), headers: await _authHeaders());
+      if (resp.statusCode == 200) {
+        final n = jsonDecode(resp.body)['unread_count'];
+        return n is num ? n.toInt() : 0;
+      }
+    } catch (_) {}
+    return 0;
+  }
+
+  static Future<bool> markAllNotificationsRead() async {
+    try {
+      final resp = await _client.put(Uri.parse('$baseUrl/me/notifications/read-all'), headers: await _authHeaders());
+      return resp.statusCode == 200;
+    } catch (_) {
+      return false;
+    }
   }
 }

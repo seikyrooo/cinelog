@@ -19,6 +19,10 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
   List<SocialActivityItem> _activities = [];
   List<CommunityUser> _users = [];
   bool _isLoadingActivities = false;
+  static const _feedPageSize = 20;
+  int _feedPage = 1;
+  bool _feedHasMore = true;
+  bool _loadingMoreFeed = false;
   bool _isLoadingUsers = false;
   final Map<int, bool> _togglingFollow = {};
 
@@ -42,13 +46,30 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
 
   Future<void> _loadActivities() async {
     setState(() => _isLoadingActivities = true);
-    final data = await ApiService.fetchSocialActivities(type: 'following');
+    final data = await ApiService.fetchSocialActivities(type: 'following', limit: _feedPageSize);
     if (mounted) {
       setState(() {
         _activities = data;
+        _feedPage = 1;
+        _feedHasMore = data.length == _feedPageSize;
         _isLoadingActivities = false;
       });
     }
+  }
+
+  Future<void> _loadMoreActivities() async {
+    if (_loadingMoreFeed || !_feedHasMore) return;
+    setState(() => _loadingMoreFeed = true);
+    final data = await ApiService.fetchSocialActivities(type: 'following', limit: _feedPageSize, page: _feedPage + 1);
+    if (!mounted) return;
+    setState(() {
+      // New activity can shift pages while scrolling; skip entries already shown.
+      final seen = _activities.map((a) => a.id).toSet();
+      _activities.addAll(data.where((a) => !seen.contains(a.id)));
+      _feedPage++;
+      _feedHasMore = data.length == _feedPageSize;
+      _loadingMoreFeed = false;
+    });
   }
 
   Future<void> _loadUsers([String? query]) async {
@@ -196,14 +217,25 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
       onRefresh: _loadActivities,
       color: AppColors.accent,
       backgroundColor: AppColors.bgCard,
-      child: ListView.builder(
-        padding: const EdgeInsets.all(14),
-        physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
-        itemCount: _activities.length,
-        itemBuilder: (context, index) {
-          final act = _activities[index];
-          return _buildActivityCard(act);
+      child: NotificationListener<ScrollNotification>(
+        onNotification: (n) {
+          if (n.metrics.extentAfter < 400) _loadMoreActivities();
+          return false;
         },
+        child: ListView.builder(
+          padding: const EdgeInsets.all(14),
+          physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
+          itemCount: _activities.length + (_feedHasMore ? 1 : 0),
+          itemBuilder: (context, index) {
+            if (index == _activities.length) {
+              return const Padding(
+                padding: EdgeInsets.symmetric(vertical: 20),
+                child: Center(child: SizedBox(width: 22, height: 22, child: CircularProgressIndicator(strokeWidth: 2))),
+              );
+            }
+            return _buildActivityCard(_activities[index]);
+          },
+        ),
       ),
     );
   }

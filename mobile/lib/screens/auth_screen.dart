@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
+import 'notifications_screen.dart';
+import 'stats_screen.dart';
 
 class AuthScreen extends StatefulWidget {
   const AuthScreen({super.key});
@@ -15,6 +17,7 @@ class _AuthScreenState extends State<AuthScreen> with AutomaticKeepAliveClientMi
   String? _token;
   String? _username;
   String? _email;
+  int _unread = 0;
 
   final _usernameController = TextEditingController();
   final _emailController = TextEditingController();
@@ -27,10 +30,12 @@ class _AuthScreenState extends State<AuthScreen> with AutomaticKeepAliveClientMi
   void initState() {
     super.initState();
     _loadUserSession();
+    ApiService.sessionEnded.addListener(_loadUserSession);
   }
 
   @override
   void dispose() {
+    ApiService.sessionEnded.removeListener(_loadUserSession);
     _usernameController.dispose();
     _emailController.dispose();
     _passwordController.dispose();
@@ -42,16 +47,55 @@ class _AuthScreenState extends State<AuthScreen> with AutomaticKeepAliveClientMi
     final username = await ApiService.getUsername();
     final email = await ApiService.getEmail();
 
+    if (!mounted) return;
     setState(() {
       _token = token;
       _username = username;
       _email = email;
+      if (token == null) _unread = 0;
     });
+    if (token != null) _loadUnread();
+  }
+
+  Future<void> _loadUnread() async {
+    final n = await ApiService.fetchUnreadNotificationCount();
+    if (mounted) setState(() => _unread = n);
+  }
+
+  Widget _menuRow({required IconData icon, required String label, required VoidCallback onTap, int badge = 0}) {
+    return Container(
+      margin: const EdgeInsets.only(bottom: 8),
+      decoration: BoxDecoration(
+        color: AppColors.bgCard,
+        borderRadius: BorderRadius.circular(12),
+        border: Border.all(color: AppColors.borderSubtle),
+      ),
+      child: ListTile(
+        onTap: onTap,
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+        leading: Icon(icon, color: AppColors.textSecondary, size: 20),
+        title: Text(label, style: const TextStyle(fontSize: 14.5, fontWeight: FontWeight.w600)),
+        trailing: Row(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            if (badge > 0)
+              Container(
+                padding: const EdgeInsets.symmetric(horizontal: 7, vertical: 2),
+                decoration: BoxDecoration(color: AppColors.accent, borderRadius: BorderRadius.circular(10)),
+                child: Text('$badge',
+                    style: const TextStyle(color: AppColors.accentInk, fontSize: 11, fontWeight: FontWeight.w800)),
+              ),
+            const SizedBox(width: 6),
+            const Icon(Icons.chevron_right_rounded, color: AppColors.textMuted),
+          ],
+        ),
+      ),
+    );
   }
 
   Future<void> _submit() async {
     final email = _emailController.text.trim();
-    final password = _passwordController.text.trim();
+    final password = _passwordController.text;
 
     if (email.isEmpty || password.isEmpty) {
       ScaffoldMessenger.of(context).showSnackBar(
@@ -86,6 +130,14 @@ class _AuthScreenState extends State<AuthScreen> with AutomaticKeepAliveClientMi
         setState(() => _isLoading = false);
         ScaffoldMessenger.of(context).showSnackBar(
           const SnackBar(content: Text('Please choose a username.')),
+        );
+        return;
+      }
+
+      if (password.length < 8) {
+        setState(() => _isLoading = false);
+        ScaffoldMessenger.of(context).showSnackBar(
+          const SnackBar(content: Text('Use a password of at least 8 characters.')),
         );
         return;
       }
@@ -209,27 +261,21 @@ class _AuthScreenState extends State<AuthScreen> with AutomaticKeepAliveClientMi
         ],
         const SizedBox(height: 24),
 
-        // Session status pill
-        Container(
-          padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
-          decoration: BoxDecoration(
-            color: AppColors.successGreenSubtle,
-            borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: AppColors.successGreen),
-          ),
-          child: const Row(
-            mainAxisSize: MainAxisSize.min,
-            children: [
-              Icon(Icons.check_circle_rounded, color: AppColors.successGreen, size: 14),
-              SizedBox(width: 6),
-              Text(
-                'Account Active & Synced',
-                style: TextStyle(color: AppColors.successGreen, fontWeight: FontWeight.w700, fontSize: 11),
-              ),
-            ],
-          ),
+        _menuRow(
+          icon: Icons.bar_chart_rounded,
+          label: 'Stats',
+          onTap: () => Navigator.of(context).push(MaterialPageRoute(builder: (_) => const StatsScreen())),
         ),
-        const SizedBox(height: 40),
+        _menuRow(
+          icon: Icons.notifications_none_rounded,
+          label: 'Notifications',
+          badge: _unread,
+          onTap: () async {
+            await Navigator.of(context).push(MaterialPageRoute(builder: (_) => const NotificationsScreen()));
+            _loadUnread();
+          },
+        ),
+        const SizedBox(height: 28),
 
         // Sign Out Button
         SizedBox(

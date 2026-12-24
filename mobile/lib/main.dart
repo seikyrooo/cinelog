@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
+import 'services/api_service.dart';
 import 'theme/app_theme.dart';
 import 'screens/search_screen.dart';
 import 'screens/watchlist_screen.dart';
@@ -11,6 +12,8 @@ void main() {
   runApp(const CinelogApp());
 }
 
+final messengerKey = GlobalKey<ScaffoldMessengerState>();
+
 class CinelogApp extends StatelessWidget {
   const CinelogApp({super.key});
 
@@ -18,6 +21,7 @@ class CinelogApp extends StatelessWidget {
   Widget build(BuildContext context) {
     return MaterialApp(
       title: 'Cinelog',
+      scaffoldMessengerKey: messengerKey,
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
       home: const MainNavigationScreen(),
@@ -32,8 +36,35 @@ class MainNavigationScreen extends StatefulWidget {
   State<MainNavigationScreen> createState() => _MainNavigationScreenState();
 }
 
-class _MainNavigationScreenState extends State<MainNavigationScreen> {
+class _MainNavigationScreenState extends State<MainNavigationScreen> with WidgetsBindingObserver {
   int _currentIndex = 0;
+
+  @override
+  void initState() {
+    super.initState();
+    WidgetsBinding.instance.addObserver(this);
+    ApiService.sessionEnded.addListener(_onSessionEnded);
+    ApiService.refreshIfOld();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    ApiService.sessionEnded.removeListener(_onSessionEnded);
+    super.dispose();
+  }
+
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) ApiService.refreshIfOld();
+  }
+
+  void _onSessionEnded() {
+    setState(() => _currentIndex = 3);
+    messengerKey.currentState?.showSnackBar(
+      const SnackBar(content: Text('Your session has ended. Sign in again.')),
+    );
+  }
 
   final List<Widget> _screens = const [
     SearchScreen(),

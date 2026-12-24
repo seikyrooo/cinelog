@@ -224,3 +224,32 @@ class SocialActivityItem {
     );
   }
 }
+
+class AppNotification {
+  final int id;
+  final String type; // like, comment or follow
+  final String message;
+  final bool isRead;
+  final DateTime? createdAt;
+  final CommunityUser? actor;
+
+  AppNotification({
+    required this.id,
+    required this.type,
+    required this.message,
+    required this.isRead,
+    this.createdAt,
+    this.actor,
+  });
+
+  factory AppNotification.fromJson(Map<String, dynamic> json) {
+    return AppNotification(
+      id: json['id'] ?? 0,
+      type: json['type'] ?? '',
+      message: json['message'] ?? '',
+      isRead: json['is_read'] ?? false,
+      createdAt: DateTime.tryParse(json['created_at'] ?? ''),
+      actor: json['actor'] != null ? CommunityUser.fromJson(json['actor']) : null,
+    );
+  }
+}
