@@ -631,11 +631,6 @@ func SetEpisodeWatchedProgress(c *fiber.Ctx) error {
 	})
 }
 
-// SetTVProgress is the explicit V1 TV progress endpoint.
-func SetTVProgress(c *fiber.Ctx) error {
-	return SetEpisodeWatchedProgress(c)
-}
-
 // DeleteWatchlistItem removes an item from user's list
 func DeleteWatchlistItem(c *fiber.Ctx) error {
 	userID, err := GetContextUserID(c)

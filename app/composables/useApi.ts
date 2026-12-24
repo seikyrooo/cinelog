@@ -222,7 +222,7 @@ export const useApi = () => {
     headers: authHeaders()
   })
 
-  const getActivityComments = (activityId: number) => $fetch<{ success: boolean; data: any[]; count: number }>(useApiUrl(`/api/me/activity/${activityId}/comments`), {
+  const getActivityComments = (activityId: number) => $fetch<{ success: boolean; data: any[]; count: number }>(useApiUrl(`/api/activity/${activityId}/comments`), {
     headers: authHeaders()
   })
 

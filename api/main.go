@@ -160,9 +160,6 @@ func registerAppRoutes(r fiber.Router, authLimiter fiber.Handler) {
 	meGroup.Delete("/library/:id", controllers.DeleteWatchlistItem)
 	meGroup.Put("/library/:id/progress", controllers.IncrementEpisodeProgress)
 	meGroup.Put("/library/:id/set-progress", controllers.SetEpisodeWatchedProgress)
-	meGroup.Put("/library/:id/tv-progress", controllers.SetTVProgress)
-	meGroup.Patch("/library/:id/tv-progress", controllers.SetTVProgress)
-	meGroup.Get("/feed", controllers.GetSocialFeed)
 	meGroup.Post("/follow/:id", controllers.FollowUser)
 	meGroup.Delete("/follow/:id", controllers.UnfollowUser)
 	meGroup.Get("/notifications", controllers.GetNotifications)
@@ -170,14 +167,12 @@ func registerAppRoutes(r fiber.Router, authLimiter fiber.Handler) {
 	meGroup.Put("/notifications/read-all", controllers.MarkAllNotificationsAsRead)
 	meGroup.Put("/notifications/:id/read", controllers.MarkNotificationAsRead)
 	meGroup.Post("/activity/:id/like", controllers.ToggleActivityLike)
-	meGroup.Get("/activity/:id/comments", controllers.GetActivityComments)
 	meGroup.Post("/activity/:id/comments", controllers.PostActivityComment)
 	meGroup.Delete("/activity/comments/:commentId", controllers.DeleteActivityComment)
 
-	// Older paths still used by the mobile app and parts of the web app. Each route
-	// carries its own middleware so the /user prefix does not catch /users.
-	r.Get("/user/profile", middlewares.Protected(), controllers.GetMe)
-	r.Post("/user/avatar", middlewares.Protected(), controllers.UploadAvatar)
+	// Older paths still used by the Android app (v1.0.0 included) and parts of the
+	// web app. Each route carries its own middleware so the /user prefix does not
+	// catch /users.
 	r.Get("/user/watchlist", middlewares.Protected(), controllers.GetWatchlist)
 	r.Post("/user/watchlist", middlewares.Protected(), controllers.AddToWatchlist)
 	r.Put("/user/watchlist/:id", middlewares.Protected(), controllers.UpdateWatchlistItem)
@@ -195,9 +190,6 @@ func registerAppRoutes(r fiber.Router, authLimiter fiber.Handler) {
 
 	// Public Social & Activity Feeds
 	r.Get("/community/activity", controllers.GetSocialFeed)
-	r.Get("/community/feed", controllers.GetSocialFeed)
-	r.Get("/feed", controllers.GetSocialFeed)
-	r.Get("/activity", controllers.GetSocialFeed)
 	r.Get("/users/search", controllers.SearchUsers)
 	r.Get("/users/discover", controllers.SearchUsers)
 	r.Get("/users/:username", controllers.GetPublicProfile)
@@ -206,23 +198,8 @@ func registerAppRoutes(r fiber.Router, authLimiter fiber.Handler) {
 	r.Get("/users/:username/favorites", controllers.GetPublicFavorites)
 	r.Get("/users/:username/ratings", controllers.GetPublicRatings)
 
-	// Direct follow/avatar aliases
-	r.Post("/avatar", middlewares.Protected(), controllers.UploadAvatar)
-	r.Post("/upload/avatar", middlewares.Protected(), controllers.UploadAvatar)
-	r.Post("/users/:id/follow", middlewares.Protected(), controllers.FollowUser)
-	r.Delete("/users/:id/follow", middlewares.Protected(), controllers.UnfollowUser)
-	r.Post("/users/follow/:id", middlewares.Protected(), controllers.FollowUser)
-	r.Delete("/users/follow/:id", middlewares.Protected(), controllers.UnfollowUser)
-
-	// Activity & Notification aliases
+	// Comments of public activity can be read without an account.
 	r.Get("/activity/:id/comments", controllers.GetActivityComments)
-	r.Post("/activity/:id/like", middlewares.Protected(), controllers.ToggleActivityLike)
-	r.Post("/activity/:id/comments", middlewares.Protected(), controllers.PostActivityComment)
-	r.Delete("/activity/comments/:commentId", middlewares.Protected(), controllers.DeleteActivityComment)
-	r.Get("/notifications", middlewares.Protected(), controllers.GetNotifications)
-	r.Get("/notifications/unread-count", middlewares.Protected(), controllers.GetUnreadNotificationCount)
-	r.Put("/notifications/read-all", middlewares.Protected(), controllers.MarkAllNotificationsAsRead)
-	r.Put("/notifications/:id/read", middlewares.Protected(), controllers.MarkNotificationAsRead)
 }
 
 // corsOrigins reads CORS_ORIGINS, a comma-separated list such as
