@@ -189,6 +189,21 @@ func TestLikesAndCommentsRespectVisibility(t *testing.T) {
 		t.Errorf("alice comments on her own hidden entry: got %d, want 2xx", got)
 	}
 
+	// One post, as a notification opens it: the counts match the feed's and
+	// a hidden post stays hidden.
+	comment(bob, public)
+	status, body := call(t, app, http.MethodGet, fmt.Sprintf("/api/activity/%d", public.ID), bob.Token, nil)
+	post, _ := body["data"].(map[string]any)
+	if status != http.StatusOK || post["likes_count"] != float64(1) || post["is_liked"] != true || post["comments_count"] != float64(1) {
+		t.Errorf("bob opens the public post: %d %v, want 1 like (his) and 1 comment", status, post)
+	}
+	if status, _ := call(t, app, http.MethodGet, fmt.Sprintf("/api/activity/%d", hidden.ID), bob.Token, nil); status != http.StatusNotFound {
+		t.Errorf("bob opens the hidden post: got %d, want 404", status)
+	}
+	if status, _ := call(t, app, http.MethodGet, fmt.Sprintf("/api/activity/%d", hidden.ID), alice.Token, nil); status != http.StatusOK {
+		t.Errorf("alice opens her own hidden post: got %d, want 200", status)
+	}
+
 	// A private account hides every entry, even ones marked public.
 	database.DB.Model(&models.User{}).Where("id = ?", alice.ID).Update("is_public", false)
 	if got := like(bob, public); got != http.StatusNotFound {

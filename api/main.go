@@ -220,7 +220,8 @@ func registerAppRoutes(r fiber.Router, authLimiter fiber.Handler) {
 	r.Get("/users/:username/collections", controllers.GetUserCollections)
 	r.Get("/collections/:id", controllers.GetCollection)
 
-	// Comments of public activity can be read without an account.
+	// A public post and its comments can be read without an account.
+	r.Get("/activity/:id", controllers.GetActivity)
 	r.Get("/activity/:id/comments", controllers.GetActivityComments)
 }
 

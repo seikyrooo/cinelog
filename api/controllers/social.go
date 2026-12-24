@@ -459,54 +459,40 @@ func GetSocialFeed(c *fiber.Ctx) error {
 		return c.Status(500).JSON(fiber.Map{"error": "Failed to fetch activity feed"})
 	}
 
-	// Batch gather entry IDs for like and comment aggregations
-	entryIDs := make([]uint, 0, len(entries))
-	for _, e := range entries {
-		entryIDs = append(entryIDs, e.ID)
+	activities := activityRows(entries, currentUserID)
+
+	return c.JSON(fiber.Map{
+		"success":           true,
+		"data":              activities,
+		"page":              page,
+		"limit":             limit,
+		"count":             len(activities),
+		"is_following_feed": feedType == "following",
+		"following_count":   len(followingIDs),
+	})
+}
+
+// activityRows shapes library entries as feed posts, with like and comment
+// counts and whether viewerID liked each one, in three queries for the lot.
+func activityRows(entries []models.UserList, viewerID uint) []fiber.Map {
+	ids := make([]uint, len(entries))
+	for i, e := range entries {
+		ids[i] = e.ID
 	}
-
-	// Map of likes count
-	likesCountMap := make(map[uint]int64)
-	userLikedMap := make(map[uint]bool)
-	commentsCountMap := make(map[uint]int64)
-
-	if len(entryIDs) > 0 {
-		type CountResult struct {
-			UserMediaEntryID uint
-			Total            int64
-		}
-		var likeCounts []CountResult
+	likes := countBy(&models.ActivityLike{}, "user_media_entry_id", ids)
+	comments := countBy(&models.ActivityComment{}, "user_media_entry_id", ids)
+	liked := map[uint]bool{}
+	if viewerID > 0 && len(ids) > 0 {
+		var mine []uint
 		database.DB.Model(&models.ActivityLike{}).
-			Select("user_media_entry_id, count(*) as total").
-			Where("user_media_entry_id IN (?)", entryIDs).
-			Group("user_media_entry_id").
-			Scan(&likeCounts)
-		for _, lc := range likeCounts {
-			likesCountMap[lc.UserMediaEntryID] = lc.Total
-		}
-
-		if currentUserID > 0 {
-			var userLikes []uint
-			database.DB.Model(&models.ActivityLike{}).
-				Where("user_id = ? AND user_media_entry_id IN (?)", currentUserID, entryIDs).
-				Pluck("user_media_entry_id", &userLikes)
-			for _, id := range userLikes {
-				userLikedMap[id] = true
-			}
-		}
-
-		var commentCounts []CountResult
-		database.DB.Model(&models.ActivityComment{}).
-			Select("user_media_entry_id, count(*) as total").
-			Where("user_media_entry_id IN (?)", entryIDs).
-			Group("user_media_entry_id").
-			Scan(&commentCounts)
-		for _, cc := range commentCounts {
-			commentsCountMap[cc.UserMediaEntryID] = cc.Total
+			Where("user_id = ? AND user_media_entry_id IN ?", viewerID, ids).
+			Pluck("user_media_entry_id", &mine)
+		for _, id := range mine {
+			liked[id] = true
 		}
 	}
 
-	activities := make([]fiber.Map, 0, len(entries))
+	rows := make([]fiber.Map, 0, len(entries))
 	for _, entry := range entries {
 		rev := entry.Review
 		if rev == "" {
@@ -516,10 +502,7 @@ func GetSocialFeed(c *fiber.Ctx) error {
 		if notes == "" {
 			notes = entry.Review
 		}
-
-		isEdited := entry.UpdatedAt.Sub(entry.CreatedAt) > 1*time.Minute
-
-		activities = append(activities, fiber.Map{
+		rows = append(rows, fiber.Map{
 			"id":               entry.ID,
 			"user_id":          entry.UserID,
 			"status":           entry.Status,
@@ -532,24 +515,29 @@ func GetSocialFeed(c *fiber.Ctx) error {
 			"episodes_watched": entry.EpisodesWatched,
 			"created_at":       entry.CreatedAt,
 			"updated_at":       entry.UpdatedAt,
-			"is_edited":        isEdited,
+			"is_edited":        entry.UpdatedAt.Sub(entry.CreatedAt) > time.Minute,
 			"user":             publicUserResponse(entry.User),
 			"movie":            entry.Movie,
-			"likes_count":      likesCountMap[entry.ID],
-			"is_liked":         userLikedMap[entry.ID],
-			"comments_count":   commentsCountMap[entry.ID],
+			"likes_count":      likes[entry.ID],
+			"is_liked":         liked[entry.ID],
+			"comments_count":   comments[entry.ID],
 		})
 	}
+	return rows
+}
 
-	return c.JSON(fiber.Map{
-		"success":           true,
-		"data":              activities,
-		"page":              page,
-		"limit":             limit,
-		"count":             len(activities),
-		"is_following_feed": feedType == "following",
-		"following_count":   len(followingIDs),
-	})
+// GetActivity returns one feed post, for links from a notification.
+func GetActivity(c *fiber.Ctx) error {
+	activityID, err := strconv.Atoi(c.Params("id"))
+	if err != nil || activityID <= 0 {
+		return c.Status(400).JSON(fiber.Map{"error": "Invalid activity ID"})
+	}
+	viewerID := getOptionalUserID(c)
+	entry, ok := findVisibleActivity(activityID, viewerID)
+	if !ok {
+		return c.Status(404).JSON(fiber.Map{"error": "Activity entry not found"})
+	}
+	return c.JSON(fiber.Map{"success": true, "data": activityRows([]models.UserList{entry}, viewerID)[0]})
 }
 
 // findVisibleActivity loads a library entry if viewerID may see it, using the
