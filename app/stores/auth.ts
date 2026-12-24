@@ -18,7 +18,14 @@ export const useAuthStore = defineStore('auth', () => {
       if (res?.data) {
         setUser(res.data)
       }
-    } catch (e) {
+    } catch (e: any) {
+      // Tokens expire after 72 hours; a stale one would keep the UI signed in
+      // while every protected request fails.
+      const status = e?.status ?? e?.statusCode ?? e?.response?.status
+      if (status === 401) {
+        logout()
+        return
+      }
       console.error('Failed to sync auth user profile:', e)
     }
   }
