@@ -149,6 +149,8 @@ func registerAppRoutes(r fiber.Router, authLimiter fiber.Handler) {
 	meGroup.Post("/avatar", controllers.UploadAvatar)
 	meGroup.Get("/radar", controllers.GetReleaseRadar)
 	meGroup.Get("/stats", controllers.GetUserStats)
+	meGroup.Get("/export", controllers.ExportLibrary)
+	meGroup.Post("/import", controllers.ImportLibrary)
 	meGroup.Post("/radar/sync", controllers.SyncRadarAirDates)
 	meGroup.Get("/library", controllers.GetWatchlist)
 	meGroup.Post("/library", controllers.AddToWatchlist)
