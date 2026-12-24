@@ -472,11 +472,13 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   max-height: 90vh;
   overflow-y: auto;
   padding: 0;
-  border-radius: 16px;
+  border-radius: 28px;
   overflow-x: hidden;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.95);
+  background: var(--glass-sheen), var(--glass-fill-strong);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  border: none;
+  box-shadow: var(--glass-rim), 0 30px 80px rgba(0, 0, 0, 0.6);
 }
 
 .close-btn-fixed {
@@ -484,12 +486,14 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   top: 16px;
   right: 18px;
   z-index: 50;
-  background: rgba(14, 16, 21, 0.85);
-  backdrop-filter: blur(8px);
-  border: 1px solid var(--border-subtle);
+  background: var(--glass-sheen), var(--glass-fill);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
+  box-shadow: var(--glass-rim), var(--glass-drop);
+  border: none;
   color: #ffffff;
-  width: 36px;
-  height: 36px;
+  width: 38px;
+  height: 38px;
   border-radius: 50%;
   font-size: 1.4rem;
   display: flex;
@@ -500,8 +504,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 }
 
 .close-btn-fixed:hover {
-  background: var(--accent);
-  border-color: var(--accent);
+  background: var(--glass-sheen), rgba(255, 255, 255, 0.18);
 }
 
 .hero-backdrop-banner {

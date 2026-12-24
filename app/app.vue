@@ -2,6 +2,10 @@
   <div class="app-layout">
     <NuxtLoadingIndicator color="var(--accent)" :height="3" :duration="2000" :throttle="50" />
 
+    <div class="ambient" aria-hidden="true">
+      <img v-if="ambient" :key="ambient" :src="ambient" alt="" />
+    </div>
+
     <header :class="['site-header', { scrolled: isScrolled }]">
       <div class="header-capsule glass">
         <NuxtLink to="/" class="brand" aria-label="Cinelog home">
@@ -191,6 +195,7 @@ const router = useRouter()
 const authStore = useAuthStore()
 const api = useApi()
 const { getAvatarUrl, onAvatarError, formatRelativeTime } = useFormatters()
+const ambient = useState<string>('ambient', () => '')
 
 // The header tightens once the page scrolls under it.
 const isScrolled = ref(false)
@@ -309,7 +314,32 @@ const handleLogout = () => {
   min-height: 100vh;
   display: flex;
   flex-direction: column;
-  background-color: var(--bg-primary);
+}
+
+/* Sits below everything (z-index -1) so modals and the header keep their own layers. */
+.ambient {
+  position: fixed;
+  inset: 0 0 auto;
+  height: 85vh;
+  z-index: -1;
+  overflow: hidden;
+  pointer-events: none;
+  -webkit-mask-image: linear-gradient(180deg, #000, rgba(0, 0, 0, 0.55) 45%, transparent);
+  mask-image: linear-gradient(180deg, #000, rgba(0, 0, 0, 0.55) 45%, transparent);
+}
+
+.ambient img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  filter: blur(72px) saturate(1.6);
+  opacity: 0.5;
+  transform: scale(1.25);
+  animation: ambientIn 0.9s ease both;
+}
+
+@keyframes ambientIn {
+  from { opacity: 0; }
 }
 
 .site-header {

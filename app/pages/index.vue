@@ -477,6 +477,13 @@ const featuredShow = computed(() => {
   return pool.find((item: any) => item.backdrop_path) || pool[0] || null
 })
 
+// The spotlight's backdrop also lights the page behind the glass header.
+const setAmbient = useAmbient()
+watchEffect(() => {
+  const path = featuredShow.value?.backdrop_path
+  setAmbient(path && !isSearchMode.value ? `https://image.tmdb.org/t/p/w300${path}` : '')
+})
+
 const mediaTypes = [
   { label: 'All', value: 'all' },
   { label: 'Movies', value: 'movie' },
@@ -1246,23 +1253,6 @@ const rememberEntry = (entry: any) => {
   font-size: 0.88rem;
 }
 
-/* Detail modal */
-.modal-overlay {
-  position: fixed !important;
-  inset: 0 !important;
-  top: 0 !important;
-  left: 0 !important;
-  width: 100vw !important;
-  height: 100vh !important;
-  background: rgba(0, 0, 0, 0.85) !important;
-  backdrop-filter: blur(12px) !important;
-  -webkit-backdrop-filter: blur(12px) !important;
-  z-index: 9999 !important;
-  display: flex !important;
-  align-items: center !important;
-  justify-content: center !important;
-  padding: 20px !important;
-}
 
 .hero-rating-badge {
   color: #ffffff;
@@ -1417,9 +1407,7 @@ const rememberEntry = (entry: any) => {
     gap: 10px;
   }
 
-  .modal-overlay {
-    padding: 0 !important;
-  }  .quick-buttons-row {
+  .quick-buttons-row {
     flex-direction: column;
   }  .eps-toggle-btn {
     grid-column: 2;

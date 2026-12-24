@@ -34,12 +34,14 @@
 
   /* Glass is for the control layer that floats over content: the header,
      the tab bar, segmented controls, menus and toasts. Posters and cards stay solid. */
-  --glass-fill: rgba(30, 34, 42, 0.5);
-  --glass-fill-strong: rgba(24, 27, 34, 0.82);
-  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.1), rgba(255, 255, 255, 0) 60%);
-  --glass-blur: blur(24px) saturate(180%);
-  --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.16), inset 0 0 0 1px rgba(255, 255, 255, 0.07);
-  --glass-drop: 0 12px 32px rgba(0, 0, 0, 0.38);
+  --glass-fill: rgba(34, 38, 48, 0.3);
+  --glass-fill-strong: rgba(24, 27, 35, 0.68);
+  --glass-sheen: linear-gradient(180deg, rgba(255, 255, 255, 0.16), rgba(255, 255, 255, 0.04) 42%, rgba(255, 255, 255, 0) 60%, rgba(255, 255, 255, 0.05));
+  --glass-blur: blur(18px) saturate(200%) brightness(1.08);
+  --glass-rim: inset 0 1px 0 rgba(255, 255, 255, 0.3), inset 0 -1px 0 rgba(255, 255, 255, 0.08), inset 0 0 0 1px rgba(255, 255, 255, 0.08), inset 0 0 24px rgba(255, 255, 255, 0.04);
+  --glass-drop: 0 14px 36px rgba(0, 0, 0, 0.36);
+  /* The bright edge light catches the top-left and bottom-right of a pane. */
+  --glass-edge: linear-gradient(135deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0.08) 30%, rgba(255, 255, 255, 0) 55%, rgba(255, 255, 255, 0.08) 80%, rgba(255, 255, 255, 0.3));
 
   --radius-card: 14px;
   --radius-control: 999px;
@@ -129,15 +131,21 @@ h1, h2, h3, h4, h5, h6 {
   bottom: 0 !important;
   width: 100vw !important;
   height: 100vh !important;
-  background: rgba(0, 0, 0, 0.88) !important;
-  backdrop-filter: blur(12px) !important;
-  -webkit-backdrop-filter: blur(12px) !important;
+  background: rgba(6, 7, 10, 0.5) !important;
+  backdrop-filter: blur(16px) saturate(150%) !important;
+  -webkit-backdrop-filter: blur(16px) saturate(150%) !important;
   z-index: 9999 !important;
   display: flex !important;
   align-items: center !important;
   justify-content: center !important;
   padding: 16px !important;
   margin: 0 !important;
+}
+
+@media (max-width: 768px) {
+  .modal-overlay {
+    padding: 0 !important;
+  }
 }
 
 .text-accent {
@@ -391,6 +399,29 @@ a {
 }
 
 /* Glass material */
+.glass,
+.glass-strong,
+.btn-secondary {
+  position: relative;
+}
+
+.glass::after,
+.glass-strong::after,
+.btn-secondary::after,
+.toast-notification::after,
+.toast::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+  padding: 1px;
+  border-radius: inherit;
+  background: var(--glass-edge);
+  -webkit-mask: linear-gradient(#000 0 0) content-box, linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask-composite: exclude;
+  pointer-events: none;
+}
+
 .glass {
   background: var(--glass-sheen), var(--glass-fill);
   backdrop-filter: var(--glass-blur);
@@ -421,8 +452,8 @@ a {
   width: var(--lens-w, 0px);
   transform: translateX(var(--lens-x, 0px));
   border-radius: var(--lens-radius, var(--radius-control));
-  background: linear-gradient(180deg, rgba(255, 255, 255, 0.2), rgba(255, 255, 255, 0.05)), rgba(255, 255, 255, 0.06);
-  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.28), inset 0 0 0 1px rgba(255, 255, 255, 0.08), 0 4px 14px rgba(0, 0, 0, 0.3);
+  background: linear-gradient(180deg, rgba(255, 255, 255, 0.26), rgba(255, 255, 255, 0.06) 55%, rgba(255, 255, 255, 0.1)), rgba(255, 255, 255, 0.08);
+  box-shadow: inset 0 1px 0 rgba(255, 255, 255, 0.45), inset 0 -1px 0 rgba(255, 255, 255, 0.12), inset 0 0 0 1px rgba(255, 255, 255, 0.1), 0 6px 18px rgba(0, 0, 0, 0.35);
   opacity: var(--lens-o, 0);
   pointer-events: none;
 }

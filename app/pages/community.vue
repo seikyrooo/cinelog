@@ -314,6 +314,12 @@ const profileLink = (user: any) => `/users/${encodeURIComponent(user?.username |
 // The blurred glow behind a post uses the smallest poster TMDB serves.
 const ambientUrl = (movie: any) => getPosterUrl(movie).replace('/t/p/w500/', '/t/p/w92/')
 
+const setAmbient = useAmbient()
+watchEffect(() => {
+  const first = activeTab.value === 'activity' ? activities.value[0]?.movie : null
+  setAmbient(first ? ambientUrl(first) : '')
+})
+
 const detailItem = ref<any>(null)
 const openTitle = (act: any) => {
   if (!act.movie?.tmdb_id) return
