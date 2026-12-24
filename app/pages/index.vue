@@ -309,18 +309,7 @@
         subtitle="Film series and studios, every title in release order"
         wide
       >
-        <NuxtLink
-          v-for="u in universes"
-          :key="u.slug"
-          :to="`/universes/${u.slug}`"
-          class="universe-card"
-        >
-          <img v-if="u.backdrop_path" :src="getBackdropUrl(u.backdrop_path)" alt="" class="universe-img" loading="lazy" />
-          <span class="universe-text">
-            <strong>{{ u.name }}</strong>
-            <small>{{ u.count }} titles</small>
-          </span>
-        </NuxtLink>
+        <UniverseCard v-for="u in universes" :key="u.slug" :universe="u" />
       </TitleShelf>
 
       <TitleShelf
@@ -1446,52 +1435,6 @@ const openSaveModal = (item: any) => {
   .next-list {
     grid-template-columns: minmax(0, 1fr);
   }
-}
-
-.universe-card {
-  position: relative;
-  display: flex;
-  align-items: flex-end;
-  aspect-ratio: 16 / 9;
-  border-radius: 10px;
-  overflow: hidden;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-primary);
-  text-decoration: none;
-  transition: border-color 0.2s;
-}
-
-.universe-card:hover,
-.universe-card:focus-visible {
-  border-color: var(--accent);
-}
-
-.universe-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.universe-text {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  width: 100%;
-  padding: 28px 14px 12px;
-  background: linear-gradient(to top, rgba(14, 16, 21, 0.95), rgba(14, 16, 21, 0));
-}
-
-.universe-text strong {
-  font-family: var(--font-heading);
-  font-size: 1.05rem;
-}
-
-.universe-text small {
-  color: var(--text-secondary);
-  font-size: 0.78rem;
 }
 
 .dismiss-btn {

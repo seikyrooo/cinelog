@@ -57,7 +57,8 @@ export const useFormatters = () => {
     if (path.startsWith('uploads/')) {
       return useApiUrl('/api/' + path)
     }
-    return `https://image.tmdb.org/t/p/original${path.startsWith('/') ? path : '/' + path}`
+    // w1280 covers a full-width hero on a 2x phone or a desktop; original files run to several MB.
+    return `https://image.tmdb.org/t/p/w1280${path.startsWith('/') ? path : '/' + path}`
   }
 
   const getAvatarUrl = (path?: string): string => {
