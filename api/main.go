@@ -27,6 +27,7 @@ func main() {
 
 	config.Load()
 	database.ConnectDB()
+	controllers.BackfillLibraryMetadata()
 
 	app := fiber.New(fiber.Config{
 		BodyLimit:    10 * 1024 * 1024, // 10MB payload ceiling

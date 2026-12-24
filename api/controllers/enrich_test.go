@@ -86,3 +86,31 @@ func TestEnrichSeriesUsesAverageEpisodeRuntime(t *testing.T) {
 		t.Fatalf("got runtime=%d genres=%q, want 55 / Drama", media.Runtime, media.Genres)
 	}
 }
+
+func TestBackfillFillsOnlyLibraryTitles(t *testing.T) {
+	setupTestDB(t)
+	paths := fakeTMDB(t, `{"id":1,"runtime":100,"genres":[{"id":18,"name":"Drama"}]}`)
+
+	inLibrary := models.Media{TMDBID: 1, MediaType: "movie", Title: "In a library"}
+	complete := models.Media{TMDBID: 2, MediaType: "movie", Title: "Complete", Runtime: 90, Genres: "Comedy"}
+	cacheOnly := models.Media{TMDBID: 3, MediaType: "movie", Title: "Only searched"}
+	database.DB.Create(&inLibrary)
+	database.DB.Create(&complete)
+	database.DB.Create(&cacheOnly)
+	user := models.User{Username: "alice", Email: "alice@example.com", Password: "x"}
+	database.DB.Create(&user)
+	database.DB.Create(&models.UserList{UserID: user.ID, MovieID: inLibrary.ID, Status: "completed"})
+	database.DB.Create(&models.UserList{UserID: user.ID, MovieID: complete.ID, Status: "completed"})
+
+	done, failed := backfillLibraryMetadata(0)
+	if done != 1 || failed != 0 {
+		t.Fatalf("done=%d failed=%d, want 1 and 0", done, failed)
+	}
+	if len(*paths) != 1 || (*paths)[0] != "/3/movie/1" {
+		t.Fatalf("TMDB requests = %v, want only /3/movie/1", *paths)
+	}
+	database.DB.First(&inLibrary, inLibrary.ID)
+	if inLibrary.Runtime != 100 || inLibrary.Genres != "Drama" {
+		t.Fatalf("library title not filled: runtime=%d genres=%q", inLibrary.Runtime, inLibrary.Genres)
+	}
+}

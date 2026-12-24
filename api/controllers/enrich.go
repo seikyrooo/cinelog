@@ -7,6 +7,7 @@ import (
 	"net/http"
 	"os"
 	"strings"
+	"time"
 
 	"cinelog-api/database"
 	"cinelog-api/models"
@@ -17,9 +18,13 @@ import (
 // the background, at most three requests at a time.
 var enrichSlots = make(chan struct{}, 3)
 
+// backgroundEnrichOff reports TMDB_BACKGROUND_ENRICH=off (tests, or a server without internet).
+func backgroundEnrichOff() bool {
+	return strings.EqualFold(os.Getenv("TMDB_BACKGROUND_ENRICH"), "off")
+}
+
 func enrichMediaAsync(mediaID uint) {
-	// TMDB_BACKGROUND_ENRICH=off turns this off (tests, or a server without internet).
-	if strings.EqualFold(os.Getenv("TMDB_BACKGROUND_ENRICH"), "off") {
+	if backgroundEnrichOff() {
 		return
 	}
 	go func() {
@@ -79,4 +84,39 @@ func applyDetailMetadata(media *models.Media, detail models.TMDBDetail) error {
 		return nil
 	}
 	return database.DB.Model(media).Updates(updates).Error
+}
+
+// BackfillLibraryMetadata fills runtime and genres, once, for every title that is
+// in someone's library but still lacks them. Without it the stats page would only
+// catch up a few titles each time it is opened.
+func BackfillLibraryMetadata() {
+	if backgroundEnrichOff() {
+		return
+	}
+	go func() {
+		filled, failed := backfillLibraryMetadata(250 * time.Millisecond)
+		if filled+failed > 0 {
+			log.Printf("metadata backfill: %d titles checked, %d failed", filled, failed)
+		}
+	}()
+}
+
+func backfillLibraryMetadata(pause time.Duration) (done, failed int) {
+	var ids []uint
+	inLibrary := database.DB.Model(&models.UserList{}).Select("movie_id")
+	database.DB.Model(&models.Media{}).
+		Where("(runtime = 0 OR genres = '' OR genres IS NULL) AND id IN (?)", inLibrary).
+		Order("id").Pluck("id", &ids)
+
+	for i, id := range ids {
+		if i > 0 {
+			time.Sleep(pause)
+		}
+		if err := enrichMedia(id); err != nil {
+			failed++
+			continue
+		}
+		done++
+	}
+	return done, failed
 }
