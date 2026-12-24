@@ -9,6 +9,7 @@ import (
 	"net/http/httptest"
 	"path/filepath"
 	"testing"
+	"time"
 
 	"cinelog-api/config"
 	"cinelog-api/database"
@@ -199,7 +200,7 @@ func TestUserStats(t *testing.T) {
 	app := newTestApp(t)
 	alice := registerAndLogin(t, app, "alice")
 
-	// Library kosong: semua nol, top_genres array kosong (bukan null).
+	// Empty library: all zeros, and top_genres is an empty array, not null.
 	status, body := call(t, app, http.MethodGet, "/api/me/stats", alice.Token, nil)
 	if status != http.StatusOK {
 		t.Fatalf("empty stats: %d %v", status, body)
@@ -212,13 +213,17 @@ func TestUserStats(t *testing.T) {
 	withMeta := func(tmdbID int, mediaType, status string, runtime int, genres string, rating float64, episodes int) {
 		e := addEntry(t, alice.ID, tmdbID, mediaType, status)
 		database.DB.Model(&models.Media{}).Where("id = ?", e.MovieID).Updates(map[string]any{"runtime": runtime, "genres": genres})
-		database.DB.Model(&e).Updates(map[string]any{"rating": rating, "episodes_watched": episodes})
+		updates := map[string]any{"rating": rating, "episodes_watched": episodes}
+		if status == "completed" {
+			updates["completed_at"] = time.Now()
+		}
+		database.DB.Model(&e).Updates(updates)
 	}
 	withMeta(1, "movie", "completed", 120, "Drama, Thriller", 8, 0)
 	withMeta(2, "movie", "completed", 0, "Drama", 6, 0)        // runtime unknown
 	withMeta(3, "movie", "plan_to_watch", 100, "Horror", 0, 0) // not counted
-	withMeta(4, "tv", "watching", 0, "Drama, Crime", 0, 10)    // 10 x 45 menit
-	withMeta(5, "tv", "completed", 30, "Comedy", 9, 4)         // 4 x 30 menit
+	withMeta(4, "tv", "watching", 0, "Drama, Crime", 0, 10)    // 10 x 45 minutes
+	withMeta(5, "tv", "completed", 30, "Comedy", 9, 4)         // 4 x 30 minutes
 
 	_, body = call(t, app, http.MethodGet, "/api/me/stats", alice.Token, nil)
 	got := body["data"].(map[string]any)
@@ -241,5 +246,19 @@ func TestUserStats(t *testing.T) {
 	top := got["top_genres"].([]any)
 	if len(top) != 3 || top[0].(map[string]any)["name"] != "Drama" || top[0].(map[string]any)["count"].(float64) != 3 {
 		t.Errorf("top_genres = %v, want Drama(3) first and 3 items", top)
+	}
+
+	// Ratings 8, 6 and 9 fall into the buckets for 8, 6 and 9.
+	dist := got["rating_distribution"].([]any)
+	if len(dist) != 10 || dist[7].(float64) != 1 || dist[5].(float64) != 1 || dist[8].(float64) != 1 {
+		t.Errorf("rating_distribution = %v", dist)
+	}
+	months := got["completed_by_month"].([]any)
+	if len(months) != 12 {
+		t.Fatalf("completed_by_month has %d months, want 12", len(months))
+	}
+	last := months[11].(map[string]any)
+	if last["month"] != time.Now().Format("2006-01") || last["count"].(float64) != 3 {
+		t.Errorf("current month = %v, want 3 completed", last)
 	}
 }

@@ -4,6 +4,7 @@ import (
 	"math"
 	"sort"
 	"strings"
+	"time"
 
 	"cinelog-api/database"
 	"cinelog-api/models"
@@ -23,6 +24,14 @@ type genreCount struct {
 	Count int    `json:"count"`
 }
 
+type monthCount struct {
+	Month string `json:"month"` // "2026-12"
+	Count int    `json:"count"`
+}
+
+// statsMonths is how far back completed_by_month reaches, current month included.
+const statsMonths = 12
+
 type userStats struct {
 	TotalEntries    int            `json:"total_entries"`
 	ByStatus        map[string]int `json:"by_status"`
@@ -34,6 +43,10 @@ type userStats struct {
 	RatedCount      int            `json:"rated_count"`
 	AverageRating   float64        `json:"average_rating"` // 0 to 10
 	TopGenres       []genreCount   `json:"top_genres"`
+	// RatingDistribution[i] counts ratings that round up to i+1, so 7.5 lands on 8.
+	RatingDistribution []int `json:"rating_distribution"`
+	// Titles finished per month, oldest first. Entries without completed_at are skipped.
+	CompletedByMonth []monthCount `json:"completed_by_month"`
 	// Finished movies with no known runtime; left out of watch_minutes.
 	MoviesMissingRuntime int `json:"movies_missing_runtime"`
 }
@@ -50,7 +63,7 @@ func GetUserStats(c *fiber.Ctx) error {
 		return c.Status(500).JSON(fiber.Map{"error": "Failed to load library"})
 	}
 
-	stats := computeStats(entries)
+	stats := computeStats(entries, time.Now())
 
 	queued := 0
 	for _, e := range entries {
@@ -66,12 +79,21 @@ func GetUserStats(c *fiber.Ctx) error {
 	return c.JSON(fiber.Map{"success": true, "data": stats})
 }
 
-func computeStats(entries []models.UserList) userStats {
+func computeStats(entries []models.UserList, now time.Time) userStats {
 	stats := userStats{
 		ByStatus: map[string]int{
 			"plan_to_watch": 0, "watching": 0, "completed": 0, "on_hold": 0, "dropped": 0,
 		},
-		TopGenres: []genreCount{},
+		TopGenres:          []genreCount{},
+		RatingDistribution: make([]int, 10),
+		CompletedByMonth:   make([]monthCount, statsMonths),
+	}
+	first := time.Date(now.Year(), now.Month(), 1, 0, 0, 0, 0, now.Location()).AddDate(0, -(statsMonths - 1), 0)
+	monthIndex := map[string]int{}
+	for i := range stats.CompletedByMonth {
+		key := first.AddDate(0, i, 0).Format("2006-01")
+		stats.CompletedByMonth[i].Month = key
+		monthIndex[key] = i
 	}
 	genres := map[string]int{}
 	ratingSum := 0.0
@@ -83,6 +105,14 @@ func computeStats(entries []models.UserList) userStats {
 		if e.Rating > 0 {
 			stats.RatedCount++
 			ratingSum += e.Rating
+			bucket := int(math.Ceil(e.Rating)) - 1
+			stats.RatingDistribution[min(max(bucket, 0), 9)]++
+		}
+
+		if e.Status == "completed" && e.CompletedAt != nil {
+			if i, ok := monthIndex[e.CompletedAt.In(now.Location()).Format("2006-01")]; ok {
+				stats.CompletedByMonth[i].Count++
+			}
 		}
 
 		isSeries := e.Movie.MediaType == "tv"
