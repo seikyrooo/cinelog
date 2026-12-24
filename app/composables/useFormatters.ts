@@ -100,6 +100,14 @@ export const useFormatters = () => {
     }
   }
 
+  // Status of a library entry as shown on a poster; series being watched add the episode count.
+  const entryLabel = (entry: any): string => {
+    if (!entry) return ''
+    const isTv = entry.media_type === 'tv' || entry.movie?.media_type === 'tv'
+    if (entry.status === 'watching' && isTv && entry.episodes_watched > 0) return `Watching · E${entry.episodes_watched}`
+    return getStatusLabel(entry.status || 'watching')
+  }
+
   const padZero = (n: number | string): string => {
     const num = Number(n) || 0
     return num < 10 ? `0${num}` : `${num}`
@@ -132,6 +140,7 @@ export const useFormatters = () => {
     formatYear,
     formatRelativeTime,
     getStatusLabel,
+    entryLabel,
     padZero
   }
 }

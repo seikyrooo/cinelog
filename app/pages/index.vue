@@ -207,8 +207,8 @@
               {{ item.vote_average.toFixed(1) }}
             </span>
 
-            <span v-if="getUserMediaStatus(item)" :class="['card-status-pill', getUserMediaStatus(item)?.status]">
-              {{ getStatusBadgeLabel(getUserMediaStatus(item)) }}
+            <span v-if="getUserMediaStatus(item)" :class="['status-pill', getUserMediaStatus(item)?.status]">
+              {{ entryLabel(getUserMediaStatus(item)) }}
             </span>
           </div>
 
@@ -252,269 +252,41 @@
 
     <div v-else class="discovery-container">
       
-      <section class="shelf-section" aria-labelledby="shelf-trending-title">
-        <div class="shelf-header">
-          <div class="shelf-title-group">
-            <span class="shelf-indicator" aria-hidden="true"></span>
-            <div>
-              <h2 id="shelf-trending-title" class="shelf-title">Trending Now</h2>
-              <p class="shelf-sub">Movies and shows getting the most attention on TMDB this week</p>
-            </div>
-          </div>
+      <TitleShelf
+        id="shelf-trending"
+        title="Trending now"
+        subtitle="Movies and shows getting the most attention on TMDB this week"
+        :items="trendingList"
+        :status-of="getUserMediaStatus"
+        @open="openSaveModal"
+      />
 
-          <div class="shelf-nav-controls">
-            <button 
-              @click="scrollShelf('shelf-trending', -1)" 
-              class="shelf-arrow-btn" 
-              aria-label="Scroll left"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <polyline points="15 18 9 12 15 6"></polyline>
-              </svg>
-            </button>
-            <button 
-              @click="scrollShelf('shelf-trending', 1)" 
-              class="shelf-arrow-btn" 
-              aria-label="Scroll right"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <polyline points="9 18 15 12 9 6"></polyline>
-              </svg>
-            </button>
-          </div>
-        </div>
+      <TitleShelf
+        id="shelf-movies"
+        title="Popular movies"
+        subtitle="Most popular on TMDB right now"
+        :items="popularMovies"
+        :status-of="getUserMediaStatus"
+        @open="openSaveModal"
+      />
 
-        <div id="shelf-trending" class="shelf-scroll-track">
-          <div 
-            v-for="item in trendingList" 
-            :key="'trending-' + item.id" 
-            class="shelf-card clickable"
-            @click="openSaveModal(item)"
-            role="button"
-            tabindex="0"
-            @keyup.enter="openSaveModal(item)"
-          >
-            <div class="shelf-poster-wrapper">
-              <img 
-                :src="getImageUrl(item)" 
-                :alt="item.title || item.name" 
-                class="shelf-poster-img"
-                @error="onImageError"
-              />
-              <span :class="['badge', item.media_type === 'tv' ? 'badge-tv' : 'badge-movie', 'shelf-type-badge']">
-                {{ item.media_type === 'tv' ? 'TV' : 'Movie' }}
-              </span>
-              <span v-if="item.vote_average" class="shelf-rating-badge">
-                ★ {{ item.vote_average.toFixed(1) }}
-              </span>
-              <span v-if="getUserMediaStatus(item)" :class="['shelf-status-pill', getUserMediaStatus(item)?.status]">
-                {{ getStatusBadgeLabel(getUserMediaStatus(item)) }}
-              </span>
-            </div>
-            <div class="shelf-card-info">
-              <h3 class="shelf-card-title">{{ item.title || item.name }}</h3>
-              <p class="shelf-card-year">{{ formatYear(item.release_date || item.first_air_date) }}</p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <TitleShelf
+        id="shelf-tv"
+        title="Popular series"
+        subtitle="Most popular shows on TMDB right now"
+        :items="popularShows"
+        :status-of="getUserMediaStatus"
+        @open="openSaveModal"
+      />
 
-      <section class="shelf-section" aria-labelledby="shelf-movies-title">
-        <div class="shelf-header">
-          <div class="shelf-title-group">
-            <span class="shelf-indicator" aria-hidden="true"></span>
-            <div>
-              <h2 id="shelf-movies-title" class="shelf-title">Popular Movies</h2>
-              <p class="shelf-sub">Most popular on TMDB right now</p>
-            </div>
-          </div>
-
-          <div class="shelf-nav-controls">
-            <button 
-              @click="scrollShelf('shelf-movies', -1)" 
-              class="shelf-arrow-btn" 
-              aria-label="Scroll left"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <polyline points="15 18 9 12 15 6"></polyline>
-              </svg>
-            </button>
-            <button 
-              @click="scrollShelf('shelf-movies', 1)" 
-              class="shelf-arrow-btn" 
-              aria-label="Scroll right"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <polyline points="9 18 15 12 9 6"></polyline>
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        <div id="shelf-movies" class="shelf-scroll-track">
-          <div 
-            v-for="item in popularMovies" 
-            :key="'pop-movie-' + item.id" 
-            class="shelf-card clickable"
-            @click="openSaveModal(item)"
-            role="button"
-            tabindex="0"
-            @keyup.enter="openSaveModal(item)"
-          >
-            <div class="shelf-poster-wrapper">
-              <img 
-                :src="getImageUrl(item)" 
-                :alt="item.title" 
-                class="shelf-poster-img"
-                @error="onImageError"
-              />
-              <span class="badge badge-movie shelf-type-badge">Movie</span>
-              <span v-if="item.vote_average" class="shelf-rating-badge">
-                ★ {{ item.vote_average.toFixed(1) }}
-              </span>
-              <span v-if="getUserMediaStatus(item)" :class="['shelf-status-pill', getUserMediaStatus(item)?.status]">
-                {{ getStatusBadgeLabel(getUserMediaStatus(item)) }}
-              </span>
-            </div>
-            <div class="shelf-card-info">
-              <h3 class="shelf-card-title">{{ item.title }}</h3>
-              <p class="shelf-card-year">{{ formatYear(item.release_date) }}</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="shelf-section" aria-labelledby="shelf-tv-title">
-        <div class="shelf-header">
-          <div class="shelf-title-group">
-            <span class="shelf-indicator" aria-hidden="true"></span>
-            <div>
-              <h2 id="shelf-tv-title" class="shelf-title">Popular TV</h2>
-              <p class="shelf-sub">Most popular shows on TMDB right now</p>
-            </div>
-          </div>
-
-          <div class="shelf-nav-controls">
-            <button 
-              @click="scrollShelf('shelf-tv', -1)" 
-              class="shelf-arrow-btn" 
-              aria-label="Scroll left"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <polyline points="15 18 9 12 15 6"></polyline>
-              </svg>
-            </button>
-            <button 
-              @click="scrollShelf('shelf-tv', 1)" 
-              class="shelf-arrow-btn" 
-              aria-label="Scroll right"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <polyline points="9 18 15 12 9 6"></polyline>
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        <div id="shelf-tv" class="shelf-scroll-track">
-          <div 
-            v-for="item in popularShows" 
-            :key="'pop-tv-' + item.id" 
-            class="shelf-card clickable"
-            @click="openSaveModal(item)"
-            role="button"
-            tabindex="0"
-            @keyup.enter="openSaveModal(item)"
-          >
-            <div class="shelf-poster-wrapper">
-              <img 
-                :src="getImageUrl(item)" 
-                :alt="item.name" 
-                class="shelf-poster-img"
-                @error="onImageError"
-              />
-              <span class="badge badge-tv shelf-type-badge">TV Series</span>
-              <span v-if="item.vote_average" class="shelf-rating-badge">
-                ★ {{ item.vote_average.toFixed(1) }}
-              </span>
-              <span v-if="getUserMediaStatus(item)" :class="['shelf-status-pill', getUserMediaStatus(item)?.status]">
-                {{ getStatusBadgeLabel(getUserMediaStatus(item)) }}
-              </span>
-            </div>
-            <div class="shelf-card-info">
-              <h3 class="shelf-card-title">{{ item.name }}</h3>
-              <p class="shelf-card-year">{{ formatYear(item.first_air_date) }}</p>
-            </div>
-          </div>
-        </div>
-      </section>
-
-      <section class="shelf-section" aria-labelledby="shelf-toprated-title">
-        <div class="shelf-header">
-          <div class="shelf-title-group">
-            <span class="shelf-indicator" aria-hidden="true"></span>
-            <div>
-              <h2 id="shelf-toprated-title" class="shelf-title">Top rated</h2>
-              <p class="shelf-sub">Highest TMDB user scores</p>
-            </div>
-          </div>
-
-          <div class="shelf-nav-controls">
-            <button 
-              @click="scrollShelf('shelf-toprated', -1)" 
-              class="shelf-arrow-btn" 
-              aria-label="Scroll left"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <polyline points="15 18 9 12 15 6"></polyline>
-              </svg>
-            </button>
-            <button 
-              @click="scrollShelf('shelf-toprated', 1)" 
-              class="shelf-arrow-btn" 
-              aria-label="Scroll right"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <polyline points="9 18 15 12 9 6"></polyline>
-              </svg>
-            </button>
-          </div>
-        </div>
-
-        <div id="shelf-toprated" class="shelf-scroll-track">
-          <div 
-            v-for="item in topRatedList" 
-            :key="'toprated-' + item.id" 
-            class="shelf-card clickable"
-            @click="openSaveModal(item)"
-            role="button"
-            tabindex="0"
-            @keyup.enter="openSaveModal(item)"
-          >
-            <div class="shelf-poster-wrapper">
-              <img 
-                :src="getImageUrl(item)" 
-                :alt="item.title || item.name" 
-                class="shelf-poster-img"
-                @error="onImageError"
-              />
-              <span :class="['badge', item.media_type === 'tv' ? 'badge-tv' : 'badge-movie', 'shelf-type-badge']">
-                {{ item.media_type === 'tv' ? 'TV' : 'Movie' }}
-              </span>
-              <span v-if="item.vote_average" class="shelf-rating-badge">
-                ★ {{ item.vote_average.toFixed(1) }}
-              </span>
-              <span v-if="getUserMediaStatus(item)" :class="['shelf-status-pill', getUserMediaStatus(item)?.status]">
-                {{ getStatusBadgeLabel(getUserMediaStatus(item)) }}
-              </span>
-            </div>
-            <div class="shelf-card-info">
-              <h3 class="shelf-card-title">{{ item.title || item.name }}</h3>
-              <p class="shelf-card-year">{{ formatYear(item.release_date || item.first_air_date) }}</p>
-            </div>
-          </div>
-        </div>
-      </section>
+      <TitleShelf
+        id="shelf-toprated"
+        title="Top rated"
+        subtitle="Highest TMDB user scores"
+        :items="topRatedList"
+        :status-of="getUserMediaStatus"
+        @open="openSaveModal"
+      />
 
     </div>
 
@@ -758,22 +530,6 @@ const getUserMediaStatus = (item: any) => {
 const isInWatchlist = (item: any) => !!getUserMediaStatus(item)
 const isFavorite = (item: any) => !!getUserMediaStatus(item)?.favorite
 
-const getStatusBadgeLabel = (entry: any) => {
-  if (!entry) return ''
-  const status = entry.status || 'watching'
-  if (status === 'completed') return 'Completed ✓'
-  if (status === 'watching') {
-    if (entry.media_type === 'tv' || entry.movie?.media_type === 'tv') {
-      if (entry.episodes_watched > 0) return `Watching (E${entry.episodes_watched})`
-    }
-    return 'Watching'
-  }
-  if (status === 'plan_to_watch') return 'Plan to Watch'
-  if (status === 'dropped') return 'Dropped'
-  if (status === 'on_hold') return 'On Hold'
-  return status
-}
-
 const quickAddToWatchlist = async (item: any) => {
   let token = authStore.token
   if (!token && import.meta.client) {
@@ -910,14 +666,6 @@ const loadDiscoveryFeeds = async () => {
   }
 }
 
-const scrollShelf = (shelfId: string, direction: number) => {
-  const container = document.getElementById(shelfId)
-  if (container) {
-    const scrollAmount = container.clientWidth * 0.75 * direction
-    container.scrollBy({ left: scrollAmount, behavior: 'smooth' })
-  }
-}
-
 const showToast = (msg: string) => {
   toastMessage.value = msg
   setTimeout(() => {
@@ -957,7 +705,7 @@ const clearSearch = () => {
   searchResults.value = []
 }
 
-const { getPosterUrl, getImageUrl, getBackdropUrl, onImageError, padZero, formatYear } = useFormatters()
+const { getPosterUrl, getImageUrl, getBackdropUrl, onImageError, padZero, formatYear, entryLabel } = useFormatters()
 
 const getPoster = (itemOrPath: any) => getPosterUrl(itemOrPath)
 
@@ -1244,185 +992,6 @@ const rememberEntry = (entry: any) => {
   display: flex;
   flex-direction: column;
   gap: 40px;
-}
-
-.shelf-section {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.shelf-header {
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  padding: 0 4px;
-}
-
-.shelf-title-group {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.shelf-indicator {
-  display: inline-block;
-  width: 4px;
-  height: 24px;
-  background: var(--accent);
-  border-radius: 2px;
-  flex-shrink: 0;
-}
-
-.shelf-title {
-  font-size: 1.35rem;
-  font-weight: 800;
-  color: #ffffff;
-  letter-spacing: -0.01em;
-}
-
-.shelf-sub {
-  color: var(--text-muted);
-  font-size: 0.84rem;
-  margin-top: 1px;
-}
-
-.shelf-nav-controls {
-  display: flex;
-  gap: 8px;
-}
-
-.shelf-arrow-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid var(--border-subtle);
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s ease;
-}
-
-.shelf-arrow-btn svg {
-  width: 18px;
-  height: 18px;
-}
-
-.shelf-arrow-btn:hover {
-  background: var(--accent);
-  border-color: var(--accent);
-  transform: scale(1.05);
-}
-
-.shelf-scroll-track {
-  display: flex;
-  gap: 16px;
-  overflow-x: auto;
-  scroll-behavior: smooth;
-  scroll-snap-type: x mandatory;
-  padding: 4px 2px 16px 2px;
-  scrollbar-width: thin;
-  scrollbar-color: rgba(255, 255, 255, 0.15) transparent;
-}
-
-.shelf-scroll-track::-webkit-scrollbar {
-  height: 6px;
-}
-
-.shelf-scroll-track::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-.shelf-scroll-track::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.12);
-  border-radius: 4px;
-}
-
-.shelf-scroll-track::-webkit-scrollbar-thumb:hover {
-  background: var(--accent);
-}
-
-.shelf-card {
-  flex: 0 0 175px;
-  scroll-snap-align: start;
-  border-radius: 10px;
-  overflow: hidden;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  display: flex;
-  flex-direction: column;
-}
-
-.shelf-card:hover {
-  border-color: var(--accent);
-  transform: translateY(-4px) scale(1.02);
-  box-shadow: 0 12px 25px -5px rgba(0, 0, 0, 0.8), 0 0 15px -3px rgba(240, 169, 59, 0.35);
-}
-
-.shelf-poster-wrapper {
-  position: relative;
-  width: 100%;
-  padding-top: 148%;
-  background: #12151a;
-  overflow: hidden;
-}
-
-.shelf-poster-img {
-  position: absolute;
-  inset: 0;
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-  transition: transform 0.3s ease;
-}
-
-.shelf-card:hover .shelf-poster-img {
-  transform: scale(1.06);
-}
-
-.shelf-type-badge {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-}
-
-.shelf-rating-badge {
-  position: absolute;
-  top: 8px;
-  right: 8px;
-  background: rgba(14, 16, 21, 0.88);
-  backdrop-filter: blur(6px);
-  color: var(--accent-star);
-  font-weight: 800;
-  font-size: 0.72rem;
-  padding: 3px 6px;
-  border-radius: 4px;
-  border: 1px solid var(--border-subtle);
-}
-
-.shelf-card-info {
-  padding: 10px 12px;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.shelf-card-title {
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: #ffffff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.shelf-card-year {
-  font-size: 0.76rem;
-  color: var(--text-muted);
 }
 
 /* Search results */
@@ -1745,10 +1314,6 @@ const rememberEntry = (entry: any) => {
     gap: 10px;
   }
 
-  .shelf-card {
-    flex: 0 0 142px;
-  }
-
   .modal-overlay {
     padding: 0 !important;
   }  .quick-buttons-row {
@@ -1759,68 +1324,6 @@ const rememberEntry = (entry: any) => {
     padding: 5px 10px;
     font-size: 0.74rem;
   }
-}
-
-/* Status pills and quick actions on search cards */
-.card-status-pill,
-.shelf-status-pill {
-  position: absolute;
-  bottom: 8px;
-  left: 8px;
-  font-size: 0.65rem;
-  font-weight: 800;
-  padding: 3px 8px;
-  border-radius: 4px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  backdrop-filter: blur(10px);
-  -webkit-backdrop-filter: blur(10px);
-  z-index: 4;
-  box-shadow: 0 3px 12px rgba(0, 0, 0, 0.7);
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  white-space: nowrap;
-}
-
-.card-status-pill.watching,
-.shelf-status-pill.watching {
-  background: rgba(14, 165, 233, 0.92);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  box-shadow: 0 2px 10px rgba(14, 165, 233, 0.5);
-}
-
-.card-status-pill.completed,
-.shelf-status-pill.completed {
-  background: rgba(16, 185, 129, 0.95);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  box-shadow: 0 2px 10px rgba(16, 185, 129, 0.5);
-}
-
-.card-status-pill.plan_to_watch,
-.shelf-status-pill.plan_to_watch {
-  background: rgba(139, 92, 246, 0.92);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  box-shadow: 0 2px 10px rgba(139, 92, 246, 0.5);
-}
-
-.card-status-pill.dropped,
-.shelf-status-pill.dropped {
-  background: rgba(239, 68, 68, 0.92);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  box-shadow: 0 2px 10px rgba(239, 68, 68, 0.5);
-}
-
-.card-status-pill.on_hold,
-.shelf-status-pill.on_hold {
-  background: rgba(245, 158, 11, 0.92);
-  color: #ffffff;
-  border: 1px solid rgba(255, 255, 255, 0.45);
-  box-shadow: 0 2px 10px rgba(245, 158, 11, 0.5);
 }
 
 .card-quick-actions {
@@ -2052,4 +1555,5 @@ const rememberEntry = (entry: any) => {
     grid-template-columns: minmax(0, 1fr);
   }
 }
+
 </style>

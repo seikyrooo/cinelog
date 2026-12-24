@@ -316,3 +316,36 @@ input:focus, textarea:focus, select:focus {
   z-index: 99999 !important;
 }
 
+
+/* Library status on a poster */
+.status-pill {
+  position: absolute;
+  bottom: 8px;
+  left: 8px;
+  z-index: 4;
+  padding: 3px 8px;
+  border-radius: 4px;
+  font-size: 0.66rem;
+  font-weight: 800;
+  letter-spacing: 0.03em;
+  white-space: nowrap;
+  background: rgba(14, 16, 21, 0.9);
+  color: var(--text-primary);
+  border: 1px solid var(--border-medium);
+}
+
+.status-pill.watching {
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+}
+
+.status-pill.completed {
+  color: var(--accent-success);
+  border-color: rgba(127, 191, 142, 0.55);
+}
+
+.status-pill.dropped,
+.status-pill.on_hold {
+  color: var(--text-secondary);
+}
