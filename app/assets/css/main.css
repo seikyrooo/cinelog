@@ -123,6 +123,15 @@ h1, h2, h3, h4, h5, h6 {
 }
 
 /* Modal overlay */
+/* The page keeps its scrollbar space so nothing shifts when a dialog opens. */
+html {
+  scrollbar-gutter: stable;
+}
+
+html.modal-open {
+  overflow: hidden;
+}
+
 .modal-overlay {
   position: fixed !important;
   top: 0 !important;

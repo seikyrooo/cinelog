@@ -1,6 +1,6 @@
 <template>
   <div class="modal-overlay" @click.self="emit('close')">
-    <div class="modal-content header-bar detail-modal-content wide-modal animate-fade-in" role="dialog" aria-modal="true" :aria-label="title">
+    <div ref="dialogRef" class="modal-content header-bar detail-modal-content wide-modal animate-fade-in" role="dialog" aria-modal="true" :aria-label="title" tabindex="-1">
       <button class="close-btn-fixed" title="Close" aria-label="Close" @click="emit('close')">&times;</button>
 
       <div class="hero-backdrop-banner" :style="{ backgroundImage: `url(${backdropUrl})` }">
@@ -239,8 +239,22 @@ const onStillError = (e: Event) => {
 const onKey = (e: KeyboardEvent) => {
   if (e.key === 'Escape') emit('close')
 }
-onMounted(() => window.addEventListener('keydown', onKey))
-onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
+
+// While open, the page behind stays still and keyboard focus sits in the
+// dialog; closing hands focus back to whatever opened it.
+const dialogRef = ref<HTMLElement | null>(null)
+let opener: HTMLElement | null = null
+onMounted(() => {
+  opener = document.activeElement as HTMLElement | null
+  document.documentElement.classList.add('modal-open')
+  dialogRef.value?.focus({ preventScroll: true })
+  window.addEventListener('keydown', onKey)
+})
+onBeforeUnmount(() => {
+  document.documentElement.classList.remove('modal-open')
+  window.removeEventListener('keydown', onKey)
+  if (opener?.isConnected) opener.focus({ preventScroll: true })
+})
 </script>
 
 <style scoped>
@@ -474,12 +488,17 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   height: 18px;
 }
 
+.detail-modal-content:focus {
+  outline: none;
+}
+
 .detail-modal-content.wide-modal {
   position: relative;
   width: 92vw;
   max-width: 1000px;
   max-height: 90vh;
   overflow-y: auto;
+  overscroll-behavior: contain;
   padding: 0;
   border-radius: 28px;
   overflow-x: hidden;
