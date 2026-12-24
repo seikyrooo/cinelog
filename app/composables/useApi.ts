@@ -199,7 +199,7 @@ export const useApi = () => {
   const importLibrary = (file: File) => {
     const body = new FormData()
     body.append('file', file)
-    return $fetch<{ imported: number; skipped: number; invalid: number }>(useApiUrl('/api/me/import'), {
+    return $fetch<{ imported: number; skipped: number; invalid: number; unmatched?: number }>(useApiUrl('/api/me/import'), {
       method: 'POST',
       headers: authHeaders(),
       body

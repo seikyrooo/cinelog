@@ -91,9 +91,10 @@
     <section class="profile-form surface account-form" aria-labelledby="data-title">
       <h2 id="data-title">Your library file</h2>
       <p class="muted">
-        Download every title with its status, rating, review and progress. A file
-        downloaded here can be imported again, here or into another Cinelog account;
-        titles already in the library are left as they are.
+        Download every title with its status, rating, review and progress. Import takes
+        a file downloaded here, or a CSV exported from Letterboxd (watched, ratings,
+        diary or watchlist) or IMDb (ratings or watchlist). Titles already in the
+        library are left as they are.
       </p>
       <div v-if="dataMessage" class="notice success" role="status">{{ dataMessage }}</div>
       <div v-if="dataError" class="notice error" role="alert">{{ dataError }}</div>
@@ -215,6 +216,7 @@ const handleImport = async (e: Event) => {
     const res = await api.importLibrary(file)
     const parts = [`${res.imported} added`]
     if (res.skipped) parts.push(`${res.skipped} already in the library`)
+    if (res.unmatched) parts.push(`${res.unmatched} not found on TMDB`)
     if (res.invalid) parts.push(`${res.invalid} rows skipped as unreadable`)
     dataMessage.value = parts.join(', ') + '.'
   } catch (err: any) {
