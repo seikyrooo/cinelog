@@ -324,6 +324,11 @@ func AddToWatchlist(c *fiber.Ctx) error {
 		if err := database.DB.Create(&userList).Error; err != nil {
 			return c.Status(500).JSON(fiber.Map{"error": "Failed to add item to watchlist"})
 		}
+		// GORM leaves out a false bool on insert when the column has a default,
+		// so a private entry is written in a second step.
+		if !isPubFeed {
+			database.DB.Model(&userList).Update("is_public_feed", false)
+		}
 	} else {
 		userList.Status = statusVal
 		userList.Rating = input.Rating
@@ -414,7 +419,24 @@ func GetLibraryItem(c *fiber.Ctx) error {
 	})
 }
 
-// UpdateWatchlistItem updates status, rating, or notes of an item
+// libraryUpdate is the body of an entry update. A field left out keeps its value,
+// so a client can send only what changed.
+type libraryUpdate struct {
+	MediaType          string   `json:"media_type"`
+	Status             *string  `json:"status"`
+	Rating             *float64 `json:"rating"`
+	Favorite           *bool    `json:"favorite"`
+	Notes              *string  `json:"notes"`
+	Review             *string  `json:"review"`
+	IsPublicFeed       *bool    `json:"is_public_feed"`
+	VisibilityRating   string   `json:"visibility_rating"`
+	VisibilityFavorite string   `json:"visibility_favorite"`
+	SeasonWatched      *int     `json:"season_watched"`
+	EpisodesWatched    *int     `json:"episodes_watched"`
+	TotalEpisodes      *int     `json:"total_episodes"`
+}
+
+// UpdateWatchlistItem changes the status, rating, favorite, notes or progress of an entry.
 func UpdateWatchlistItem(c *fiber.Ctx) error {
 	userID, err := GetContextUserID(c)
 	if err != nil {
@@ -433,35 +455,46 @@ func UpdateWatchlistItem(c *fiber.Ctx) error {
 		return c.Status(404).JSON(fiber.Map{"error": "Watchlist item not found"})
 	}
 
-	var input WatchlistInput
+	var input libraryUpdate
 	if err := c.BodyParser(&input); err != nil {
 		return c.Status(400).JSON(fiber.Map{"error": "Invalid JSON input"})
 	}
 
-	isMovie := (userList.Movie.MediaType == "movie" || input.MediaType == "movie")
-	if isMovie && input.Rating > 0 {
-		userList.Status = "completed"
-	} else if input.Rating > 0 && (input.Status == "" || input.Status == "plan_to_watch" || userList.Status == "plan_to_watch") {
-		userList.Status = "completed"
-	} else if input.Status != "" {
-		userList.Status = normalizeStatus(input.Status)
+	status := ""
+	if input.Status != nil {
+		status = *input.Status
 	}
-	userList.Rating = normalizeRating(input.Rating)
-	userList.Favorite = input.Favorite
+	if input.Rating != nil {
+		userList.Rating = normalizeRating(*input.Rating)
+	}
+	rated := input.Rating != nil && userList.Rating > 0
+	isMovie := userList.Movie.MediaType == "movie" || input.MediaType == "movie"
+	switch {
+	case rated && isMovie:
+		userList.Status = "completed"
+	case rated && (status == "" || status == "plan_to_watch") && userList.Status == "plan_to_watch":
+		userList.Status = "completed"
+	case status != "":
+		userList.Status = normalizeStatus(status)
+	}
+	if input.Favorite != nil {
+		userList.Favorite = *input.Favorite
+	}
 	if input.IsPublicFeed != nil {
 		userList.IsPublicFeed = *input.IsPublicFeed
 	}
-	if input.Review != "" {
-		userList.Review = input.Review
-		if input.Notes == "" {
-			userList.Notes = input.Review
+	// Notes and review are one text kept in two columns. Sending either sets
+	// both; an empty string clears the review.
+	if input.Review != nil || input.Notes != nil {
+		text := ""
+		for _, v := range []*string{input.Review, input.Notes} {
+			if v != nil && *v != "" {
+				text = *v
+				break
+			}
 		}
-	}
-	if input.Notes != "" {
-		userList.Notes = input.Notes
-		if input.Review == "" {
-			userList.Review = input.Notes
-		}
+		userList.Review = text
+		userList.Notes = text
 	}
 	if input.VisibilityRating != "" {
 		userList.VisibilityRating = normalizeVisibility(input.VisibilityRating)
@@ -469,12 +502,14 @@ func UpdateWatchlistItem(c *fiber.Ctx) error {
 	if input.VisibilityFavorite != "" {
 		userList.VisibilityFavorite = normalizeVisibility(input.VisibilityFavorite)
 	}
-	if input.SeasonWatched > 0 {
-		userList.SeasonWatched = input.SeasonWatched
+	if input.SeasonWatched != nil && *input.SeasonWatched > 0 {
+		userList.SeasonWatched = *input.SeasonWatched
 	}
-	userList.EpisodesWatched = input.EpisodesWatched
-	if input.TotalEpisodes > 0 {
-		userList.TotalEpisodes = input.TotalEpisodes
+	if input.EpisodesWatched != nil {
+		userList.EpisodesWatched = *input.EpisodesWatched
+	}
+	if input.TotalEpisodes != nil && *input.TotalEpisodes > 0 {
+		userList.TotalEpisodes = *input.TotalEpisodes
 	}
 	updateProgressMetadata(&userList)
 
