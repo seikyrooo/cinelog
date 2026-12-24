@@ -476,7 +476,6 @@ const getStarTransform = (starIndex: number) => {
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  transition: transform 0.16s cubic-bezier(0.34, 1.56, 0.64, 1), filter 0.16s ease;
   transition: transform 0.18s cubic-bezier(0.16, 1, 0.3, 1), filter 0.18s ease;
   will-change: transform;
 }
