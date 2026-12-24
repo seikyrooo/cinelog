@@ -9,6 +9,53 @@
       <span>{{ toastMessage }}</span>
     </div>
 
+    <!-- Signed in: what to watch next, before anything to discover -->
+    <section v-if="authStore.isAuth && !isSearchMode && (upNext.length || airingSoon.length)" class="home-next" aria-label="Your next episodes">
+      <div v-if="upNext.length" class="next-block">
+        <div class="next-head">
+          <h2>Up next</h2>
+          <NuxtLink to="/watchlist" class="next-all">Watchlist →</NuxtLink>
+        </div>
+        <ul class="next-list">
+          <li v-for="entry in upNext" :key="entry.id" class="next-item">
+            <NuxtLink to="/watchlist" class="next-poster">
+              <img :src="getImageUrl(entry.movie)" :alt="entry.movie?.title" loading="lazy" @error="onImageError" />
+            </NuxtLink>
+            <div class="next-body">
+              <span class="next-title">{{ entry.movie?.title }}</span>
+              <span class="next-meta">
+                Episode {{ (entry.episodes_watched || 0) + 1 }}<template v-if="entryTotal(entry)"> of {{ entryTotal(entry) }}</template>
+              </span>
+              <span v-if="entryTotal(entry)" class="next-track">
+                <span class="next-fill" :style="{ width: `${Math.min(100, ((entry.episodes_watched || 0) / entryTotal(entry)) * 100)}%` }"></span>
+              </span>
+            </div>
+            <button
+              class="next-mark"
+              :disabled="markingId === entry.id"
+              :aria-label="`Mark episode ${(entry.episodes_watched || 0) + 1} of ${entry.movie?.title} as watched`"
+              @click="markNextEpisode(entry)"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </button>
+          </li>
+        </ul>
+      </div>
+
+      <div v-if="airingSoon.length" class="next-block next-airing">
+        <div class="next-head">
+          <h2>Airing soon</h2>
+        </div>
+        <ul class="airing-list">
+          <li v-for="entry in airingSoon" :key="entry.id">
+            <time :datetime="entry.movie.next_air_date">{{ formatAirDate(entry.movie.next_air_date) }}</time>
+            <span class="airing-title">{{ entry.movie.title }}</span>
+            <span v-if="entry.movie.next_episode_name" class="airing-ep">{{ entry.movie.next_episode_name }}</span>
+          </li>
+        </ul>
+      </div>
+    </section>
+
     <!-- Spotlight -->
     <section 
       v-if="featuredShow && !isSearchMode" 
@@ -821,6 +868,52 @@ const seasonsCount = computed(() => {
 })
 
 const userWatchlistMap = ref<Record<string, any>>({})
+const api = useApi()
+const userLibrary = ref<any[]>([])
+const markingId = ref<number | null>(null)
+
+const entryTotal = (entry: any) => entry.total_episodes || entry.movie?.total_episodes || 0
+
+// Series in progress, most recently watched first.
+const upNext = computed(() => userLibrary.value
+  .filter(e => e.status === 'watching' && e.movie?.media_type === 'tv')
+  .filter(e => !entryTotal(e) || (e.episodes_watched || 0) < entryTotal(e))
+  .sort((a, b) => (b.last_watched_at || b.updated_at || '').localeCompare(a.last_watched_at || a.updated_at || ''))
+  .slice(0, 6))
+
+const todayKey = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+
+// Shows in the library with a known next air date from today on, soonest first.
+const airingSoon = computed(() => {
+  const today = todayKey()
+  return userLibrary.value
+    .filter(e => e.movie?.next_air_date && e.movie.next_air_date >= today && e.status !== 'dropped')
+    .sort((a, b) => a.movie.next_air_date.localeCompare(b.movie.next_air_date))
+    .slice(0, 5)
+})
+
+const formatAirDate = (value: string) => {
+  if (value === todayKey()) return 'Today'
+  const [y, m, d] = value.split('-').map(Number)
+  return new Intl.DateTimeFormat('en', { weekday: 'short', month: 'short', day: 'numeric' }).format(new Date(y, m - 1, d))
+}
+
+const markNextEpisode = async (entry: any) => {
+  markingId.value = entry.id
+  try {
+    const res = await api.incrementLibraryProgress(entry.id)
+    const updated = res?.data
+    userLibrary.value = userLibrary.value.map(e => (e.id === entry.id ? { ...e, ...updated, movie: updated?.movie?.id ? updated.movie : e.movie } : e))
+    showToast(`${entry.movie?.title}: episode ${(entry.episodes_watched || 0) + 1} watched.`)
+  } catch (err: any) {
+    showToast(err?.data?.error || 'Could not update progress.')
+  } finally {
+    markingId.value = null
+  }
+}
 
 onMounted(async () => {
   if (import.meta.client) {
@@ -837,6 +930,7 @@ watch(() => authStore.token, (newToken) => {
     loadUserWatchlistMap()
   } else {
     userWatchlistMap.value = {}
+    userLibrary.value = []
   }
 })
 
@@ -847,6 +941,7 @@ const loadUserWatchlistMap = async () => {
   }
   if (!token) {
     userWatchlistMap.value = {}
+    userLibrary.value = []
     return
   }
   try {
@@ -855,6 +950,7 @@ const loadUserWatchlistMap = async () => {
     }).catch(() => null)
 
     const list = res?.data || []
+    userLibrary.value = list
     const map: Record<string, any> = {}
     for (const item of list) {
       const tmdbId = item.movie?.tmdb_id || item.tmdb_id || item.movie?.id || item.id
@@ -2726,5 +2822,181 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
   width: 13px;
   height: 13px;
   flex-shrink: 0;
+}
+
+/* Up next (signed in) */
+.home-next {
+  display: grid;
+  grid-template-columns: minmax(0, 2fr) minmax(0, 1fr);
+  gap: 20px;
+}
+
+.home-next:has(.next-block:only-child) {
+  grid-template-columns: minmax(0, 1fr);
+}
+
+.next-block {
+  background: var(--bg-card);
+  border: 1px solid var(--border-subtle);
+  border-radius: 10px;
+  padding: 18px 18px 8px;
+  min-width: 0;
+}
+
+.next-head {
+  display: flex;
+  align-items: baseline;
+  justify-content: space-between;
+  margin-bottom: 10px;
+}
+
+.next-head h2 {
+  font-size: 1.35rem;
+}
+
+.next-all {
+  font-size: 0.82rem;
+  font-weight: 600;
+  color: var(--accent);
+  text-decoration: none;
+}
+
+.next-list {
+  list-style: none;
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  column-gap: 18px;
+}
+
+.next-item {
+  display: grid;
+  grid-template-columns: 46px minmax(0, 1fr) 38px;
+  align-items: center;
+  gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.next-poster img {
+  display: block;
+  width: 46px;
+  height: 69px;
+  object-fit: cover;
+  border-radius: 4px;
+  background: var(--bg-surface);
+}
+
+.next-body {
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+  min-width: 0;
+}
+
+.next-title {
+  font-weight: 700;
+  font-size: 0.92rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.next-meta {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  font-variant-numeric: tabular-nums;
+}
+
+.next-track {
+  height: 4px;
+  border-radius: 2px;
+  background: var(--bg-surface-hover);
+  overflow: hidden;
+}
+
+.next-fill {
+  display: block;
+  height: 100%;
+  background: var(--accent);
+}
+
+.next-mark {
+  width: 38px;
+  height: 38px;
+  border-radius: 50%;
+  border: 1px solid var(--border-medium);
+  background: transparent;
+  color: var(--text-primary);
+  display: grid;
+  place-items: center;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
+}
+
+.next-mark svg {
+  width: 16px;
+  height: 16px;
+}
+
+.next-mark:hover:not(:disabled),
+.next-mark:focus-visible {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.next-mark:disabled {
+  opacity: 0.5;
+  cursor: wait;
+}
+
+.next-airing {
+  align-self: start;
+}
+
+.airing-list {
+  list-style: none;
+}
+
+.airing-list li {
+  display: grid;
+  grid-template-columns: 6.5rem minmax(0, 1fr);
+  column-gap: 12px;
+  padding: 10px 0;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.airing-list time {
+  grid-row: span 2;
+  font-size: 0.8rem;
+  font-weight: 700;
+  color: var(--accent);
+  font-variant-numeric: tabular-nums;
+}
+
+.airing-title {
+  font-weight: 700;
+  font-size: 0.9rem;
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.airing-ep {
+  font-size: 0.78rem;
+  color: var(--text-secondary);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+@media (max-width: 900px) {
+  .home-next {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .next-list {
+    grid-template-columns: minmax(0, 1fr);
+  }
 }
 </style>
