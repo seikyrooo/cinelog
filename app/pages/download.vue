@@ -7,7 +7,7 @@
       <!-- Top Micro Badge -->
       <div class="release-pill-badge animate-fade-in">
         <span class="pulse-dot"></span>
-        <span class="pill-text">CINELOG FOR ANDROID • V1.0.0 RELEASE</span>
+        <span class="pill-text">CINELOG FOR ANDROID • V1.0.0</span>
       </div>
 
       <!-- Hero Header Section -->
@@ -16,7 +16,7 @@
           Cinema tracking in your <span class="text-accent">palm.</span>
         </h1>
         <p class="hero-subtext">
-          Experience blazing fast episode tracking, live release radar countdowns, and true AMOLED dark aesthetics on your Android device.
+          Your watchlist, episode progress and release radar on your Android phone, signed in with the same account as the web.
         </p>
 
         <!-- Main Download Action Group -->
@@ -25,7 +25,6 @@
             href="/downloads/cinelog-v1.0.0.apk" 
             download="cinelog-v1.0.0.apk" 
             class="btn-download-primary"
-            @click="trackDownload"
           >
             <div class="btn-icon-wrapper">
               <svg class="download-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
@@ -36,7 +35,7 @@
             </div>
             <div class="btn-text-col">
               <span class="btn-main-title">Download APK</span>
-              <span class="btn-meta-info">v1.0.0 • 52.8 MB • Android 8.0+</span>
+              <span class="btn-meta-info">v1.0.0 • 52.8 MB • APK</span>
             </div>
           </a>
         </div>
@@ -71,7 +70,7 @@
               <div class="mockup-tv-card">
                 <div class="mockup-thumb-box">
                   <div class="mockup-thumb-gradient"></div>
-                  <span class="mockup-badge">S01 | E04</span>
+                  <span class="mockup-badge">S04 | E04</span>
                 </div>
                 <div class="mockup-card-body">
                   <div class="mockup-title-row">
@@ -111,21 +110,21 @@
         <!-- Bento Features Cards -->
         <div class="bento-col">
           <div class="bento-card glass-card">
-            <div class="bento-icon">⚡</div>
-            <h3>Instant Episode Tracking</h3>
-            <p>One-tap progress logging with 16:9 widescreen thumbnails and episode synopses.</p>
+            <div class="bento-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
+            <h3>Episode tracking</h3>
+            <p>One tap marks the next episode as watched.</p>
           </div>
 
           <div class="bento-card glass-card">
-            <div class="bento-icon">📡</div>
-            <h3>Release Radar</h3>
-            <p>Live countdowns and calendar schedule for upcoming seasons and new episodes.</p>
+            <div class="bento-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></div>
+            <h3>Release radar</h3>
+            <p>Upcoming episodes of the shows in your watchlist, by air date.</p>
           </div>
 
           <div class="bento-card glass-card">
-            <div class="bento-icon">🌓</div>
-            <h3>AMOLED Native 60+ FPS</h3>
-            <p>Engineered with Flutter for pure black aesthetics, buttery transitions, and zero battery drain.</p>
+            <div class="bento-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg></div>
+            <h3>One library</h3>
+            <p>The app talks to the same server as the web, so ratings and progress match on both.</p>
           </div>
         </div>
       </section>
@@ -148,8 +147,8 @@
 
           <div class="step-item">
             <div class="step-num">03</div>
-            <h4>Sign In & Enjoy</h4>
-            <p>Launch Cinelog Mobile and log in. Your watchlist, ratings, and progress sync instantly.</p>
+            <h4>Sign in</h4>
+            <p>Open Cinelog and sign in with your Cinelog account.</p>
           </div>
         </div>
       </section>
@@ -159,15 +158,11 @@
 
 <script setup lang="ts">
 useHead({
-  title: 'Download Cinelog Mobile (Android APK) — Cinelog',
+  title: 'Cinelog for Android',
   meta: [
-    { name: 'description', content: 'Download Cinelog Mobile Android App. Fast movie and TV series progress tracking, release radar countdowns, and AMOLED dark design.' }
+    { name: 'description', content: 'Download the Cinelog Android app: watchlist, episode progress and release radar.' }
   ]
 })
-
-const trackDownload = () => {
-  console.log('[Analytics] APK Download triggered')
-}
 </script>
 
 <style scoped>
@@ -518,8 +513,15 @@ const trackDownload = () => {
 }
 
 .bento-icon {
-  font-size: 1.4rem;
-  margin-bottom: 8px;
+  width: 24px;
+  height: 24px;
+  margin-bottom: 10px;
+  color: var(--accent-red);
+}
+
+.bento-icon svg {
+  width: 100%;
+  height: 100%;
 }
 
 .bento-card h3 {
