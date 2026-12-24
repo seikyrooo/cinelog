@@ -150,34 +150,26 @@ func SearchUsers(c *fiber.Ctx) error {
 		return c.Status(500).JSON(fiber.Map{"error": "Failed to search users"})
 	}
 
-	var results []fiber.Map
+	ids := make([]uint, len(users))
+	for i, u := range users {
+		ids[i] = u.ID
+	}
+	followers := countBy(&models.UserFollow{}, "following_user_id", ids)
+	following := countBy(&models.UserFollow{}, "follower_user_id", ids)
+	logged := countBy(&models.UserList{}, "user_id", ids)
+	followed := followedBy(currentUserID, ids)
+
+	results := make([]fiber.Map, 0, len(users))
 	for _, u := range users {
-		var followersCount int64
-		database.DB.Model(&models.UserFollow{}).Where("following_user_id = ?", u.ID).Count(&followersCount)
-
-		var followingCount int64
-		database.DB.Model(&models.UserFollow{}).Where("follower_user_id = ?", u.ID).Count(&followingCount)
-
-		var watchedCount int64
-		database.DB.Model(&models.UserList{}).Where("user_id = ?", u.ID).Count(&watchedCount)
-
-		var isFollowing bool
-		if currentUserID > 0 && currentUserID != u.ID {
-			var follow models.UserFollow
-			if err := database.DB.Where("follower_user_id = ? AND following_user_id = ?", currentUserID, u.ID).First(&follow).Error; err == nil {
-				isFollowing = true
-			}
-		}
-
 		results = append(results, fiber.Map{
 			"id":              u.ID,
 			"username":        u.Username,
 			"bio":             u.Bio,
 			"avatar_url":      u.AvatarURL,
-			"followers_count": followersCount,
-			"following_count": followingCount,
-			"watched_count":   watchedCount,
-			"is_following":    isFollowing,
+			"followers_count": followers[u.ID],
+			"following_count": following[u.ID],
+			"watched_count":   logged[u.ID],
+			"is_following":    followed[u.ID] && currentUserID != u.ID,
 			"is_self":         currentUserID == u.ID,
 			"created_at":      u.CreatedAt,
 		})
@@ -323,18 +315,17 @@ func GetUserFollowers(c *fiber.Ctx) error {
 	}
 
 	currentUserID := getOptionalUserID(c)
+	ids := make([]uint, 0, len(follows))
+	for _, f := range follows {
+		ids = append(ids, f.Follower.ID)
+	}
+	followed := followedBy(currentUserID, ids)
 	results := make([]fiber.Map, 0, len(follows))
 	for _, f := range follows {
 		if f.Follower.ID == 0 {
 			continue
 		}
-		var isFollowing bool
-		if currentUserID > 0 && currentUserID != f.Follower.ID {
-			var check models.UserFollow
-			if err := database.DB.Where("follower_user_id = ? AND following_user_id = ?", currentUserID, f.Follower.ID).First(&check).Error; err == nil {
-				isFollowing = true
-			}
-		}
+		isFollowing := followed[f.Follower.ID] && currentUserID != f.Follower.ID
 		results = append(results, fiber.Map{
 			"id":           f.Follower.ID,
 			"username":     f.Follower.Username,
@@ -361,18 +352,17 @@ func GetUserFollowing(c *fiber.Ctx) error {
 	}
 
 	currentUserID := getOptionalUserID(c)
+	ids := make([]uint, 0, len(follows))
+	for _, f := range follows {
+		ids = append(ids, f.Following.ID)
+	}
+	followed := followedBy(currentUserID, ids)
 	results := make([]fiber.Map, 0, len(follows))
 	for _, f := range follows {
 		if f.Following.ID == 0 {
 			continue
 		}
-		var isFollowing bool
-		if currentUserID > 0 && currentUserID != f.Following.ID {
-			var check models.UserFollow
-			if err := database.DB.Where("follower_user_id = ? AND following_user_id = ?", currentUserID, f.Following.ID).First(&check).Error; err == nil {
-				isFollowing = true
-			}
-		}
+		isFollowing := followed[f.Following.ID] && currentUserID != f.Following.ID
 		results = append(results, fiber.Map{
 			"id":           f.Following.ID,
 			"username":     f.Following.Username,

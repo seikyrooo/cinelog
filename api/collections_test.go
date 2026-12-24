@@ -62,6 +62,14 @@ func TestCollectionsLifecycle(t *testing.T) {
 	if !body["data"].([]any)[0].(map[string]any)["has_title"].(bool) {
 		t.Fatalf("picker does not see title 120: %v", body)
 	}
+	row := body["data"].([]any)[0].(map[string]any)
+	if row["count"].(float64) != 2 || fmt.Sprint(row["posters"]) != "[/a.jpg]" {
+		t.Fatalf("summary = %v, want 2 titles and the one poster", row)
+	}
+	_, body = call(t, app, http.MethodGet, "/api/me/collections?tmdb_id=121&type=movie", alice.Token, nil)
+	if body["data"].([]any)[0].(map[string]any)["has_title"].(bool) {
+		t.Fatalf("picker still sees removed title 121: %v", body)
+	}
 
 	if status, _ := call(t, app, http.MethodDelete, "/api/me", alice.Token, map[string]string{"password": "password-alice"}); status != http.StatusOK {
 		t.Fatalf("delete account: %d", status)

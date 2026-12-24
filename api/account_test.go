@@ -176,3 +176,48 @@ func TestEpisodeHistoryFollowsProgress(t *testing.T) {
 		t.Fatalf("after 5 -> 3: %v, want [3]", got)
 	}
 }
+
+func TestPeopleListsCountAndFollowState(t *testing.T) {
+	app := newTestApp(t)
+	alice := registerAndLogin(t, app, "alice")
+	bob := registerAndLogin(t, app, "bob")
+	registerAndLogin(t, app, "carol")
+	for _, f := range []struct {
+		who    testUser
+		target string
+	}{{alice, "bob"}, {alice, "carol"}, {bob, "carol"}} {
+		if status, body := call(t, app, http.MethodPost, "/api/me/follow/"+f.target, f.who.Token, nil); status != http.StatusOK {
+			t.Fatalf("follow %s: %d %v", f.target, status, body)
+		}
+	}
+
+	byName := func(body map[string]any) map[string]map[string]any {
+		out := map[string]map[string]any{}
+		for _, row := range body["data"].([]any) {
+			u := row.(map[string]any)
+			out[u["username"].(string)] = u
+		}
+		return out
+	}
+
+	_, body := call(t, app, http.MethodGet, "/api/users/search", alice.Token, nil)
+	people := byName(body)
+	if c := people["carol"]; c["followers_count"] != float64(2) || c["following_count"] != float64(0) || c["is_following"] != true {
+		t.Fatalf("carol in search = %v, want 2 followers, followed by alice", c)
+	}
+	if a := people["alice"]; a["following_count"] != float64(2) || a["is_self"] != true || a["is_following"] != false {
+		t.Fatalf("alice in search = %v, want herself following two", a)
+	}
+
+	_, body = call(t, app, http.MethodGet, "/api/users/carol/followers", bob.Token, nil)
+	followers := byName(body)
+	if len(followers) != 2 || followers["alice"]["is_following"] != false || followers["bob"]["is_self"] != true {
+		t.Fatalf("carol's followers seen by bob = %v", followers)
+	}
+
+	_, body = call(t, app, http.MethodGet, "/api/users/alice/following", bob.Token, nil)
+	following := byName(body)
+	if following["carol"]["is_following"] != true || following["bob"]["is_self"] != true {
+		t.Fatalf("alice's following seen by bob = %v", following)
+	}
+}

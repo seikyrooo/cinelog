@@ -111,25 +111,56 @@ func ownCollection(c *fiber.Ctx) (col models.Collection, ok bool, err error) {
 
 // collectionSummaries adds the title count and the first four posters to each
 // collection. With hasMedia > 0 it also says whether that title is in it.
+// Three queries in all, however many collections there are.
 func collectionSummaries(cols []models.Collection, hasMedia uint) []fiber.Map {
+	ids := make([]uint, len(cols))
+	for i, col := range cols {
+		ids[i] = col.ID
+	}
+	counts := countBy(&models.CollectionItem{}, "collection_id", ids)
+
+	posters := make(map[uint][]string, len(cols))
+	if len(ids) > 0 {
+		var rows []struct {
+			CollectionID uint
+			PosterPath   string
+		}
+		database.DB.Model(&models.CollectionItem{}).
+			Select("collection_items.collection_id, movies.poster_path").
+			Joins("JOIN movies ON movies.id = collection_items.movie_id").
+			Where("collection_items.collection_id IN ? AND movies.poster_path <> ''", ids).
+			Order("collection_items.collection_id, collection_items.position, collection_items.added_at").
+			Scan(&rows)
+		for _, r := range rows {
+			if len(posters[r.CollectionID]) < 4 {
+				posters[r.CollectionID] = append(posters[r.CollectionID], r.PosterPath)
+			}
+		}
+	}
+
+	holding := map[uint]bool{}
+	if hasMedia > 0 && len(ids) > 0 {
+		var with []uint
+		database.DB.Model(&models.CollectionItem{}).
+			Where("collection_id IN ? AND movie_id = ?", ids, hasMedia).
+			Pluck("collection_id", &with)
+		for _, id := range with {
+			holding[id] = true
+		}
+	}
+
 	out := make([]fiber.Map, 0, len(cols))
 	for _, col := range cols {
-		var count int64
-		database.DB.Model(&models.CollectionItem{}).Where("collection_id = ?", col.ID).Count(&count)
-		var posters []string
-		database.DB.Model(&models.CollectionItem{}).
-			Joins("JOIN movies ON movies.id = collection_items.movie_id").
-			Where("collection_items.collection_id = ? AND movies.poster_path <> ''", col.ID).
-			Order("collection_items.position, collection_items.added_at").Limit(4).
-			Pluck("movies.poster_path", &posters)
+		p := posters[col.ID]
+		if p == nil {
+			p = []string{}
+		}
 		row := fiber.Map{
 			"id": col.ID, "name": col.Name, "description": col.Description, "is_public": col.IsPublic,
-			"count": count, "posters": posters, "updated_at": col.UpdatedAt,
+			"count": counts[col.ID], "posters": p, "updated_at": col.UpdatedAt,
 		}
 		if hasMedia > 0 {
-			var n int64
-			database.DB.Model(&models.CollectionItem{}).Where("collection_id = ? AND movie_id = ?", col.ID, hasMedia).Count(&n)
-			row["has_title"] = n > 0
+			row["has_title"] = holding[col.ID]
 		}
 		out = append(out, row)
 	}
