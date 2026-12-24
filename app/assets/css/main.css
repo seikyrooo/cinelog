@@ -310,7 +310,6 @@ input:focus, textarea:focus, select:focus {
 
 /* Page loading bar */
 .nuxt-loading-indicator {
-  box-shadow: 0 0 14px rgba(240, 169, 59, 0.95), 0 0 4px rgba(240, 169, 59, 0.7) !important;
   z-index: 99999 !important;
 }
 

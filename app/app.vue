@@ -547,7 +547,6 @@ const handleLogout = () => {
   font-weight: 900;
   padding: 1px 5px;
   border-radius: 10px;
-  box-shadow: 0 0 10px rgba(240, 169, 59, 0.8);
   border: 2px solid var(--bg-primary);
   line-height: 1.2;
 }

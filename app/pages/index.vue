@@ -1406,7 +1406,6 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
   border-radius: 8px;
   font-weight: 700;
   font-size: 0.88rem;
-  box-shadow: 0 10px 25px rgba(240, 169, 59, 0.4);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1676,7 +1675,6 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
   height: 24px;
   background: var(--accent);
   border-radius: 2px;
-  box-shadow: 0 0 12px rgba(240, 169, 59, 0.6);
   flex-shrink: 0;
 }
 
@@ -2459,7 +2457,6 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-ink);
-  box-shadow: 0 0 14px rgba(240, 169, 59, 0.45);
 }
 
 .eps-check-btn .check-svg,

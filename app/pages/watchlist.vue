@@ -1879,7 +1879,6 @@ const confirmDeleteItem = async () => {
   border-radius: 8px;
   font-weight: 700;
   font-size: 0.88rem;
-  box-shadow: 0 10px 25px rgba(240, 169, 59, 0.4);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -3140,7 +3139,6 @@ const confirmDeleteItem = async () => {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-ink);
-  box-shadow: 0 0 14px rgba(240, 169, 59, 0.45);
 }
 
 .eps-check-btn .check-svg,
@@ -3546,7 +3544,6 @@ const confirmDeleteItem = async () => {
 .cinema-toggle-card.is-checked .cinema-switch {
   background: var(--accent-red, var(--accent));
   border-color: var(--accent-red, var(--accent));
-  box-shadow: 0 0 12px rgba(240, 169, 59, 0.35);
 }
 
 .cinema-toggle-card.is-checked .cinema-switch.switch-fav {

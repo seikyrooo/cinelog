@@ -1,10 +1,7 @@
 <template>
   <div class="download-page">
-    <div class="ambient-glow"></div>
-
     <div class="download-container">
       <div class="release-pill-badge animate-fade-in">
-        <span class="pulse-dot"></span>
         <span class="pill-text">CINELOG FOR ANDROID • V1.0.0</span>
       </div>
 
@@ -161,17 +158,6 @@ useHead({
   overflow: hidden;
 }
 
-.ambient-glow {
-  position: absolute;
-  top: -150px;
-  left: 50%;
-  transform: translateX(-50%);
-  width: 700px;
-  height: 450px;
-  background: radial-gradient(circle, rgba(240, 169, 59, 0.12) 0%, rgba(14, 16, 21, 0) 70%);
-  pointer-events: none;
-  z-index: 0;
-}
 
 .download-container {
   position: relative;
@@ -194,19 +180,7 @@ useHead({
   margin-bottom: 24px;
 }
 
-.pulse-dot {
-  width: 7px;
-  height: 7px;
-  border-radius: 50%;
-  background: var(--accent);
-  box-shadow: 0 0 8px var(--accent);
-  animation: pulseGlow 2s infinite ease-in-out;
-}
 
-@keyframes pulseGlow {
-  0%, 100% { transform: scale(1); opacity: 1; }
-  50% { transform: scale(1.3); opacity: 0.6; }
-}
 
 .pill-text {
   font-size: 0.72rem;
@@ -230,11 +204,6 @@ useHead({
   margin-bottom: 16px;
 }
 
-.headline-accent {
-  background: linear-gradient(135deg, #ffffff 30%, var(--accent) 100%);
-  -webkit-background-clip: text;
-  -webkit-text-fill-color: transparent;
-}
 
 .hero-subtext {
   font-size: 1.05rem;
@@ -263,13 +232,11 @@ useHead({
   font-weight: 700;
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   border: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow: 0 10px 28px -6px rgba(240, 169, 59, 0.5);
 }
 
 .btn-download-primary:hover {
   background: var(--accent-hover);
   transform: translateY(-2px);
-  box-shadow: 0 14px 34px -4px rgba(240, 169, 59, 0.65);
 }
 
 .btn-icon-wrapper {
@@ -403,13 +370,13 @@ useHead({
   width: 60px;
   height: 38px;
   border-radius: 4px;
-  background: linear-gradient(135deg, #1e1b4b, #312e81);
+  background: var(--bg-surface-hover);
   flex-shrink: 0;
   overflow: hidden;
 }
 
 .mockup-thumb-box.alt {
-  background: linear-gradient(135deg, #451a03, #78350f);
+  background: var(--bg-surface);
 }
 
 .mockup-thumb-gradient {
