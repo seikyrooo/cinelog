@@ -407,9 +407,8 @@ func UpdateWatchlistItem(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "Invalid item ID"})
 	}
 
-	// Movie perlu dimuat: aturan "film yang diberi rating otomatis completed" di bawah
-	// membaca MediaType dari data tersimpan. Tanpa Preload nilainya selalu kosong dan
-	// aturan itu hanya bergantung pada media_type yang dikirim client.
+	// The rule below (a rated movie counts as completed) reads the stored MediaType,
+	// so Movie has to be loaded instead of trusting the client's media_type.
 	var userList models.UserList
 	if err := database.DB.Preload("Movie").Where("id = ? AND user_id = ?", id, userID).First(&userList).Error; err != nil {
 		return c.Status(404).JSON(fiber.Map{"error": "Watchlist item not found"})
@@ -460,7 +459,7 @@ func UpdateWatchlistItem(c *fiber.Ctx) error {
 	}
 	updateProgressMetadata(&userList)
 
-	// Omit associations: hanya baris user_lists yang berubah, data film tidak ikut ditulis ulang.
+	// Omit associations: only the user_lists row changes, the title is not rewritten.
 	if err := database.DB.Omit(clause.Associations).Save(&userList).Error; err != nil {
 		return c.Status(500).JSON(fiber.Map{"error": "Failed to update watchlist item"})
 	}
@@ -649,9 +648,8 @@ func DeleteWatchlistItem(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "Invalid item ID"})
 	}
 
-	// Hapus entry milik user dulu, baru progress TV-nya. Urutan ini penting:
-	// kalau progress dihapus duluan, user lain bisa menghapus progress orang
-	// lain hanya dengan menebak ID entry.
+	// Delete the user's own entry first, then its TV progress. In the other order,
+	// anyone could delete another user's progress by guessing an entry ID.
 	result := database.DB.Where("id = ? AND user_id = ?", id, userID).Delete(&models.UserList{})
 	if result.RowsAffected == 0 {
 		return c.Status(404).JSON(fiber.Map{"error": "Watchlist item not found"})

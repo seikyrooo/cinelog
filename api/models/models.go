@@ -14,8 +14,7 @@ type User struct {
 	UpdatedAt time.Time `json:"updated_at"`
 }
 
-// Media adalah nama domain baru untuk cache metadata film/TV.
-// Untuk kompatibilitas transisi, model ini tetap dipetakan ke tabel legacy `movies`.
+// Media caches movie and TV metadata from TMDB, in the `movies` table.
 type Media struct {
 	ID                uint      `gorm:"primaryKey" json:"id"`
 	TMDBID            int       `gorm:"uniqueIndex:idx_tmdb_type;not null" json:"tmdb_id"`
@@ -30,7 +29,7 @@ type Media struct {
 	LocalPosterPath   string    `json:"local_poster_path"`
 	LocalBackdropPath string    `json:"local_backdrop_path"`
 	Genres            string    `gorm:"type:text" json:"genres"`
-	Runtime           int       `gorm:"default:0" json:"runtime"` // menit; untuk series: durasi rata-rata per episode
+	Runtime           int       `gorm:"default:0" json:"runtime"` // minutes; for a series, the average episode
 	VoteAverage       float64   `json:"vote_average"`
 	Popularity        float64   `json:"popularity"`
 	Director          string    `json:"director"`
@@ -81,8 +80,7 @@ func (MediaEpisode) TableName() string {
 	return "media_episodes"
 }
 
-// UserMediaEntry adalah nama domain baru untuk relasi personal user terhadap satu media.
-// Untuk menjaga flow lama tetap jalan, model ini masih memakai tabel legacy `user_lists`.
+// UserMediaEntry is one title in a user's library, in the `user_lists` table.
 type UserMediaEntry struct {
 	ID                 uint       `gorm:"primaryKey" json:"id"`
 	UserID             uint       `gorm:"not null;index:idx_user_movie,unique" json:"user_id"`
@@ -186,6 +184,6 @@ func (Notification) TableName() string {
 	return "notifications"
 }
 
-// Legacy aliases agar controller lama tetap bisa memakai naming saat ini.
+// Shorter names used by the controllers.
 type Movie = Media
 type UserList = UserMediaEntry

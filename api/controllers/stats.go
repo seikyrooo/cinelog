@@ -11,11 +11,11 @@ import (
 	"github.com/gofiber/fiber/v2"
 )
 
-// Durasi episode yang dipakai kalau runtime series belum diketahui.
+// Episode length used when a series has no runtime yet.
 const defaultEpisodeMinutes = 45
 
-// Batas media yang dilengkapi dari TMDB per request stats, supaya library besar
-// tidak memicu ratusan request sekaligus.
+// How many titles one stats request may fill in from TMDB, so a large library
+// does not fire hundreds of requests at once.
 const maxEnrichPerStatsRequest = 20
 
 type genreCount struct {
@@ -32,13 +32,13 @@ type userStats struct {
 	WatchMinutes    int            `json:"watch_minutes"`
 	WatchHours      float64        `json:"watch_hours"`
 	RatedCount      int            `json:"rated_count"`
-	AverageRating   float64        `json:"average_rating"` // skala 0-10
+	AverageRating   float64        `json:"average_rating"` // 0 to 10
 	TopGenres       []genreCount   `json:"top_genres"`
-	// Film selesai yang durasinya belum diketahui; tidak ikut dihitung di watch_minutes.
+	// Finished movies with no known runtime; left out of watch_minutes.
 	MoviesMissingRuntime int `json:"movies_missing_runtime"`
 }
 
-// GetUserStats menghitung statistik tontonan user yang sedang login.
+// GetUserStats returns viewing statistics for the signed-in user.
 func GetUserStats(c *fiber.Ctx) error {
 	userID, err := GetContextUserID(c)
 	if err != nil {
@@ -110,7 +110,7 @@ func computeStats(entries []models.UserList) userStats {
 			stats.WatchMinutes += episodes * perEpisode
 		}
 
-		// Genre favorit dihitung dari yang benar-benar ditonton, bukan rencana tonton.
+		// Top genres come from what was watched, not from the plan-to-watch list.
 		if e.Status == "completed" || e.Status == "watching" {
 			for _, g := range strings.Split(e.Movie.Genres, ",") {
 				if g = strings.TrimSpace(g); g != "" {

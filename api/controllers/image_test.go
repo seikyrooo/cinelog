@@ -13,7 +13,6 @@ func TestDetectImageExt(t *testing.T) {
 		{"png", []byte("\x89PNG\r\n\x1a\n\x00\x00"), ".png", true},
 		{"gif89a", []byte("GIF89a\x01\x00"), ".gif", true},
 		{"webp", []byte("RIFF\x24\x00\x00\x00WEBPVP8 "), ".webp", true},
-		// Sebelumnya lolos karena ekstensi .jpg dan Content-Type image/jpeg dari client dipercaya.
 		{"php disguised as jpg", []byte("<?php system($_GET['c']); ?>"), "", false},
 		{"svg", []byte("<svg xmlns=\"http://www.w3.org/2000/svg\">"), "", false},
 		{"truncated jpeg", []byte{0xFF, 0xD8}, "", false},

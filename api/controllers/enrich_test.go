@@ -26,7 +26,7 @@ func setupTestDB(t *testing.T) {
 	database.ConnectDB()
 }
 
-// fakeTMDB mengganti transport HTTP TMDB selama test dan mencatat path yang diminta.
+// fakeTMDB replaces the TMDB HTTP transport for one test and records the requested paths.
 func fakeTMDB(t *testing.T, body string) *[]string {
 	t.Helper()
 	var paths []string
@@ -61,7 +61,7 @@ func TestEnrichMediaFillsRuntimeAndGenres(t *testing.T) {
 		t.Fatalf("unexpected TMDB requests: %v", *paths)
 	}
 
-	// Sudah lengkap: tidak ada request kedua.
+	// Already complete: no second request.
 	if err := enrichMedia(media.ID); err != nil {
 		t.Fatal(err)
 	}
@@ -81,7 +81,7 @@ func TestEnrichSeriesUsesAverageEpisodeRuntime(t *testing.T) {
 		t.Fatal(err)
 	}
 	database.DB.First(&media, media.ID)
-	// Genre yang sudah ada tidak ditimpa.
+	// Existing genres are kept.
 	if media.Runtime != 55 || media.Genres != "Drama" {
 		t.Fatalf("got runtime=%d genres=%q, want 55 / Drama", media.Runtime, media.Genres)
 	}

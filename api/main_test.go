@@ -17,9 +17,8 @@ import (
 	"github.com/gofiber/fiber/v2"
 )
 
-// newTestApp menyiapkan API dengan SQLite di folder sementara dan route yang sama
-// dengan production (prefix /api). Rate limiter dimatikan supaya test tidak saling
-// memblokir.
+// newTestApp builds the API on SQLite in a temporary folder, with the same /api
+// routes as production. Rate limiting is off so tests do not block each other.
 func newTestApp(t *testing.T) *fiber.App {
 	t.Helper()
 	dir := t.TempDir()
@@ -39,7 +38,7 @@ func newTestApp(t *testing.T) *fiber.App {
 	return app
 }
 
-// call mengirim request JSON dan mengembalikan status serta body yang sudah di-decode.
+// call sends a JSON request and returns the status and the decoded body.
 func call(t *testing.T, app *fiber.App, method, path, token string, body any) (int, map[string]any) {
 	t.Helper()
 	var reader io.Reader
@@ -85,8 +84,7 @@ func registerAndLogin(t *testing.T, app *fiber.App, name string) testUser {
 	return testUser{ID: uint(user["id"].(float64)), Token: body["token"].(string)}
 }
 
-// addEntry memasukkan film/series dan entry library langsung ke database, tanpa
-// memanggil TMDB.
+// addEntry writes a title and its library entry straight to the database, without TMDB.
 func addEntry(t *testing.T, userID uint, tmdbID int, mediaType, status string) models.UserList {
 	t.Helper()
 	media := models.Movie{TMDBID: tmdbID, MediaType: mediaType, Title: fmt.Sprintf("Title %d", tmdbID)}
@@ -105,7 +103,7 @@ func TestUpdateRatedMovieBecomesCompleted(t *testing.T) {
 	alice := registerAndLogin(t, app, "alice")
 	entry := addEntry(t, alice.ID, 550, "movie", "watching")
 
-	// Client tidak mengirim media_type; server harus tahu dari data tersimpan.
+	// The client sends no media_type; the server has to read the stored one.
 	path := fmt.Sprintf("/api/me/library/%d", entry.ID)
 	status, body := call(t, app, http.MethodPatch, path, alice.Token, map[string]any{"rating": 8, "status": "watching"})
 	if status != http.StatusOK {
@@ -136,7 +134,7 @@ func TestUpdateOtherUsersEntryIsNotFound(t *testing.T) {
 
 func TestTMDBProxyRejectsNonNumericIDs(t *testing.T) {
 	app := newTestApp(t)
-	// Semua request ini harus ditolak sebelum ada panggilan ke TMDB.
+	// All of these must be rejected before anything is sent to TMDB.
 	paths := []string{
 		"/api/detail?id=550/../../search/multi",
 		"/api/detail?id=abc",
@@ -190,7 +188,7 @@ func TestLikesAndCommentsRespectVisibility(t *testing.T) {
 		t.Errorf("alice comments on her own hidden entry: got %d, want 2xx", got)
 	}
 
-	// Akun privat: semua entry-nya tertutup untuk orang lain, walaupun entry publik.
+	// A private account hides every entry, even ones marked public.
 	database.DB.Model(&models.User{}).Where("id = ?", alice.ID).Update("is_public", false)
 	if got := like(bob, public); got != http.StatusNotFound {
 		t.Errorf("bob likes entry of private account: got %d, want 404", got)
@@ -218,7 +216,7 @@ func TestUserStats(t *testing.T) {
 	}
 	withMeta(1, "movie", "completed", 120, "Drama, Thriller", 8, 0)
 	withMeta(2, "movie", "completed", 0, "Drama", 6, 0)        // durasi belum diketahui
-	withMeta(3, "movie", "plan_to_watch", 100, "Horror", 0, 0) // tidak dihitung
+	withMeta(3, "movie", "plan_to_watch", 100, "Horror", 0, 0) // not counted
 	withMeta(4, "tv", "watching", 0, "Drama, Crime", 0, 10)    // 10 x 45 menit
 	withMeta(5, "tv", "completed", 30, "Comedy", 9, 4)         // 4 x 30 menit
 

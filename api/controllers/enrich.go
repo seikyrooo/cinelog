@@ -12,14 +12,13 @@ import (
 	"cinelog-api/models"
 )
 
-// Web dan mobile hanya mengirim judul, poster, dan sejenisnya saat menambah
-// item ke library. Durasi dan genre (dipakai untuk statistik) diambil sendiri
-// dari TMDB di background, maksimal tiga request sekaligus.
+// The clients send only the title, poster and similar fields when adding to the
+// library. Runtime and genres, which the stats need, are fetched from TMDB in
+// the background, at most three requests at a time.
 var enrichSlots = make(chan struct{}, 3)
 
 func enrichMediaAsync(mediaID uint) {
-	// TMDB_BACKGROUND_ENRICH=off mematikan request ke TMDB di background
-	// (dipakai di test, dan berguna kalau server tidak boleh keluar internet).
+	// TMDB_BACKGROUND_ENRICH=off turns this off (tests, or a server without internet).
 	if strings.EqualFold(os.Getenv("TMDB_BACKGROUND_ENRICH"), "off") {
 		return
 	}
@@ -32,7 +31,7 @@ func enrichMediaAsync(mediaID uint) {
 	}()
 }
 
-// enrichMedia mengisi runtime dan genres yang masih kosong dari detail TMDB.
+// enrichMedia fills an empty runtime and genres from the TMDB detail.
 func enrichMedia(mediaID uint) error {
 	var media models.Media
 	if err := database.DB.First(&media, mediaID).Error; err != nil {
@@ -63,8 +62,7 @@ func enrichMedia(mediaID uint) error {
 	return applyDetailMetadata(&media, detail)
 }
 
-// applyDetailMetadata menyimpan runtime dan genre dari detail TMDB kalau kolom
-// itu masih kosong di database.
+// applyDetailMetadata stores runtime and genres from a TMDB detail where the columns are empty.
 func applyDetailMetadata(media *models.Media, detail models.TMDBDetail) error {
 	updates := map[string]any{}
 	if media.Runtime == 0 {

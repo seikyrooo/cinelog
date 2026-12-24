@@ -144,11 +144,9 @@ func Login(c *fiber.Ctx) error {
 	})
 }
 
-// GetContextUserID mengambil user_id yang dipasang middleware Protected.
-//
-// Mengembalikan fiber.Error (bukan hasil c.JSON) supaya caller yang menulis
-// `if err != nil { return err }` benar-benar berhenti. Versi lama mengembalikan
-// nilai dari c.JSON yang biasanya nil, sehingga handler lanjut dengan userID 0.
+// GetContextUserID reads the user_id stored by the Protected middleware. It returns
+// a fiber.Error rather than writing a response, so `if err != nil { return err }`
+// in the caller stops the handler.
 func GetContextUserID(c *fiber.Ctx) (uint, error) {
 	id, ok := c.Locals("user_id").(float64)
 	if !ok || id <= 0 {
@@ -221,9 +219,8 @@ func PatchMe(c *fiber.Ctx) error {
 	})
 }
 
-// detectImageExt menentukan format gambar dari magic byte di awal file dan
-// mengembalikan ekstensi yang sesuai. Nama file dan Content-Type dari client
-// sengaja tidak dipakai karena keduanya bisa diisi apa saja oleh pengirim.
+// detectImageExt picks the image format from the file's first bytes. The file
+// name and Content-Type come from the client and can say anything.
 func detectImageExt(buf []byte) (string, bool) {
 	switch {
 	case len(buf) >= 3 && buf[0] == 0xFF && buf[1] == 0xD8 && buf[2] == 0xFF:

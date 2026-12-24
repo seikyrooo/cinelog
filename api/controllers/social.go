@@ -529,10 +529,10 @@ func GetSocialFeed(c *fiber.Ctx) error {
 	})
 }
 
-// findVisibleActivity memuat entry library yang boleh dilihat viewerID. Aturannya
-// sama dengan feed: pemilik selalu boleh; orang lain hanya kalau akun pemilik
-// publik dan entry ditandai tampil di feed. Entry yang tidak boleh dilihat
-// diperlakukan seperti tidak ada, supaya ID entry privat tidak bisa ditebak.
+// findVisibleActivity loads a library entry if viewerID may see it, using the
+// feed's rule: the owner always may; others only if the account is public and
+// the entry is shown in the feed. A hidden entry looks the same as a missing
+// one, so private IDs cannot be probed.
 func findVisibleActivity(activityID int, viewerID uint) (models.UserList, bool) {
 	var entry models.UserList
 	if err := database.DB.Preload("Movie").Preload("User").First(&entry, activityID).Error; err != nil {

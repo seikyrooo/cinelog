@@ -97,12 +97,11 @@ func main() {
 	app.Get("/", func(c *fiber.Ctx) error {
 		return c.JSON(fiber.Map{
 			"app":    "Cinelog API",
-			"status": "Running smoothly and securely!",
+			"status": "ok",
 		})
 	})
 
-	// Register API endpoints with both /api prefix and root prefix
-	// This guarantees requests work seamlessly regardless of whether the reverse-proxy strips /api or not.
+	// Routes are served with and without /api, whether or not the proxy strips it.
 	registerAppRoutes(app.Group("/api"), authLimiter)
 	registerAppRoutes(app, authLimiter)
 
@@ -117,14 +116,10 @@ func main() {
 	}
 }
 
-// clientIPKey menentukan "siapa" yang dihitung oleh rate limiter.
-//
-// Di belakang ingress/Cloudflare, c.IP() selalu berisi IP proxy, sehingga
-// authLimiter versi lama (yang tidak memakai fungsi ini) menghitung SEMUA user
-// sebagai satu klien: 15 percobaan login per 15 menit untuk seluruh aplikasi.
-//
-// Catatan: header ini bisa dipalsukan kalau API diakses langsung tanpa proxy.
-// Kalau port API tidak diekspos ke publik, ini aman.
+// clientIPKey decides who the rate limiters count. Behind the ingress and
+// Cloudflare, c.IP() is the proxy, so every user would share one limit.
+// The headers can be forged when the API is reached without the proxy, which
+// is fine as long as its port is not public.
 func clientIPKey(c *fiber.Ctx) string {
 	clientIP := c.Get("CF-Connecting-IP")
 	if clientIP == "" {
@@ -173,7 +168,8 @@ func registerAppRoutes(r fiber.Router, authLimiter fiber.Handler) {
 	meGroup.Post("/activity/:id/comments", controllers.PostActivityComment)
 	meGroup.Delete("/activity/comments/:commentId", controllers.DeleteActivityComment)
 
-	// User legacy & aliases (Protected with explicit middleware per route to avoid prefix collision with /users)
+	// Older paths still used by the mobile app and parts of the web app. Each route
+	// carries its own middleware so the /user prefix does not catch /users.
 	r.Get("/user/profile", middlewares.Protected(), controllers.GetMe)
 	r.Post("/user/avatar", middlewares.Protected(), controllers.UploadAvatar)
 	r.Get("/user/watchlist", middlewares.Protected(), controllers.GetWatchlist)
@@ -223,10 +219,9 @@ func registerAppRoutes(r fiber.Router, authLimiter fiber.Handler) {
 	r.Put("/notifications/:id/read", middlewares.Protected(), controllers.MarkNotificationAsRead)
 }
 
-// corsOrigins membaca CORS_ORIGINS, daftar origin dipisah koma, misalnya
-// "https://cinelog.example.com,http://localhost:3000". Kosong berarti "*".
-// Auth memakai header Bearer, bukan cookie, jadi "*" tidak membuka celah login,
-// tapi membatasinya ke domain web sendiri tetap lebih rapi.
+// corsOrigins reads CORS_ORIGINS, a comma-separated list such as
+// "https://cinelog.example.com,http://localhost:3000". Empty means "*", which
+// is safe here because auth uses a Bearer header, not cookies.
 func corsOrigins() string {
 	origins := strings.TrimSpace(os.Getenv("CORS_ORIGINS"))
 	if origins == "" {

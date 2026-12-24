@@ -41,8 +41,8 @@ func getFromCache(key string) (interface{}, bool) {
 	return entry.data, true
 }
 
-// maxCacheEntries membatasi ukuran cache. Key cache memuat query pencarian dan
-// nomor halaman, jadi tanpa batas jumlahnya terus bertambah selama server hidup.
+// maxCacheEntries caps the cache. Keys include search text and page numbers,
+// so without a cap the cache grows for as long as the server runs.
 const maxCacheEntries = 2000
 
 func saveToCache(key string, data interface{}, ttl time.Duration) {
@@ -57,9 +57,8 @@ func saveToCache(key string, data interface{}, ttl time.Duration) {
 	}
 }
 
-// evictCacheLocked membuang entry yang sudah kedaluwarsa. Kalau cache masih penuh
-// (semua entry masih berlaku), separuhnya dibuang; urutan map Go acak, jadi yang
-// terbuang juga acak. Pemanggil wajib memegang cacheMu.
+// evictCacheLocked drops expired entries. If the cache is still full, half of it
+// goes, in Go's random map order. The caller must hold cacheMu.
 func evictCacheLocked(now time.Time) {
 	for k, e := range tmdbCache {
 		if now.After(e.expiresAt) {
@@ -292,7 +291,7 @@ func GetMediaDetail(c *fiber.Ctx) error {
 		return c.Status(500).JSON(fiber.Map{"error": "Failed to parse media details from TMDB"})
 	}
 
-	// Detail sudah di tangan; sekalian lengkapi durasi/genre media yang ada di library.
+	// With the detail at hand, fill in runtime and genres for the library copy.
 	var stored models.Media
 	if database.DB.Where("tmdb_id = ? AND media_type = ?", id, mediaType).First(&stored).Error == nil {
 		_ = applyDetailMetadata(&stored, detail)
@@ -464,9 +463,9 @@ func GetTVSeasonEpisodes(c *fiber.Ctx) error {
 	})
 }
 
-// positiveIntQuery membaca query parameter sebagai bilangan bulat positif.
-// Nilainya disisipkan ke path URL TMDB, jadi teks bebas seperti "550/../search"
-// tidak boleh lolos: itu akan memanggil endpoint TMDB lain dengan API key server.
+// positiveIntQuery reads a query parameter as a positive integer. The value goes
+// into a TMDB URL path, so text like "550/../search" would call another TMDB
+// endpoint with the server's API key.
 func positiveIntQuery(c *fiber.Ctx, name, fallback string) (int, bool) {
 	n, err := strconv.Atoi(strings.TrimSpace(c.Query(name, fallback)))
 	if err != nil || n <= 0 {

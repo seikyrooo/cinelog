@@ -50,9 +50,7 @@ func ConnectDB() {
 		sqlDB.SetConnMaxIdleTime(15 * time.Minute)
 	}
 
-	// Auto Migrate skema tabel.
-	// Domain model baru (Media, UserMediaEntry) tetap diarahkan ke tabel legacy
-	// agar data existing dan controller lama tetap kompatibel selama fase transisi.
+	// Media and UserMediaEntry are stored in the movies and user_lists tables.
 	err = db.AutoMigrate(
 		&models.User{},
 		&models.Media{},
@@ -71,8 +69,8 @@ func ConnectDB() {
 
 	// Backfill any NULL or unset is_public in users table to true
 	_ = db.Exec("UPDATE users SET is_public = true WHERE is_public IS NULL").Error
-	// Feed menganggap is_public_feed NULL sebagai publik; samakan datanya supaya
-	// pengecekan visibilitas di kode (bool Go, NULL terbaca false) memberi hasil sama.
+	// The feed query treats a NULL is_public_feed as public, while Go reads NULL as
+	// false. Filling the column keeps both checks in agreement.
 	_ = db.Exec("UPDATE user_lists SET is_public_feed = true WHERE is_public_feed IS NULL").Error
 
 	// Clean up existing usernames with spaces by replacing spaces with underscores
@@ -91,9 +89,8 @@ func ConnectDB() {
 	DB = db
 }
 
-// logLevelFromEnv membaca DB_LOG_LEVEL (silent, error, warn, info). Default warn:
-// level info mencetak setiap query SQL, berguna saat debug tapi terlalu ramai
-// untuk production.
+// logLevelFromEnv reads DB_LOG_LEVEL (silent, error, warn, info). The default is
+// warn; info prints every SQL query.
 func logLevelFromEnv() logger.LogLevel {
 	switch strings.ToLower(strings.TrimSpace(os.Getenv("DB_LOG_LEVEL"))) {
 	case "silent":

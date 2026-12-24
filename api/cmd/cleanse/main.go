@@ -58,10 +58,10 @@ func main() {
 	}
 
 	if *dryRunFlag {
-		fmt.Println("🔍 RUNNING IN DRY-RUN MODE (No database changes will be written)")
+		fmt.Println("RUNNING IN DRY-RUN MODE (No database changes will be written)")
 		fmt.Println("   To apply these fixes, run with: go run cmd/cleanse/main.go -apply")
 	} else {
-		fmt.Println("⚡ RUNNING IN APPLY MODE (Fixes will be committed to database)")
+		fmt.Println("RUNNING IN APPLY MODE (Fixes will be committed to database)")
 	}
 	fmt.Println("---------------------------------------------------------")
 
@@ -96,7 +96,7 @@ func runCleansing(db *gorm.DB, dryRun bool, pruneUnusedMedia bool) {
 		tx.Model(&models.UserMediaEntry{}).
 			Where("status NOT IN (?) OR status IS NULL OR status = ''", []string{"watching", "completed", "plan_to_watch", "on_hold", "dropped"}).
 			Update("status", "plan_to_watch")
-		fmt.Println("   ✓ Normalized invalid statuses to 'plan_to_watch'.")
+		fmt.Println("   - Normalized invalid statuses to 'plan_to_watch'.")
 	}
 
 	// 2. Audit & Clamp Ratings (Must be between 0.0 and 10.0)
@@ -109,7 +109,7 @@ func runCleansing(db *gorm.DB, dryRun bool, pruneUnusedMedia bool) {
 	if !dryRun && len(invalidRatingEntries) > 0 {
 		tx.Model(&models.UserMediaEntry{}).Where("rating < 0").Update("rating", 0)
 		tx.Model(&models.UserMediaEntry{}).Where("rating > 10").Update("rating", 10)
-		fmt.Println("   ✓ Clamped ratings to valid 0.0 - 10.0 range.")
+		fmt.Println("   - Clamped ratings to valid 0.0 - 10.0 range.")
 	}
 
 	// 3. Normalize Visibility & Nullable metadata fields
@@ -122,7 +122,7 @@ func runCleansing(db *gorm.DB, dryRun bool, pruneUnusedMedia bool) {
 	if !dryRun && nullVisibilityCount > 0 {
 		tx.Model(&models.UserMediaEntry{}).Where("visibility_rating IS NULL OR visibility_rating = ''").Update("visibility_rating", "public")
 		tx.Model(&models.UserMediaEntry{}).Where("visibility_favorite IS NULL OR visibility_favorite = ''").Update("visibility_favorite", "public")
-		fmt.Println("   ✓ Standardized visibility to 'public'.")
+		fmt.Println("   - Standardized visibility to 'public'.")
 	}
 
 	// 4. Audit & Prune Orphaned Records
@@ -148,7 +148,7 @@ func runCleansing(db *gorm.DB, dryRun bool, pruneUnusedMedia bool) {
 				WHERE u.id IS NULL OR m.id IS NULL
 			)
 		`)
-		fmt.Println("   ✓ Deleted orphaned user_lists records.")
+		fmt.Println("   - Deleted orphaned user_lists records.")
 	}
 
 	// 4b. Orphan user_tv_progress (user_media_entry_id deleted)
@@ -169,7 +169,7 @@ func runCleansing(db *gorm.DB, dryRun bool, pruneUnusedMedia bool) {
 				WHERE ul.id IS NULL
 			)
 		`)
-		fmt.Println("   ✓ Deleted orphaned user_tv_progress records.")
+		fmt.Println("   - Deleted orphaned user_tv_progress records.")
 	}
 
 	// 4c. Orphan user_follows (follower or following deleted)
@@ -192,7 +192,7 @@ func runCleansing(db *gorm.DB, dryRun bool, pruneUnusedMedia bool) {
 				WHERE u1.id IS NULL OR u2.id IS NULL
 			)
 		`)
-		fmt.Println("   ✓ Deleted orphaned user_follows records.")
+		fmt.Println("   - Deleted orphaned user_follows records.")
 	}
 
 	// 5. Sync TV progress & completed episode counters
@@ -204,7 +204,7 @@ func runCleansing(db *gorm.DB, dryRun bool, pruneUnusedMedia bool) {
 
 	if !dryRun && len(inconsistentProgress) > 0 {
 		tx.Exec("UPDATE user_lists SET episodes_watched = total_episodes WHERE status = 'completed' AND total_episodes > 0 AND episodes_watched < total_episodes")
-		fmt.Println("   ✓ Aligned watched episode counts for completed entries.")
+		fmt.Println("   - Aligned watched episode counts for completed entries.")
 	}
 
 	// 6. Prune unused media cache (Optional)
@@ -227,7 +227,7 @@ func runCleansing(db *gorm.DB, dryRun bool, pruneUnusedMedia bool) {
 					WHERE ul.id IS NULL
 				)
 			`)
-			fmt.Println("   ✓ Pruned unreferenced media records.")
+			fmt.Println("   - Pruned unreferenced media records.")
 		}
 	} else {
 		fmt.Println("\n[6/6] Unused media prune skipped (use -prune-unused-media flag if desired).")
@@ -238,9 +238,9 @@ func runCleansing(db *gorm.DB, dryRun bool, pruneUnusedMedia bool) {
 		if err := tx.Commit().Error; err != nil {
 			log.Fatalf("Failed to commit database cleansing transaction: %v", err)
 		}
-		fmt.Println("\n✅ All database cleansing fixes committed successfully!")
+		fmt.Println("\nAll database cleansing fixes committed successfully!")
 	} else {
-		fmt.Println("\nℹ️ Dry-run completed. No database records were modified.")
+		fmt.Println("\nDry-run completed. No database records were modified.")
 	}
 
 	// Print Summary
@@ -260,13 +260,13 @@ func runCleansing(db *gorm.DB, dryRun bool, pruneUnusedMedia bool) {
 
 func handleDatabaseReset(db *gorm.DB, confirmPhrase string) {
 	if strings.TrimSpace(confirmPhrase) != "CONFIRM_RESET" {
-		fmt.Println("\n❌ DATABASE RESET ABORTED!")
+		fmt.Println("\nDATABASE RESET ABORTED.")
 		fmt.Println("   To completely wipe and reset the database, you must pass:")
 		fmt.Println("   go run cmd/cleanse/main.go -reset -confirm=CONFIRM_RESET")
 		return
 	}
 
-	fmt.Println("\n⚠️  WARNING: RESETTING ALL DATABASE TABLES...")
+	fmt.Println("\nWARNING: RESETTING ALL DATABASE TABLES...")
 	time.Sleep(1 * time.Second)
 
 	err := db.Transaction(func(tx *gorm.DB) error {
@@ -278,5 +278,5 @@ func handleDatabaseReset(db *gorm.DB, confirmPhrase string) {
 		log.Fatalf("Failed to reset database: %v", err)
 	}
 
-	fmt.Println("✅ Database reset complete. All tables have been truncated and cleaned.")
+	fmt.Println("Database reset complete. All tables have been truncated and cleaned.")
 }

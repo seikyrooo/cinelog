@@ -12,16 +12,16 @@ import (
 
 const TMDBImageBaseURL = "https://image.tmdb.org/t/p/w500"
 
-// Path dari TMDB selalu berbentuk "/<hash>.<ext>". Path dikirim oleh client
-// (poster_path di body request), jadi harus divalidasi sebelum dipakai sebagai
-// nama file lokal; tanpa ini "../../x" bisa menulis di luar folder uploads.
+// TMDB paths look like "/<hash>.<ext>". The client sends them (poster_path in
+// the request body), so they are checked before becoming a local file name;
+// otherwise "../../x" could write outside the uploads folder.
 var tmdbImagePath = regexp.MustCompile(`^/[A-Za-z0-9_-]+\.(jpg|jpeg|png|webp|svg)$`)
 
-// http.Get tidak punya timeout; satu CDN yang lambat bisa menggantung request user.
+// http.Get has no timeout; one slow CDN response would hang the user's request.
 var imageClient = &http.Client{Timeout: 15 * time.Second}
 
-// DownloadTMDBImage menyimpan gambar TMDB ke uploads/<subDir>/ dan mengembalikan
-// path publiknya, misalnya "/uploads/posters/abc.jpg". File yang sudah ada dipakai ulang.
+// DownloadTMDBImage saves a TMDB image to uploads/<subDir>/ and returns its public
+// path, such as "/uploads/posters/abc.jpg". A file that already exists is reused.
 func DownloadTMDBImage(tmdbPath string, subDir string) (string, error) {
 	if tmdbPath == "" {
 		return "", nil
@@ -53,8 +53,8 @@ func DownloadTMDBImage(tmdbPath string, subDir string) (string, error) {
 		return "", fmt.Errorf("TMDB image request failed with status: %d", resp.StatusCode)
 	}
 
-	// Tulis ke file sementara lalu rename, supaya download yang putus di tengah
-	// tidak meninggalkan file setengah jadi yang nanti dianggap "sudah ada".
+	// Write to a temporary file and rename it, so a broken download never leaves
+	// a half-written file that later counts as already downloaded.
 	tmp, err := os.CreateTemp(uploadDir, ".dl-*")
 	if err != nil {
 		return "", fmt.Errorf("failed to create temp file: %w", err)

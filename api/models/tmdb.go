@@ -82,7 +82,7 @@ type TMDBGenre struct {
 	Name string `json:"name"`
 }
 
-// RuntimeMinutes mengembalikan durasi film, atau durasi rata-rata episode untuk series.
+// RuntimeMinutes returns a movie's length, or the average episode length of a series.
 func (d TMDBDetail) RuntimeMinutes() int {
 	if d.Runtime > 0 {
 		return d.Runtime
