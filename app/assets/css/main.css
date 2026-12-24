@@ -77,28 +77,28 @@ h1, h2, h3, h4, h5, h6 {
   background: var(--accent);
 }
 
-/* Glass & Card Panels */
-.glass-panel {
+/* Header bar and cards */
+.header-bar {
   background: rgba(14, 16, 21, 0.95);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
   border-bottom: 1px solid var(--border-subtle);
 }
 
-.glass-card {
+.surface {
   background: var(--bg-card);
   border: 1px solid var(--border-subtle);
   border-radius: 6px;
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.glass-card:hover {
+.surface:hover {
   background: var(--bg-card-hover);
   border-color: var(--border-medium);
   transform: translateY(-2px);
 }
 
-/* Modal Overlay Global Fixed Style */
+/* Modal overlay */
 .modal-overlay {
   position: fixed !important;
   top: 0 !important;
@@ -118,8 +118,7 @@ h1, h2, h3, h4, h5, h6 {
   margin: 0 !important;
 }
 
-/* Typography Accents */
-.text-red {
+.text-accent {
   color: var(--accent);
 }
 
@@ -275,7 +274,7 @@ h1, h2, h3, h4, h5, h6 {
   color: var(--accent-star);
 }
 
-/* Minimalist Favorite Pill */
+/* Favorite pill */
 .favorite-tag {
   color: var(--accent);
   font-size: 0.68rem;
@@ -309,9 +308,7 @@ input:focus, textarea:focus, select:focus {
   animation: fadeIn 0.3s cubic-bezier(0.16, 1, 0.3, 1) forwards;
 }
 
-/* =========================================================================
-   IMPECCABLE NAVBAR RED PROGRESS BAR GLOW
-   ========================================================================= */
+/* Page loading bar */
 .nuxt-loading-indicator {
   box-shadow: 0 0 14px rgba(240, 169, 59, 0.95), 0 0 4px rgba(240, 169, 59, 0.7) !important;
   z-index: 99999 !important;

@@ -1,6 +1,5 @@
 <template>
-  <div class="tvtime-container">
-    <!-- Toast Notification -->
+  <div class="ep-container">
     <div v-if="toastMessage" class="toast-notification animate-fade-in" role="status" aria-live="polite">
       <svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
@@ -9,9 +8,8 @@
       <span>{{ toastMessage }}</span>
     </div>
 
-    <!-- Main Top Mode: Shows vs Movies -->
     <div class="top-nav-bar">
-      <div class="mode-switcher glass-card">
+      <div class="mode-switcher surface">
         <button 
           @click="mediaTypeTab = 'tv'; fetchWatchlist()"
           :class="['mode-tab', { active: mediaTypeTab === 'tv' }]"
@@ -36,9 +34,7 @@
       </div>
     </div>
 
-    <!-- TV shows -->
     <div v-if="mediaTypeTab === 'tv'" class="tv-experience">
-      <!-- Sub-tabs: WATCH LIST vs RADAR / UPCOMING -->
       <div class="sub-tab-bar">
         <button 
           @click="activeTvSubTab = 'watchlist'"
@@ -55,16 +51,13 @@
         </button>
       </div>
 
-      <!-- Loading State -->
       <div v-if="isLoading" class="loading-state">
         <div class="spinner"></div>
         <p>Loading watchlist...</p>
       </div>
 
-      <!-- WATCH LIST TAB -->
       <div v-else-if="activeTvSubTab === 'watchlist'" class="tv-sections">
         
-        <!-- SECTION 1: WATCH NEXT (Active Series with remaining episodes) -->
         <div v-if="watchNextList.length > 0" class="section-group">
           <div class="section-pill-header">
             <span class="pill-badge watch-next-badge">WATCH NEXT</span>
@@ -77,7 +70,6 @@
               class="swipe-action-wrapper"
               :class="{ 'swipe-active': activeSwipeItemId === item.id }"
             >
-              <!-- Background Action Reveal Layer (Swipe Right) -->
               <div 
                 class="swipe-action-reveal"
                 :style="{
@@ -93,9 +85,8 @@
                 </div>
               </div>
 
-              <!-- Foreground Card (Draggable) -->
               <div 
-                class="tvtime-card glass-card"
+                class="ep-card surface"
                 :style="getCardSwipeStyle(item.id)"
                 @touchstart="onTouchStart($event, item)"
                 @touchmove="onTouchMove($event, item)"
@@ -105,12 +96,11 @@
                 @pointerup="onPointerUp($event, item)"
                 @pointercancel="onPointerCancel($event, item)"
               >
-                <!-- Episode Thumbnail (16:9 widescreen frame) -->
-                <div class="tvtime-thumb-frame clickable" @click="openDetailModal(item)">
+                <div class="ep-thumb-frame clickable" @click="openDetailModal(item)">
                   <img 
                     :src="getEpisodeThumbnail(item)" 
                     :alt="getEpisodeTitle(item)"
-                    class="tvtime-episode-still"
+                    class="ep-episode-still"
                     @error="onImageError"
                   />
                   <div class="thumb-gradient-overlay"></div>
@@ -122,8 +112,7 @@
                   </span>
                 </div>
 
-                <div class="tvtime-card-body">
-                  <!-- Row 1: Series Title -->
+                <div class="ep-card-body">
                   <div class="card-series-header">
                     <div class="show-title-tag clickable" @click="openDetailModal(item)">
                       <h3 class="show-card-title">{{ item.movie?.title || item.title }}</h3>
@@ -133,24 +122,20 @@
                     </div>
                   </div>
 
-                  <!-- Row 2: Episode Title -->
                   <h4 class="card-episode-name clickable" @click="openDetailModal(item)">
                     {{ getEpisodeTitle(item) }}
                   </h4>
 
-                  <!-- Row 3: Episode Description / Synopsis -->
                   <p class="card-episode-desc" v-if="getEpisodeOverview(item)">
                     {{ truncateText(getEpisodeOverview(item), 130) }}
                   </p>
 
-                  <!-- Row 4: Badges & Minimalist Rate Action Row -->
                   <div class="card-footer-row">
                     <div class="card-badges-row">
                       <span v-if="(item.episodes_watched || 0) + 1 === 1" class="badge-premiere">PREMIERE</span>
                       <span v-if="item.favorite" class="badge-fav">FAVORITE</span>
                     </div>
 
-                    <!-- Minimal Rate Button -->
                     <div class="card-log-action-row" @click.stop>
                       <button 
                         @click="openEditModal(item)" 
@@ -167,7 +152,6 @@
                   </div>
                 </div>
 
-                <!-- Side Action (Increment Episode) -->
                 <div class="card-side-actions">
                   <button 
                     @click="incrementEpisode(item)" 
@@ -186,7 +170,6 @@
           </div>
         </div>
 
-        <!-- SECTION 2: HAVEN'T WATCHED YET / ON HOLD -->
         <div v-if="haventWatchedList.length > 0" class="section-group">
           <div class="section-pill-header">
             <span class="pill-badge on-hold-badge">ON HOLD / HAVEN'T WATCHED</span>
@@ -196,14 +179,13 @@
             <div 
               v-for="item in haventWatchedList" 
               :key="item.id" 
-              class="tvtime-card glass-card on-hold-card"
+              class="ep-card surface on-hold-card"
             >
-              <!-- Episode Thumbnail (16:9 widescreen frame) -->
-              <div class="tvtime-thumb-frame clickable" @click="openDetailModal(item)">
+              <div class="ep-thumb-frame clickable" @click="openDetailModal(item)">
                 <img 
                   :src="getEpisodeThumbnail(item)" 
                   :alt="getEpisodeTitle(item)"
-                  class="tvtime-episode-still"
+                  class="ep-episode-still"
                   @error="onImageError"
                 />
                 <div class="thumb-gradient-overlay"></div>
@@ -215,7 +197,7 @@
                 </span>
               </div>
 
-              <div class="tvtime-card-body">
+              <div class="ep-card-body">
                 <div class="card-series-header">
                   <div class="show-title-tag clickable" @click="openDetailModal(item)">
                     <h3 class="show-card-title">{{ item.movie?.title || item.title }}</h3>
@@ -238,7 +220,6 @@
                     <span v-if="item.favorite" class="badge-fav">FAVORITE</span>
                   </div>
 
-                  <!-- Rate button -->
                   <div class="card-log-action-row" @click.stop>
                     <button 
                       @click="openEditModal(item)" 
@@ -255,7 +236,6 @@
                 </div>
               </div>
 
-              <!-- Side Action (Increment Episode) -->
               <div class="card-side-actions">
                 <button 
                   @click="incrementEpisode(item)" 
@@ -272,7 +252,6 @@
           </div>
         </div>
 
-        <!-- SECTION 3: COMPLETED -->
         <div v-if="watchedHistoryList.length > 0" class="section-group">
           <div class="section-pill-header">
             <span class="pill-badge completed-history-badge">COMPLETED</span>
@@ -282,14 +261,13 @@
             <div 
               v-for="item in watchedHistoryList" 
               :key="item.id" 
-              class="tvtime-card glass-card history-card"
+              class="ep-card surface history-card"
             >
-              <!-- Episode Thumbnail (16:9 widescreen frame) -->
-              <div class="tvtime-thumb-frame clickable" @click="openDetailModal(item)">
+              <div class="ep-thumb-frame clickable" @click="openDetailModal(item)">
                 <img 
                   :src="getEpisodeThumbnail(item)" 
                   :alt="getEpisodeTitle(item)"
-                  class="tvtime-episode-still"
+                  class="ep-episode-still"
                   @error="onImageError"
                 />
                 <div class="thumb-gradient-overlay"></div>
@@ -298,7 +276,7 @@
                 </span>
               </div>
 
-              <div class="tvtime-card-body">
+              <div class="ep-card-body">
                 <div class="card-series-header">
                   <div class="show-title-tag clickable" @click="openDetailModal(item)">
                     <h3 class="show-card-title">{{ item.movie?.title || item.title }}</h3>
@@ -321,7 +299,6 @@
                     <span v-if="item.favorite" class="badge-fav">FAVORITE</span>
                   </div>
 
-                  <!-- Rate button -->
                   <div class="card-log-action-row" @click.stop>
                     <button 
                       @click="openEditModal(item)" 
@@ -341,18 +318,15 @@
           </div>
         </div>
 
-        <!-- Empty state when all lists are empty -->
-        <div v-if="watchNextList.length === 0 && haventWatchedList.length === 0 && watchedHistoryList.length === 0" class="empty-state glass-card">
+        <div v-if="watchNextList.length === 0 && haventWatchedList.length === 0 && watchedHistoryList.length === 0" class="empty-state surface">
           <h3>No TV Shows In Your Watchlist</h3>
           <p>Explore trending and popular TV series to start tracking your next binge!</p>
           <NuxtLink to="/" class="btn-primary" style="margin-top: 14px;">+ Browse TV Shows</NuxtLink>
         </div>
       </div>
 
-      <!-- RELEASE RADAR / UPCOMING TAB -->
       <div v-else-if="activeTvSubTab === 'upcoming'" class="radar-experience">
-        <!-- Radar Control Banner -->
-        <div class="radar-control-card glass-card">
+        <div class="radar-control-card surface">
           <div class="radar-info-col">
             <div class="radar-title-row">
               <span class="radar-pulse-dot"></span>
@@ -372,7 +346,6 @@
           </button>
         </div>
 
-        <!-- Confirmed Upcoming Schedule Section -->
         <div v-if="upcomingList.length > 0" class="radar-schedule-group">
           <div class="section-pill-header">
             <span class="pill-badge radar-schedule-badge">SCHEDULED AIR DATES</span>
@@ -382,17 +355,17 @@
             <div 
               v-for="item in upcomingList" 
               :key="item.id" 
-              class="tvtime-card glass-card radar-item-card clickable"
+              class="ep-card surface radar-item-card clickable"
               @click="openDetailModal(item)"
             >
               <img 
                 :src="getPosterUrl(item)" 
                 :alt="item.movie?.title || item.title"
-                class="tvtime-poster"
+                class="ep-poster"
                 @error="onImageError"
               />
 
-              <div class="tvtime-card-body">
+              <div class="ep-card-body">
                 <div class="show-title-tag">
                   <h3 class="show-card-title">{{ item.movie?.title || item.title }}</h3>
                   <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -400,7 +373,6 @@
                   </svg>
                 </div>
 
-                <!-- Air Date Countdown Box -->
                 <div class="radar-countdown-row">
                   <span 
                     :class="['countdown-badge', { 
@@ -424,7 +396,6 @@
           </div>
         </div>
 
-        <!-- Ongoing / Returning Series (Awaiting Schedule) -->
         <div v-if="ongoingReturningList.length > 0" class="radar-schedule-group">
           <div class="section-pill-header">
             <span class="pill-badge on-hold-badge">RETURNING SERIES (AWAITING DATES)</span>
@@ -434,17 +405,17 @@
             <div 
               v-for="item in ongoingReturningList" 
               :key="item.id" 
-              class="tvtime-card glass-card radar-item-card clickable"
+              class="ep-card surface radar-item-card clickable"
               @click="openDetailModal(item)"
             >
               <img 
                 :src="getPosterUrl(item)" 
                 :alt="item.movie?.title || item.title"
-                class="tvtime-poster"
+                class="ep-poster"
                 @error="onImageError"
               />
 
-              <div class="tvtime-card-body">
+              <div class="ep-card-body">
                 <div class="show-title-tag">
                   <h3 class="show-card-title">{{ item.movie?.title || item.title }}</h3>
                   <svg class="chevron-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -461,8 +432,7 @@
           </div>
         </div>
 
-        <!-- Empty Radar State -->
-        <div v-if="upcomingList.length === 0 && ongoingReturningList.length === 0" class="empty-state glass-card">
+        <div v-if="upcomingList.length === 0 && ongoingReturningList.length === 0" class="empty-state surface">
           <h3>No Upcoming Episodes on Radar</h3>
           <p>Shows in your watchlist currently have no new episode air dates scheduled. Click "Sync Air Dates" to check TMDB for recent announcements!</p>
           <button @click="syncRadarAirDates" class="btn-primary" style="margin-top: 14px;" :disabled="isSyncingRadar">
@@ -472,20 +442,18 @@
       </div>
     </div>
 
-    <!-- Movies Mode Tracker -->
     <div v-else class="movies-experience">
       <div v-if="isLoading" class="loading-state">
         <div class="spinner"></div>
         <p>Loading movies...</p>
       </div>
 
-      <div v-else-if="watchlist.length === 0" class="empty-state glass-card">
+      <div v-else-if="watchlist.length === 0" class="empty-state surface">
         <h3>No Movies in Your Watchlist</h3>
         <NuxtLink to="/" class="btn-primary" style="margin-top: 14px;">+ Browse Movies</NuxtLink>
       </div>
 
       <div v-else class="movies-sections-stack">
-        <!-- SECTION 1: WATCH NEXT -->
         <div v-if="moviesWatchNextList.length > 0" class="section-group">
           <div class="section-pill-header">
             <span class="pill-badge watch-next-badge">WATCH NEXT</span>
@@ -495,7 +463,7 @@
             <div 
               v-for="item in moviesWatchNextList" 
               :key="item.id" 
-              class="glass-card movie-item-card"
+              class="surface movie-item-card"
             >
               <div class="card-poster clickable" @click="openDetailModal(item)">
                 <img 
@@ -528,7 +496,6 @@
 
                 <p class="director-text" v-if="item.movie?.director">Director: {{ item.movie.director }}</p>
 
-                <!-- Rate button -->
                 <div class="movie-card-bottom-row">
                   <button 
                     @click.stop="openEditModal(item)" 
@@ -547,7 +514,6 @@
           </div>
         </div>
 
-        <!-- SECTION 2: ON HOLD -->
         <div v-if="moviesOnHoldList.length > 0" class="section-group">
           <div class="section-pill-header">
             <span class="pill-badge on-hold-badge">ON HOLD</span>
@@ -557,7 +523,7 @@
             <div 
               v-for="item in moviesOnHoldList" 
               :key="item.id" 
-              class="glass-card movie-item-card"
+              class="surface movie-item-card"
             >
               <div class="card-poster clickable" @click="openDetailModal(item)">
                 <img 
@@ -590,7 +556,6 @@
 
                 <p class="director-text" v-if="item.movie?.director">Director: {{ item.movie.director }}</p>
 
-                <!-- Rate button -->
                 <div class="movie-card-bottom-row">
                   <button 
                     @click.stop="openEditModal(item)" 
@@ -609,7 +574,6 @@
           </div>
         </div>
 
-        <!-- SECTION 3: COMPLETED -->
         <div v-if="moviesCompletedList.length > 0" class="section-group">
           <div class="section-pill-header">
             <span class="pill-badge completed-history-badge">COMPLETED</span>
@@ -619,7 +583,7 @@
             <div 
               v-for="item in moviesCompletedList" 
               :key="item.id" 
-              class="glass-card movie-item-card"
+              class="surface movie-item-card"
             >
               <div class="card-poster clickable" @click="openDetailModal(item)">
                 <img 
@@ -652,7 +616,6 @@
 
                 <p class="director-text" v-if="item.movie?.director">Director: {{ item.movie.director }}</p>
 
-                <!-- Rate button -->
                 <div class="movie-card-bottom-row">
                   <button 
                     @click.stop="openEditModal(item)" 
@@ -673,14 +636,11 @@
       </div>
     </div>
 
-    <!-- Detail modal -->
     <div v-if="showDetailModal" class="modal-overlay" @click.self="showDetailModal = false">
-      <div class="modal-content glass-panel detail-modal-content wide-modal animate-fade-in">
+      <div class="modal-content header-bar detail-modal-content wide-modal animate-fade-in">
         
-        <!-- Fixed Top Right Close Button -->
         <button @click="showDetailModal = false" class="close-btn-fixed" title="Close Dialog">&times;</button>
 
-        <!-- Movie/Show Hero Backdrop Banner -->
         <div class="hero-backdrop-banner" :style="getBackdropStyle(activeDetailMedia)">
           <div class="hero-backdrop-gradient">
             <div class="hero-media-info">
@@ -704,10 +664,8 @@
           </div>
         </div>
 
-        <!-- Wide 2-Column Layout Body -->
         <div class="detail-body wide-grid">
           
-          <!-- Left Column: Poster & Metadata Box & Favorite Button -->
           <div class="detail-left-col">
             <img 
               :src="getPosterUrl(activeDetailMedia || activeWatchlistContext?.movie)" 
@@ -716,8 +674,7 @@
               @error="onImageError"
             />
 
-            <!-- Quick Action Bar -->
-            <div class="quick-add-bar glass-card" v-if="activeWatchlistContext">
+            <div class="quick-add-bar surface" v-if="activeWatchlistContext">
               <div class="quick-action-icon-row">
                 <button 
                   @click="toggleFavoriteStatus(activeWatchlistContext)"
@@ -746,7 +703,7 @@
               </div>
             </div>
 
-            <div class="meta-info-box glass-card">
+            <div class="meta-info-box surface">
               <p v-if="activeDetailMedia?.director || activeWatchlistContext?.movie?.director">
                 <strong>Director / Creator:</strong> <br>
                 <span class="highlight-text">{{ activeDetailMedia?.director || activeWatchlistContext?.movie?.director }}</span>
@@ -761,12 +718,10 @@
             </div>
           </div>
 
-          <!-- Right Column: Overview, Seasons Selector, & Spacious Episode Grid -->
           <div class="detail-right-col">
             <h4 class="section-subtitle">Storyline Synopsis</h4>
             <p class="overview-text">{{ activeDetailMedia?.overview || activeWatchlistContext?.movie?.overview || 'No synopsis summary available.' }}</p>
 
-            <!-- If TV Show: Season Selector & Interactive Episode Cards -->
             <div v-if="isTvShowContext" class="seasons-section">
               <div class="section-header-row">
                 <h4 class="section-subtitle">Seasons & Episodes</h4>
@@ -775,7 +730,6 @@
                 </span>
               </div>
 
-              <!-- Season Chips Selector -->
               <div class="season-chips">
                 <button 
                   v-for="s in seasonsCount" 
@@ -787,7 +741,6 @@
                 </button>
               </div>
 
-              <!-- Episodes List with Episode Still Banner -->
               <div v-if="isLoadingEpisodes" class="loading-state text-sm">
                 <div class="spinner"></div>
                 <span>Loading Season {{ selectedSeason }} episodes...</span>
@@ -797,7 +750,7 @@
                 <div 
                   v-for="eps in episodesList" 
                   :key="eps.episode_number"
-                  :class="['episode-item', 'glass-card', { watched: isEpisodeWatched(eps.episode_number) }]"
+                  :class="['episode-item', 'surface', { watched: isEpisodeWatched(eps.episode_number) }]"
                 >
                   <div class="eps-banner-wrapper">
                     <img 
@@ -817,7 +770,6 @@
                     <p class="eps-overview" v-if="eps.overview">{{ truncateText(eps.overview, 120) }}</p>
                   </div>
 
-                  <!-- Watched Checkmark Toggle Icon Button -->
                   <button 
                     @click="toggleEpisodeWatched(eps.episode_number)"
                     :class="['eps-check-btn', { active: isEpisodeWatched(eps.episode_number) }]"
@@ -840,9 +792,8 @@
       </div>
     </div>
 
-    <!-- Unified Quick-Log & Rate Modal Dialog -->
     <div v-if="showEditModal" class="modal-overlay" @click.self="showEditModal = false">
-      <div class="modal-content glass-panel edit-modal-box animate-fade-in">
+      <div class="modal-content header-bar edit-modal-box animate-fade-in">
         <button @click="showEditModal = false" class="close-btn-fixed" title="Close Dialog">&times;</button>
         
         <div class="modal-media-header">
@@ -862,7 +813,6 @@
         </div>
 
         <form @submit.prevent="updateWatchlist" class="modal-form">
-          <!-- Rating Slider -->
           <div class="form-group">
             <label class="form-label mb-2">Your Score</label>
             <StarRatingSlider 
@@ -873,7 +823,6 @@
             />
           </div>
 
-          <!-- Review / Commentary Input -->
           <div class="form-group">
             <div class="review-label-row">
               <label>Review & Notes</label>
@@ -888,7 +837,6 @@
             ></textarea>
           </div>
 
-          <!-- Modal Toggles: Publish to Activity Feed & Favorites -->
           <div class="modal-toggles-box">
             <label class="cinema-toggle-card" :class="{ 'is-checked': editForm.is_public_feed }">
               <input 
@@ -962,9 +910,8 @@
       </div>
     </div>
 
-    <!-- Custom In-Page Delete Confirmation Modal -->
     <div v-if="showDeleteModal" class="modal-overlay" @click.self="showDeleteModal = false">
-      <div class="modal-content glass-panel confirm-delete-dialog animate-fade-in" role="dialog" aria-modal="true" aria-labelledby="confirm-delete-title">
+      <div class="modal-content header-bar confirm-delete-dialog animate-fade-in" role="dialog" aria-modal="true" aria-labelledby="confirm-delete-title">
         <div class="confirm-icon-box">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2">
             <polyline points="3 6 5 6 21 6"></polyline>
@@ -1028,7 +975,6 @@ const selectedSeason = ref(1)
 const isLoadingEpisodes = ref(false)
 const episodesList = ref<any[]>([])
 
-// Swipe-to-Watched Gesture State & Handlers
 const activeSwipeItemId = ref<number | null>(null)
 const swipeOffset = ref(0)
 const isSwiping = ref(false)
@@ -1309,7 +1255,7 @@ const fetchWatchlist = async () => {
     const res: any = await api.getLibrary(params)
     watchlist.value = res.data || []
     
-    // Auto-enrich any items that might have missing posters in the database
+    // Ask the API to fill titles that still have no poster
     enrichMissingMetadata()
     fetchEpisodesForList(watchlist.value)
   } catch (err) {
@@ -1481,7 +1427,6 @@ const getEpisodeProgressCode = (item: any) => {
     return `S${padZero(item.movie?.total_seasons || item.season_watched || 1)} | All Caught Up`
   }
 
-  // If detailed seasons info is available
   const seasons = item.movie?.seasons || item.seasons || []
   if (seasons && seasons.length > 0) {
     let accumulated = 0
@@ -1495,7 +1440,7 @@ const getEpisodeProgressCode = (item: any) => {
     }
   }
 
-  // Heuristic for multi-season TV shows
+  // Without season data, guess the season from the episode count
   const totalSeasons = item.movie?.total_seasons || 1
   if (totalSeasons > 1 && totalEps > 0) {
     const avgPerSeason = Math.ceil(totalEps / totalSeasons)
@@ -1504,7 +1449,6 @@ const getEpisodeProgressCode = (item: any) => {
     return `S${padZero(currentSeason)} | E${padZero(currentEpsInSeason)}`
   }
 
-  // Single season fallback
   return `S${padZero(item.season_watched || 1)} | E${padZero(nextWatched)}`
 }
 
@@ -1564,10 +1508,8 @@ const openDetailModal = async (contextItem: any) => {
         }
       })
       if (detailRes?.data) {
-        // 1. Update modal object
         activeDetailMedia.value = { ...activeDetailMedia.value, ...detailRes.data }
 
-        // 2. Update the card shown on the page
         if (contextItem && contextItem.movie) {
           contextItem.movie.poster_path = detailRes.data.poster_path || contextItem.movie.poster_path
           contextItem.movie.backdrop_path = detailRes.data.backdrop_path || contextItem.movie.backdrop_path
@@ -1622,7 +1564,7 @@ const getGlobalEpisodeNumber = (seasonNumber: number, epsNumber: number) => {
     return accumulated + epsNumber
   }
 
-  // Multi-season heuristic fallback
+  // Without season data, guess the season from the episode count
   const totalSeasons = activeDetailMedia.value?.total_seasons || activeWatchlistContext.value?.movie?.total_seasons || seasonsCount.value || 1
   const totalEps = activeDetailMedia.value?.total_episodes || activeWatchlistContext.value?.movie?.total_episodes || 0
   if (totalSeasons > 1 && totalEps > 0) {
@@ -2094,7 +2036,7 @@ const confirmDeleteItem = async () => {
   height: 20px;
 }
 
-.tvtime-container {
+.ep-container {
   max-width: 860px;
   margin: 0 auto;
 }
@@ -2138,7 +2080,7 @@ const confirmDeleteItem = async () => {
   color: var(--accent-ink);
 }
 
-/* Sub Tab Bar: WATCH LIST vs UPCOMING */
+/* Watch list / upcoming tabs */
 .sub-tab-bar {
   display: flex;
   border-bottom: 1px solid var(--border-subtle);
@@ -2173,7 +2115,7 @@ const confirmDeleteItem = async () => {
   background: var(--accent);
 }
 
-/* Sections & Pill Badges */
+/* Sections */
 .section-group {
   margin-bottom: 24px;
 }
@@ -2214,7 +2156,7 @@ const confirmDeleteItem = async () => {
   gap: 12px;
 }
 
-/* Swipe-to-Watched Action Styling */
+/* Swipe to mark watched */
 .swipe-action-wrapper {
   position: relative;
   overflow: hidden;
@@ -2257,7 +2199,7 @@ const confirmDeleteItem = async () => {
   text-transform: uppercase;
 }
 
-.tvtime-card {
+.ep-card {
   position: relative;
   z-index: 2;
   display: flex;
@@ -2272,13 +2214,13 @@ const confirmDeleteItem = async () => {
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.tvtime-card:hover {
+.ep-card:hover {
   border-color: rgba(240, 169, 59, 0.35);
   box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.7), 0 0 20px -5px rgba(240, 169, 59, 0.15);
   transform: translateY(-2px);
 }
 
-.tvtime-thumb-frame {
+.ep-thumb-frame {
   position: relative;
   width: 175px;
   min-height: 105px;
@@ -2289,14 +2231,14 @@ const confirmDeleteItem = async () => {
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
-.tvtime-episode-still {
+.ep-episode-still {
   width: 100%;
   height: 100%;
   object-fit: cover;
   transition: transform 0.35s ease;
 }
 
-.tvtime-thumb-frame:hover .tvtime-episode-still {
+.ep-thumb-frame:hover .ep-episode-still {
   transform: scale(1.06);
 }
 
@@ -2339,7 +2281,7 @@ const confirmDeleteItem = async () => {
   z-index: 2;
 }
 
-.tvtime-card-body {
+.ep-card-body {
   flex: 1;
   display: flex;
   flex-direction: column;
@@ -2470,7 +2412,7 @@ const confirmDeleteItem = async () => {
   margin-left: 8px;
 }
 
-/* Radar Experience Styles */
+/* Upcoming */
 .radar-experience {
   display: flex;
   flex-direction: column;
@@ -2589,7 +2531,7 @@ const confirmDeleteItem = async () => {
   border: 1px solid rgba(147, 197, 253, 0.3);
 }
 
-.tvtime-poster {
+.ep-poster {
   width: 68px;
   height: 98px;
   object-fit: cover;
@@ -2682,7 +2624,7 @@ const confirmDeleteItem = async () => {
   border-color: var(--accent);
 }
 
-/* Movies Grid Layout */
+/* Movies */
 .movies-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(200px, 1fr));
@@ -2869,7 +2811,7 @@ const confirmDeleteItem = async () => {
   box-shadow: 0 4px 14px rgba(239, 68, 68, 0.3);
 }
 
-/* WIDE & SPACIOUS DETAIL MODAL */
+/* Detail modal */
 .detail-modal-content.wide-modal {
   position: relative;
   width: 92vw;
@@ -3321,7 +3263,7 @@ const confirmDeleteItem = async () => {
   border-top: 1px solid rgba(255, 255, 255, 0.05);
 }
 
-/* EDIT & QUICK-LOG MODAL */
+/* Log and rate modal */
 .edit-modal-box {
   width: 90vw;
   max-width: 480px;
@@ -3465,7 +3407,6 @@ const confirmDeleteItem = async () => {
   resize: vertical;
 }
 
-/* ACCESSIBILITY HELPER */
 .sr-only {
   position: absolute;
   width: 1px;
@@ -3478,7 +3419,7 @@ const confirmDeleteItem = async () => {
   border-width: 0;
 }
 
-/* CUSTOM BESPOKE MODAL TOGGLES */
+/* Modal toggles */
 .modal-toggles-box {
   display: flex;
   flex-direction: column;
@@ -3575,7 +3516,7 @@ const confirmDeleteItem = async () => {
   line-height: 1.3;
 }
 
-/* Bespoke Tactile Switch */
+/* Switch */
 .cinema-switch {
   position: relative;
   width: 38px;
@@ -3680,7 +3621,7 @@ const confirmDeleteItem = async () => {
   padding: 6px 12px;
 }
 
-/* Custom In-Page Confirm Delete Modal */
+/* Delete confirmation */
 .confirm-delete-dialog {
   max-width: 420px;
   width: 90%;
@@ -3740,7 +3681,6 @@ const confirmDeleteItem = async () => {
   flex: 1;
 }
 
-/* Modal Overlay Fixed Overlay Styling */
 .modal-overlay {
   position: fixed !important;
   inset: 0 !important;
@@ -3760,7 +3700,7 @@ const confirmDeleteItem = async () => {
 
 @media (max-width: 480px) {
   /* On phones the still shrinks so the title and synopsis keep most of the row. */
-  .tvtime-thumb-frame {
+  .ep-thumb-frame {
     width: 112px;
     min-height: 72px;
   }

@@ -1,7 +1,6 @@
 <template>
   <div class="community-page">
-    <!-- Hero Header -->
-    <header class="community-hero glass-card">
+    <header class="community-hero surface">
       <div class="hero-header-top">
         <div class="hero-text">
           <div class="hero-badge">
@@ -17,7 +16,6 @@
           <p class="subtitle">What the people you follow have watched and rated, and others worth following.</p>
         </div>
 
-        <!-- Tabs -->
         <div class="community-tab-bar">
           <button 
             @click="activeTab = 'activity'; if (activities.length === 0) loadActivityFeed();" 
@@ -44,7 +42,6 @@
         </div>
       </div>
 
-      <!-- Live Search Box (Active only on Discover tab) -->
       <div v-if="activeTab === 'discover'" class="search-box-wrapper animate-fade-in">
         <div class="search-input-group">
           <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -63,18 +60,13 @@
       </div>
     </header>
 
-    <!-- ==========================================
-         TAB 1: FOLLOWING ACTIVITY STREAM
-         ========================================== -->
-    <section v-if="activeTab === 'activity'" class="activity-section animate-fade-in">
-      <!-- Loading State -->
-      <div v-if="isLoadingActivities" class="community-state glass-card">
+        <section v-if="activeTab === 'activity'" class="activity-section animate-fade-in">
+      <div v-if="isLoadingActivities" class="community-state surface">
         <div class="spinner"></div>
         <p>Loading activity stream...</p>
       </div>
 
-      <!-- Empty State -->
-      <div v-else-if="activities.length === 0" class="community-state glass-card">
+      <div v-else-if="activities.length === 0" class="community-state surface">
         <div class="empty-icon-circle">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
@@ -87,14 +79,12 @@
         </button>
       </div>
 
-      <!-- Activity Feed List -->
       <div v-else class="activity-stream-list">
         <article 
           v-for="act in activities" 
           :key="'act-' + act.id" 
-          class="activity-card glass-card"
+          class="activity-card surface"
         >
-          <!-- Activity Header: User Info & Time -->
           <div class="activity-card-header">
             <NuxtLink :to="`/users/${encodeURIComponent(act.user?.username || '')}`" class="activity-user-link">
               <div class="activity-avatar">
@@ -122,7 +112,6 @@
               </span>
             </div>
 
-            <!-- Rating badge if rated -->
             <div v-if="act.rating > 0" class="activity-rating-badge">
               <span class="star-gold">★</span>
               <strong>{{ act.rating }}</strong>
@@ -130,7 +119,6 @@
             </div>
           </div>
 
-          <!-- Activity Media Body -->
           <div class="activity-media-body">
             <div class="activity-poster-wrap">
               <img 
@@ -148,7 +136,6 @@
               </div>
               <p class="activity-media-year">{{ formatYear(act.movie?.release_date || act.movie?.first_air_date) }}</p>
 
-              <!-- User Review / Commentary Quote Box -->
               <div v-if="act.review || act.notes" class="activity-review-quote">
                 <svg class="quote-icon" viewBox="0 0 24 24" fill="currentColor">
                   <path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.151c-2.433.917-3.996 3.638-3.996 5.849h3.983v10h-9.983z"/>
@@ -156,7 +143,6 @@
                 <p>{{ act.review || act.notes }}</p>
               </div>
 
-              <!-- Watch Status Pill if watching/progress -->
               <div class="activity-status-row">
                 <span :class="['activity-status-tag', act.status]">
                   {{ getStatusLabel(act.status) }}
@@ -169,7 +155,6 @@
             </div>
           </div>
 
-          <!-- Activity Actions Row: Like & Comment Counters & Triggers -->
           <div class="activity-interaction-bar">
             <button 
               @click="toggleLike(act)" 
@@ -196,15 +181,12 @@
             </button>
           </div>
 
-          <!-- Expandable Comments Drawer / Box -->
           <div v-if="expandedComments[act.id]" class="activity-comments-section animate-fade-in">
-            <!-- Loading state for comments -->
             <div v-if="loadingComments[act.id]" class="comments-loading">
               <div class="spinner-mini"></div>
               <span>Loading comments...</span>
             </div>
 
-            <!-- List of comments -->
             <div v-else class="comments-list">
               <div v-if="!commentsData[act.id] || commentsData[act.id].length === 0" class="no-comments-yet">
                 <span>No comments yet. Be the first to start the conversation!</span>
@@ -246,7 +228,6 @@
               </div>
             </div>
 
-            <!-- Post New Comment Input Form -->
             <form @submit.prevent="submitComment(act)" class="comment-form">
               <div class="comment-form-avatar">
                 <img 
@@ -285,18 +266,13 @@
       </div>
     </section>
 
-    <!-- ==========================================
-         TAB 2: DISCOVER PEOPLE
-         ========================================== -->
-    <section v-else class="discover-section animate-fade-in">
-      <!-- State: Loading -->
-      <div v-if="isLoadingUsers" class="community-state glass-card">
+        <section v-else class="discover-section animate-fade-in">
+      <div v-if="isLoadingUsers" class="community-state surface">
         <div class="spinner"></div>
         <p>Loading people...</p>
       </div>
 
-      <!-- State: No Results -->
-      <div v-else-if="users.length === 0" class="community-state glass-card">
+      <div v-else-if="users.length === 0" class="community-state surface">
         <div class="empty-icon-circle">
           <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
             <circle cx="11" cy="11" r="8"></circle>
@@ -309,10 +285,8 @@
         <button v-if="searchQuery" @click="clearSearch" class="btn-secondary" style="margin-top: 10px;">Reset Search</button>
       </div>
 
-      <!-- Results Grid -->
       <div v-else class="community-grid">
-        <article v-for="user in users" :key="user.id" class="user-card glass-card">
-          <!-- Card Header: Avatar, Name, Follow -->
+        <article v-for="user in users" :key="user.id" class="user-card surface">
           <div class="user-card-header">
             <NuxtLink :to="`/users/${encodeURIComponent(user.username)}`" class="user-avatar-link" :title="`View @${user.username}`">
               <div class="user-avatar">
@@ -328,7 +302,6 @@
               <span class="user-joined">Member since {{ formatYear(user.created_at) }}</span>
             </div>
 
-            <!-- Follow Button -->
             <div class="user-action-col">
               <span v-if="user.is_self" class="self-badge">You</span>
               <button
@@ -347,12 +320,10 @@
             </div>
           </div>
 
-          <!-- Bio text -->
           <p class="user-bio" :class="{ 'empty-bio': !user.bio }">
             {{ user.bio || 'Film lover tracking cinema on CineLog.' }}
           </p>
 
-          <!-- Stats 3-Grid -->
           <div class="user-stats-grid">
             <div class="stat-pill">
               <strong>{{ user.watched_count }}</strong>
@@ -368,7 +339,6 @@
             </div>
           </div>
 
-          <!-- Action Button -->
           <NuxtLink :to="`/users/${encodeURIComponent(user.username)}`" class="btn-view-profile">
             <span>View Public Profile</span>
             <svg class="arrow-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -500,7 +470,6 @@ const toggleFollow = async (user: CommunityUser) => {
 
   const currentlyFollowing = user.is_following
 
-  // Optimistic update
   user.is_following = !currentlyFollowing
   user.followers_count = Math.max(0, user.followers_count + (currentlyFollowing ? -1 : 1))
 
@@ -512,7 +481,7 @@ const toggleFollow = async (user: CommunityUser) => {
     }
   } catch (err) {
     console.error('Failed to toggle follow status:', err)
-    // Revert optimistic update
+    // Put the like back as it was if the request failed
     user.is_following = currentlyFollowing
   } finally {
     togglingMap[user.id] = false
@@ -686,7 +655,7 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
   max-width: 680px;
 }
 
-/* Dual Tab Bar Switcher */
+/* Tabs */
 .community-tab-bar {
   display: inline-flex;
   align-items: center;
@@ -730,7 +699,7 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
   box-shadow: 0 4px 14px rgba(240, 169, 59, 0.45);
 }
 
-/* Live Search Box */
+/* Search */
 .search-box-wrapper {
   max-width: 600px;
 }
@@ -782,9 +751,7 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
   color: #ffffff;
 }
 
-/* =========================================================================
-   TAB 1: ACTIVITY STREAM CARDS
-   ========================================================================= */
+/* Activity feed */
 .activity-stream-list {
   display: flex;
   flex-direction: column;
@@ -1052,7 +1019,7 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
   color: #ff6b6b;
   border: 1px solid rgba(240, 169, 59, 0.4);
 }
-/* Activity Interaction Bar (Likes & Comments) */
+/* Likes and comments */
 .activity-interaction-bar {
   display: flex;
   align-items: center;
@@ -1114,7 +1081,7 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
   color: #ffffff;
 }
 
-/* Comments Section Drawer */
+/* Comments */
 .activity-comments-section {
   display: flex;
   flex-direction: column;
@@ -1305,9 +1272,7 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
   background: #b80710;
 }
 
-/* =========================================================================
-   TAB 2: DISCOVER PEOPLE GRID
-   ========================================================================= */
+/* Discover people */
 .community-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
@@ -1535,7 +1500,7 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
   color: var(--accent);
 }
 
-/* Common State Banners */
+/* Loading and empty states */
 .community-state {
   padding: 60px 24px;
   text-align: center;

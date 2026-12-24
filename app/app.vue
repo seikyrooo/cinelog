@@ -1,10 +1,8 @@
 <template>
   <div class="app-layout">
-    <!-- Page loading bar -->
     <NuxtLoadingIndicator color="var(--accent)" :height="3" :duration="2000" :throttle="50" />
 
-    <!-- Navbar Header -->
-    <header class="navbar-header glass-panel">
+    <header class="navbar-header header-bar">
       <div class="nav-container">
         <NuxtLink to="/" class="brand" @click="closeMobileMenu">
           <svg class="brand-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
@@ -14,7 +12,6 @@
           <span class="brand-name">Cine<em>log</em></span>
         </NuxtLink>
 
-        <!-- Desktop Navigation Links -->
         <nav class="nav-links desktop-only">
           <NuxtLink to="/" class="nav-item" active-class="active">
             <svg class="nav-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -58,9 +55,7 @@
           </NuxtLink>
         </nav>
 
-        <!-- Right Header Actions (Auth & Notifications & Mobile Menu Toggle) -->
         <div class="header-right-actions">
-          <!-- Desktop Auth Buttons -->
           <div class="auth-actions desktop-only">
             <template v-if="authStore.isAuth">
               <NuxtLink to="/profile" class="user-badge" title="Go to Profile Settings">
@@ -90,7 +85,6 @@
             </template>
           </div>
 
-          <!-- Notification Bell Icon (Visible on Both Mobile & Desktop when logged in) -->
           <div v-if="authStore.isAuth" class="notif-wrapper" ref="notifWrapperRef">
             <button 
               @click="toggleNotifDropdown" 
@@ -106,8 +100,7 @@
               </span>
             </button>
 
-            <!-- Notifications Dropdown Popover -->
-            <div v-if="showNotifDropdown" class="notif-dropdown glass-card animate-fade-in">
+            <div v-if="showNotifDropdown" class="notif-dropdown surface animate-fade-in">
               <div class="notif-dropdown-header">
                 <div class="notif-header-title">
                   <span class="notif-title-text">Notifications</span>
@@ -152,7 +145,6 @@
                     />
                     <span v-else>{{ (item.actor?.username || 'C').slice(0, 1).toUpperCase() }}</span>
                     
-                    <!-- Action Icon Mini Badge -->
                     <span :class="['notif-type-badge', item.type]">
                       <svg v-if="item.type === 'like'" viewBox="0 0 24 24" width="9" height="9" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1 8.2 3.4 4.5 7 4.5c2 0 3.6 1.1 5 2.9 1.4-1.8 3-2.9 5-2.9 3.6 0 6 3.7 4.5 7.3C19.5 16.4 12 21 12 21z"/></svg>
                       <svg v-else-if="item.type === 'comment'" viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
@@ -171,7 +163,6 @@
             </div>
           </div>
 
-          <!-- Minimalist Hamburger / Menu Toggle Button (Mobile Only) -->
           <button 
             @click="toggleMobileMenu" 
             :class="['mobile-menu-toggle', { open: isMobileMenuOpen }]" 
@@ -184,13 +175,12 @@
         </div>
       </div>
 
-      <!-- Mobile Dropdown / Slide Drawer Menu -->
       <div 
         v-if="isMobileMenuOpen" 
         class="mobile-drawer-backdrop" 
         @click="closeMobileMenu"
       >
-        <div class="mobile-drawer-content glass-card animate-fade-in" @click.stop>
+        <div class="mobile-drawer-content surface animate-fade-in" @click.stop>
           <nav class="mobile-nav-list">
             <NuxtLink to="/" class="mobile-nav-item" active-class="active" @click="closeMobileMenu">
               <svg class="nav-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -241,7 +231,6 @@
 
           <div class="mobile-drawer-divider"></div>
 
-          <!-- Mobile Auth Section -->
           <div class="mobile-auth-wrapper">
             <template v-if="authStore.isAuth">
               <NuxtLink to="/profile" class="mobile-user-profile-row" @click="closeMobileMenu">
@@ -280,13 +269,11 @@
       </div>
     </header>
 
-    <!-- Main Content Container -->
     <main class="main-content">
       <NuxtPage />
     </main>
 
-    <!-- Footer -->
-    <footer class="footer glass-panel">
+    <footer class="footer header-bar">
       <div class="footer-inner">
         <p>© 2026 CineLog — Film & TV Show Tracking Platform. Powered by TMDB.</p>
         <NuxtLink to="/download" class="footer-app-link">
@@ -403,7 +390,6 @@ const handleClickOutside = (e: MouseEvent) => {
 onMounted(() => {
   loadUnreadCount()
   document.addEventListener('click', handleClickOutside)
-  // Poll notifications every 30s
   pollTimer = setInterval(() => {
     loadUnreadCount()
   }, 30000)
@@ -516,7 +502,7 @@ const handleLogout = () => {
   gap: 10px;
 }
 
-/* Notification Bell & Dropdown Popover */
+/* Notifications */
 .notif-wrapper {
   position: relative;
 }
@@ -880,14 +866,13 @@ const handleLogout = () => {
   padding: 8px 16px;
 }
 
-/* Header Right Actions */
 .header-right-actions {
   display: flex;
   align-items: center;
   gap: 12px;
 }
 
-/* Minimalist Hamburger Button (Mobile Only) */
+/* Menu button (phones) */
 .mobile-menu-toggle {
   display: none;
   width: 38px;
@@ -930,7 +915,7 @@ const handleLogout = () => {
   transform: translateY(-6px) rotate(-45deg);
 }
 
-/* Mobile Slide-Down Drawer Overlay */
+/* Menu drawer (phones) */
 .mobile-drawer-backdrop {
   position: fixed;
   top: 61px;
@@ -1068,7 +1053,6 @@ const handleLogout = () => {
   text-align: center;
 }
 
-/* Responsive Breakpoints */
 @media (max-width: 768px) {
   .navbar-header {
     padding: 10px 16px;

@@ -250,19 +250,19 @@ class _WatchlistScreenState extends State<WatchlistScreen>
           if (watchNextItems.isNotEmpty) ...[
             _sectionPillBadge('WATCH NEXT', AppColors.accentRed, Colors.white),
             const SizedBox(height: 10),
-            ...watchNextItems.map((item) => _buildTvTimeCard(item, isCompleted: false)),
+            ...watchNextItems.map((item) => _buildShowCard(item, isCompleted: false)),
             const SizedBox(height: 20),
           ],
           if (onHoldItems.isNotEmpty) ...[
             _sectionPillBadge('ON HOLD', AppColors.bgElevated, AppColors.textSecondary),
             const SizedBox(height: 10),
-            ...onHoldItems.map((item) => _buildTvTimeCard(item, isCompleted: false)),
+            ...onHoldItems.map((item) => _buildShowCard(item, isCompleted: false)),
             const SizedBox(height: 20),
           ],
           if (historyItems.isNotEmpty) ...[
             _sectionPillBadge('COMPLETED HISTORY', const Color(0xFF1E293B), const Color(0xFF4ADE80)),
             const SizedBox(height: 10),
-            ...historyItems.map((item) => _buildTvTimeCard(item, isCompleted: true)),
+            ...historyItems.map((item) => _buildShowCard(item, isCompleted: true)),
           ],
         ],
       ),
@@ -393,7 +393,7 @@ class _WatchlistScreenState extends State<WatchlistScreen>
     );
   }
 
-  Widget _buildTvTimeCard(WatchlistItem item, {required bool isCompleted}) {
+  Widget _buildShowCard(WatchlistItem item, {required bool isCompleted}) {
     final backdropUrl = ApiService.getFullBackdropUrl(item.movie);
     final posterUrl = ApiService.getFullImageUrl(item.movie);
     final imageUrl = backdropUrl.isNotEmpty ? backdropUrl : posterUrl;

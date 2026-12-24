@@ -1,6 +1,5 @@
 <template>
   <div class="explore-page">
-    <!-- Notification Toast -->
     <div v-if="toastMessage" class="toast-notification animate-fade-in" role="status" aria-live="polite">
       <svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
         <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
@@ -56,7 +55,6 @@
       </div>
     </section>
 
-    <!-- Spotlight -->
     <section 
       v-if="featuredShow && !isSearchMode" 
       class="featured-hero-banner" 
@@ -108,10 +106,9 @@
       </div>
     </section>
 
-    <!-- Search Bar Section -->
     <section class="search-section" aria-labelledby="search-heading">
       <div class="search-bar-wrapper">
-        <div class="search-box glass-card" role="search" aria-label="Search movies and TV shows">
+        <div class="search-box surface" role="search" aria-label="Search movies and TV shows">
           <div class="search-input-field">
             <svg class="search-leading-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
               <circle cx="11" cy="11" r="8"></circle>
@@ -161,13 +158,11 @@
       </div>
     </section>
 
-    <!-- Search Loading State -->
     <div v-if="isSearching" class="loading-state">
       <div class="spinner"></div>
       <p>Searching TMDB catalog...</p>
     </div>
 
-    <!-- Search Results Grid Mode -->
     <section v-else-if="isSearchMode" class="results-section" aria-labelledby="results-title">
       <div class="results-header">
         <div>
@@ -179,20 +174,17 @@
         </button>
       </div>
 
-      <!-- Search Empty State -->
-      <div v-if="searchResults.length === 0" class="empty-state glass-card" role="status">
+      <div v-if="searchResults.length === 0" class="empty-state surface" role="status">
         <h2>No Results Found</h2>
         <p>We couldn't find any matches for "{{ searchQuery }}". Try adjusting your keywords or category filter.</p>
         <button @click="clearSearch" class="btn-primary" style="margin-top: 14px;">Return to Recommendations</button>
       </div>
 
-      <!-- Search Grid -->
-      <!-- Search Grid -->
       <div v-else class="media-grid">
         <div 
           v-for="item in searchResults" 
           :key="'search-' + item.id" 
-          class="media-card glass-card clickable"
+          class="media-card surface clickable"
           @click="openSaveModal(item)"
           role="button"
           tabindex="0"
@@ -215,7 +207,6 @@
               {{ item.vote_average.toFixed(1) }}
             </span>
 
-            <!-- Status Pill on Search Card (Watching / Completed / etc) -->
             <span v-if="getUserMediaStatus(item)" :class="['card-status-pill', getUserMediaStatus(item)?.status]">
               {{ getStatusBadgeLabel(getUserMediaStatus(item)) }}
             </span>
@@ -226,7 +217,6 @@
             <p class="release-date">{{ formatYear(item.release_date || item.first_air_date) }}</p>
             <p class="overview">{{ truncateText(item.overview, 75) }}</p>
 
-            <!-- Search Quick Action Buttons (Add to Watchlist + Favorite) -->
             <div class="card-quick-actions" @click.stop>
               <button 
                 @click.stop="quickAddToWatchlist(item)" 
@@ -260,10 +250,8 @@
       </div>
     </section>
 
-    <!-- Horizontal Scrolling Shelves / Discovery Feeds (Cinematic Layout) -->
     <div v-else class="discovery-container">
       
-      <!-- SHELF 1: Trending Now -->
       <section class="shelf-section" aria-labelledby="shelf-trending-title">
         <div class="shelf-header">
           <div class="shelf-title-group">
@@ -274,7 +262,6 @@
             </div>
           </div>
 
-          <!-- Horizontal Scroll Navigation Buttons -->
           <div class="shelf-nav-controls">
             <button 
               @click="scrollShelf('shelf-trending', -1)" 
@@ -332,7 +319,6 @@
         </div>
       </section>
 
-      <!-- SHELF 2: Popular Movies -->
       <section class="shelf-section" aria-labelledby="shelf-movies-title">
         <div class="shelf-header">
           <div class="shelf-title-group">
@@ -398,7 +384,6 @@
         </div>
       </section>
 
-      <!-- SHELF 3: Binge-Worthy Series -->
       <section class="shelf-section" aria-labelledby="shelf-tv-title">
         <div class="shelf-header">
           <div class="shelf-title-group">
@@ -464,7 +449,6 @@
         </div>
       </section>
 
-      <!-- SHELF 4: Top Rated Masterpieces -->
       <section class="shelf-section" aria-labelledby="shelf-toprated-title">
         <div class="shelf-header">
           <div class="shelf-title-group">
@@ -534,14 +518,11 @@
 
     </div>
 
-    <!-- Detail modal -->
     <div v-if="showModal" class="modal-overlay" @click.self="showModal = false">
-      <div class="modal-content glass-panel detail-modal-content wide-modal animate-fade-in">
+      <div class="modal-content header-bar detail-modal-content wide-modal animate-fade-in">
         
-        <!-- Fixed Top Right Close Button -->
         <button @click="showModal = false" class="close-btn-fixed" title="Close Dialog" aria-label="Close modal">&times;</button>
 
-        <!-- Movie/Show Hero Backdrop Banner -->
         <div class="hero-backdrop-banner" :style="getBackdropStyle(activeItem)">
           <div class="hero-backdrop-gradient">
             <div class="hero-media-info">
@@ -565,10 +546,8 @@
           </div>
         </div>
 
-        <!-- Wide 2-Column Responsive Layout Body -->
         <div class="detail-body wide-grid">
           
-          <!-- Left Column: Poster & Quick Action Bar & Metadata -->
           <div class="detail-left-col">
             <div class="detail-poster-wrap">
               <img 
@@ -579,8 +558,7 @@
               />
             </div>
 
-            <!-- Quick Action Bar -->
-            <div class="quick-add-bar glass-card">
+            <div class="quick-add-bar surface">
               <div class="quick-action-icon-row">
                 <button 
                   @click="saveToWatchlist('watching')" 
@@ -609,7 +587,6 @@
                 </button>
               </div>
 
-              <!-- Star Rating Slider when in Watchlist -->
               <div class="rating-input-row" v-if="watchlistContext" style="margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08);">
                 <StarRatingSlider 
                   v-model="form.rating"
@@ -620,13 +597,12 @@
               </div>
             </div>
 
-            <!-- Metadata Box -->
             <div v-if="isFetchingDetail" class="loading-state text-sm">
               <div class="spinner"></div>
               <span>Fetching director & cast details...</span>
             </div>
 
-            <div v-else-if="detailedInfo" class="meta-info-box glass-card">
+            <div v-else-if="detailedInfo" class="meta-info-box surface">
               <p v-if="detailedInfo.director">
                 <strong>Director / Creator:</strong> <br>
                 <span class="highlight-text">{{ detailedInfo.director }}</span>
@@ -641,12 +617,10 @@
             </div>
           </div>
 
-          <!-- Right Column: Overview, Seasons Selector, & Spacious Episode Grid -->
           <div class="detail-right-col">
             <h4 class="section-subtitle">Storyline Synopsis</h4>
             <p class="overview-text">{{ activeItem?.overview || 'No synopsis summary available for this title.' }}</p>
 
-            <!-- If TV Show: Season Selector & Episodes List -->
             <div v-if="activeItem?.media_type === 'tv' || !activeItem?.media_type" class="seasons-section">
               <div class="section-header-row">
                 <h4 class="section-subtitle">Seasons & Episodes</h4>
@@ -655,7 +629,6 @@
                 </span>
               </div>
 
-              <!-- Season Chips Selector -->
               <div class="season-chips">
                 <button 
                   v-for="s in seasonsCount" 
@@ -667,7 +640,6 @@
                 </button>
               </div>
 
-              <!-- Episodes List -->
               <div v-if="isLoadingEpisodes" class="loading-state text-sm">
                 <div class="spinner"></div>
                 <span>Loading Season {{ selectedSeason }} episodes...</span>
@@ -677,7 +649,7 @@
                 <div 
                   v-for="eps in episodesList" 
                   :key="eps.episode_number"
-                  :class="['episode-item', 'glass-card', { watched: isEpisodeWatched(eps.episode_number) }]"
+                  :class="['episode-item', 'surface', { watched: isEpisodeWatched(eps.episode_number) }]"
                 >
                   <div class="eps-banner-wrapper">
                     <img 
@@ -697,7 +669,6 @@
                     <p class="eps-overview" v-if="eps.overview">{{ truncateText(eps.overview, 120) }}</p>
                   </div>
 
-                  <!-- Watched Toggle Icon Button -->
                   <button 
                     @click="toggleEpisodeWatched(eps.episode_number)"
                     :class="['eps-check-btn', { active: isEpisodeWatched(eps.episode_number) }]"
@@ -1457,9 +1428,7 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
   color: var(--accent-star);
 }
 
-/* =========================================================================
-   CINEMATIC BORDERLESS HERO BANNER (NO TACKY LIGHT BORDER / IDLIX AESTHETIC)
-   ========================================================================= */
+/* Spotlight */
 .featured-hero-banner {
   position: relative;
   min-height: 460px;
@@ -1556,9 +1525,7 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
   font-size: 0.95rem;
 }
 
-/* =========================================================================
-   SEARCH BAR & CATEGORY PILLS
-   ========================================================================= */
+/* Search bar */
 .search-section {
   margin-bottom: 36px;
 }
@@ -1677,9 +1644,7 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
   gap: 6px;
 }
 
-/* =========================================================================
-   HORIZONTAL SCROLLING SHELVES (IDLIX / NETFLIX SLIDER)
-   ========================================================================= */
+/* Shelves */
 .discovery-container {
   display: flex;
   flex-direction: column;
@@ -1866,9 +1831,7 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
   color: var(--text-muted);
 }
 
-/* =========================================================================
-   SEARCH RESULTS GRID
-   ========================================================================= */
+/* Search results */
 .results-section {
   display: grid;
   gap: 20px;
@@ -2016,9 +1979,7 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
   font-size: 0.88rem;
 }
 
-/* =========================================================================
-   RESPONSIVE DETAIL MODAL STYLING
-   ========================================================================= */
+/* Detail modal */
 .modal-overlay {
   position: fixed !important;
   inset: 0 !important;
@@ -2518,9 +2479,7 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
   padding: 6px 12px;
 }
 
-/* =========================================================================
-   SMALL SCREENS
-   ========================================================================= */
+/* Small screens */
 @media (max-width: 768px) {
   .explore-page {
     gap: 20px;
@@ -2704,9 +2663,7 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
   }
 }
 
-/* =========================================================================
-   STATUS PILLS & FAST SEARCH ACTION BUTTONS (IMPECCABLE DESIGN)
-   ========================================================================= */
+/* Status pills and quick actions on search cards */
 .card-status-pill,
 .shelf-status-pill {
   position: absolute;
@@ -2797,7 +2754,6 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
   transform: translateY(-1px);
 }
 
-/* Active in-watchlist button styled in vibrant red like detail modal */
 .btn-quick-watchlist.in-watchlist {
   background: var(--accent) !important;
   color: var(--accent-ink) !important;
@@ -2810,7 +2766,6 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
   box-shadow: 0 6px 18px rgba(240, 169, 59, 0.6) !important;
 }
 
-/* Active favorite button styled with red glow */
 .btn-quick-fav.is-favorite {
   background: rgba(240, 169, 59, 0.25) !important;
   border-color: var(--accent) !important;

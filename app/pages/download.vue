@@ -1,25 +1,21 @@
 <template>
   <div class="download-page">
-    <!-- Ambient Radial Glow Background -->
     <div class="ambient-glow"></div>
 
     <div class="download-container">
-      <!-- Top Micro Badge -->
       <div class="release-pill-badge animate-fade-in">
         <span class="pulse-dot"></span>
         <span class="pill-text">CINELOG FOR ANDROID • V1.0.0</span>
       </div>
 
-      <!-- Hero Header Section -->
       <section class="hero-section animate-fade-in">
         <h1 class="hero-headline">
-          Cinema tracking in your <span class="text-accent">palm.</span>
+          Cinema tracking in your <span class="headline-accent">palm.</span>
         </h1>
         <p class="hero-subtext">
           Your watchlist, episode progress and release radar on your Android phone, signed in with the same account as the web.
         </p>
 
-        <!-- Main Download Action Group -->
         <div class="action-group">
           <a 
             href="/downloads/cinelog-v1.0.0.apk" 
@@ -41,14 +37,11 @@
         </div>
       </section>
 
-      <!-- Smartphone Preview Frame + Bento Features Grid -->
       <section class="showcase-grid">
-        <!-- Phone Device Mockup Frame -->
-        <div class="device-mockup-wrapper glass-card">
+        <div class="device-mockup-wrapper surface">
           <div class="mockup-frame">
             <div class="mockup-speaker"></div>
             
-            <!-- Mockup Screen Content Preview -->
             <div class="mockup-screen">
               <div class="screen-status-bar">
                 <span>09:41</span>
@@ -58,7 +51,6 @@
                 </div>
               </div>
 
-              <!-- Mockup App Header -->
               <div class="screen-app-header">
                 <div class="screen-brand">
                   <span class="screen-brand-text">Cine<em>log</em></span>
@@ -66,7 +58,6 @@
                 <div class="screen-avatar-dot"></div>
               </div>
 
-              <!-- Mockup TV Card 1 -->
               <div class="mockup-tv-card">
                 <div class="mockup-thumb-box">
                   <div class="mockup-thumb-gradient"></div>
@@ -85,7 +76,6 @@
                 <div class="mockup-check-btn">✓</div>
               </div>
 
-              <!-- Mockup TV Card 2 -->
               <div class="mockup-tv-card">
                 <div class="mockup-thumb-box alt">
                   <div class="mockup-thumb-gradient"></div>
@@ -107,21 +97,20 @@
           </div>
         </div>
 
-        <!-- Bento Features Cards -->
         <div class="bento-col">
-          <div class="bento-card glass-card">
+          <div class="bento-card surface">
             <div class="bento-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
             <h3>Episode tracking</h3>
             <p>One tap marks the next episode as watched.</p>
           </div>
 
-          <div class="bento-card glass-card">
+          <div class="bento-card surface">
             <div class="bento-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></div>
             <h3>Release radar</h3>
             <p>Upcoming episodes of the shows in your watchlist, by air date.</p>
           </div>
 
-          <div class="bento-card glass-card">
+          <div class="bento-card surface">
             <div class="bento-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg></div>
             <h3>One library</h3>
             <p>The app talks to the same server as the web, so ratings and progress match on both.</p>
@@ -129,8 +118,7 @@
         </div>
       </section>
 
-      <!-- Minimal 3-Step Quick Install Guide -->
-      <section class="install-guide-section glass-card">
+      <section class="install-guide-section surface">
         <h2 class="guide-title">How to Install</h2>
         <div class="steps-grid">
           <div class="step-item">
@@ -195,7 +183,6 @@ useHead({
   align-items: center;
 }
 
-/* Micro Top Release Pill */
 .release-pill-badge {
   display: inline-flex;
   align-items: center;
@@ -228,7 +215,6 @@ useHead({
   letter-spacing: 0.06em;
 }
 
-/* Hero Section */
 .hero-section {
   text-align: center;
   max-width: 720px;
@@ -244,7 +230,7 @@ useHead({
   margin-bottom: 16px;
 }
 
-.text-accent {
+.headline-accent {
   background: linear-gradient(135deg, #ffffff 30%, var(--accent) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
@@ -257,7 +243,6 @@ useHead({
   margin-bottom: 32px;
 }
 
-/* Action Group */
 .action-group {
   display: flex;
   align-items: center;
@@ -321,7 +306,6 @@ useHead({
   letter-spacing: 0.02em;
 }
 
-/* Showcase Grid */
 .showcase-grid {
   display: grid;
   grid-template-columns: 360px 1fr;
@@ -331,7 +315,7 @@ useHead({
   align-items: stretch;
 }
 
-/* Device Mockup */
+/* Phone preview */
 .device-mockup-wrapper {
   padding: 20px;
   display: flex;
@@ -498,7 +482,7 @@ useHead({
   font-weight: 800;
 }
 
-/* Bento Column */
+/* Feature list */
 .bento-col {
   display: flex;
   flex-direction: column;
@@ -540,7 +524,7 @@ useHead({
   margin: 0;
 }
 
-/* Install Guide Section */
+/* Install steps */
 .install-guide-section {
   width: 100%;
   padding: 32px 36px;
@@ -595,7 +579,6 @@ useHead({
   font-size: 0.78rem;
 }
 
-/* Responsive */
 @media (max-width: 860px) {
   .showcase-grid {
     grid-template-columns: 1fr;

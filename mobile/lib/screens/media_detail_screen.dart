@@ -129,7 +129,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
       body: CustomScrollView(
         physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         slivers: [
-          // Cinematic Sliver App Bar
+          // Collapsing header with the backdrop
           SliverAppBar(
             expandedHeight: 260,
             pinned: true,

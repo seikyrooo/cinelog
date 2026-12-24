@@ -1,6 +1,6 @@
 <template>
   <section class="profile-page">
-    <div class="profile-hero glass-card">
+    <div class="profile-hero surface">
       <div class="avatar-upload-zone" @click="triggerFileInput" @dragover.prevent="isDragging = true" @dragleave.prevent="isDragging = false" @drop.prevent="handleFileDrop" :class="{ dragging: isDragging }">
         <div class="profile-avatar" aria-hidden="true">
           <img v-if="avatarPreview || form.avatar_url" :src="getAvatarUrl(avatarPreview || form.avatar_url)" alt="User Avatar" @error="onAvatarError" />
@@ -30,7 +30,7 @@
     <div v-if="message" class="notice success animate-fade-in" role="status">{{ message }}</div>
     <div v-if="error" class="notice error animate-fade-in" role="alert">{{ error }}</div>
 
-    <form class="profile-form glass-card" @submit.prevent="saveProfile">
+    <form class="profile-form surface" @submit.prevent="saveProfile">
       <div class="field-group">
         <label for="bio-input">Bio</label>
         <textarea id="bio-input" v-model="form.bio" rows="4" maxlength="280" placeholder="e.g., Film enthusiast, binge-watching thriller series, sci-fi lover."></textarea>

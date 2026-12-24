@@ -1,6 +1,6 @@
 <template>
   <div class="auth-page">
-    <div class="auth-card glass-panel animate-fade-in">
+    <div class="auth-card header-bar animate-fade-in">
       <h1 class="auth-title">Create Account</h1>
       <p class="auth-subtitle">Start tracking your favorite movies and TV shows today.</p>
 

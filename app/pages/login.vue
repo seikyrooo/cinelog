@@ -1,6 +1,6 @@
 <template>
   <div class="auth-page">
-    <div class="auth-card glass-panel animate-fade-in">
+    <div class="auth-card header-bar animate-fade-in">
       <h1 class="auth-title">Welcome Back</h1>
       <p class="auth-subtitle">Sign in to your CineLog account to track and manage your watchlists.</p>
 

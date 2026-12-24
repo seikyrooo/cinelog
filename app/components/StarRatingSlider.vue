@@ -4,7 +4,6 @@
     :class="[`size-${size}`, { 'is-readonly': readonly, 'is-sliding': isInteracting }]"
     @mouseleave="onMouseLeave"
   >
-    <!-- Live Header & Score Display -->
     <div class="star-slider-header" v-if="showScore">
       <div class="score-badge-wrap">
         <span 
@@ -26,7 +25,6 @@
         </span>
       </div>
 
-      <!-- Clear Rating Action -->
       <button 
         v-if="allowClear && !readonly && modelValue > 0"
         type="button"
@@ -43,7 +41,6 @@
       </button>
     </div>
 
-    <!-- Star Track Wrapper -->
     <div 
       ref="trackRef"
       class="star-track"
@@ -59,7 +56,6 @@
       @pointerup="onPointerUp"
       @pointercancel="onPointerCancel"
     >
-      <!-- Hidden SVG Defs for Gradients and Half-Star Clip Paths -->
       <svg class="svg-defs-anchor" width="0" height="0">
         <defs>
           <linearGradient :id="`gold-grad-${instanceId}`" x1="0%" y1="0%" x2="0%" y2="100%">
@@ -77,7 +73,6 @@
         </defs>
       </svg>
 
-      <!-- 10 Interactive Stars -->
       <div 
         v-for="star in 10" 
         :key="star"
@@ -85,7 +80,6 @@
         :style="getStarTransform(star)"
       >
         <div class="star-node">
-          <!-- Background Empty Star Base -->
           <svg class="star-svg empty-layer" viewBox="0 0 24 24">
             <polygon 
               points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
@@ -96,7 +90,6 @@
             />
           </svg>
 
-          <!-- Full Filled Star Layer -->
           <svg 
             v-if="activeScore >= star" 
             class="star-svg filled-layer" 
@@ -111,7 +104,6 @@
             />
           </svg>
 
-          <!-- Half Filled Star Layer (Left 50%) -->
           <svg 
             v-else-if="activeScore >= star - 0.5" 
             class="star-svg half-layer" 
@@ -191,22 +183,18 @@ const getSentiment = (val: number): string => {
   return 'Appalling'
 }
 
-// Calculate the score and focused star index from clientX coordinate
 const resolvePointerPosition = (clientX: number) => {
   if (!trackRef.value) return { score: 0, starIndex: 1 }
   const rect = trackRef.value.getBoundingClientRect()
   const clampedX = Math.min(Math.max(0, clientX - rect.left), rect.width)
   const fraction = rect.width > 0 ? clampedX / rect.width : 0
 
-  // 10 stars, each star occupies 1/10 (0.1) of track width
   const rawRating = fraction * 10
-  // Star index: 1 to 10
   const starIndex = Math.min(10, Math.max(1, Math.floor(rawRating) + 1))
   
-  // Calculate relative position within this specific star (0 to 1)
   const positionInStar = rawRating - Math.floor(rawRating)
   
-  // If in left 50% -> star - 0.5; if right 50% -> star
+  // The left half of a star is a half point
   let score = 0
   if (positionInStar < 0.5) {
     score = starIndex - 0.5
@@ -244,7 +232,7 @@ const onPointerUp = (e: PointerEvent) => {
   if (props.readonly) return
   const { score } = resolvePointerPosition(e.clientX)
   
-  // If user clicked the same rating already active, toggle to 0 (clear)
+  // Clicking the current rating clears it
   const targetScore = (props.modelValue === score && !isPointerDown.value) ? 0 : score
   commitScore(targetScore)
 
@@ -286,7 +274,7 @@ const clearRating = () => {
   commitScore(0)
 }
 
-// Keyboard controls (left / down: -0.5, right / up: +0.5)
+// Arrow keys move the rating by half a point
 const onKeyDown = (e: KeyboardEvent) => {
   if (props.readonly) return
   let current = props.modelValue || 0
@@ -307,7 +295,6 @@ const onKeyDown = (e: KeyboardEvent) => {
   }
 }
 
-// Dynamic magnification wave transform calculation
 const getStarTransform = (starIndex: number) => {
   if (props.readonly || hoveredStarIndex.value === null) {
     return {}
@@ -354,7 +341,6 @@ const getStarTransform = (starIndex: number) => {
   touch-action: none;
 }
 
-/* Header & Live Score Badge */
 .star-slider-header {
   display: flex;
   align-items: center;
@@ -437,7 +423,6 @@ const getStarTransform = (starIndex: number) => {
   to { opacity: 1; transform: translateY(0); }
 }
 
-/* Reset / Clear Button */
 .btn-clear-score {
   display: inline-flex;
   align-items: center;
@@ -459,7 +444,6 @@ const getStarTransform = (starIndex: number) => {
   border-color: rgba(239, 68, 68, 0.3);
 }
 
-/* Star Track */
 .star-track {
   display: flex;
   align-items: center;
@@ -487,7 +471,6 @@ const getStarTransform = (starIndex: number) => {
   box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35);
 }
 
-/* Star Node & Wrapper */
 .star-node-wrapper {
   position: relative;
   display: inline-flex;
@@ -510,7 +493,7 @@ const getStarTransform = (starIndex: number) => {
   pointer-events: none;
 }
 
-/* Sizing Tokens */
+/* Sizes */
 .size-sm .star-svg {
   width: 18px;
   height: 18px;
@@ -534,7 +517,6 @@ const getStarTransform = (starIndex: number) => {
   gap: 6px;
 }
 
-/* SVG Layer Overlays */
 .star-svg.filled-layer,
 .star-svg.half-layer {
   position: absolute;
@@ -551,7 +533,6 @@ const getStarTransform = (starIndex: number) => {
   pointer-events: none;
 }
 
-/* Readonly modifier */
 .star-slider-container.is-readonly .star-track {
   cursor: default;
   border-color: transparent;

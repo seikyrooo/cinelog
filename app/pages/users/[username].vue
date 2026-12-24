@@ -1,16 +1,16 @@
 <template>
   <section class="public-profile-page">
-    <div v-if="isLoading" class="public-state glass-card" aria-busy="true">
+    <div v-if="isLoading" class="public-state surface" aria-busy="true">
       <div class="spinner"></div>
       <p>Loading profile...</p>
     </div>
-    <div v-else-if="error" class="public-state glass-card" role="alert">
+    <div v-else-if="error" class="public-state surface" role="alert">
       <h1>Profile Unavailable</h1>
       <p>{{ error }}</p>
       <NuxtLink to="/" class="btn-primary" style="margin-top: 14px;">Return Home</NuxtLink>
     </div>
     <template v-else-if="profile">
-      <header class="public-hero glass-card">
+      <header class="public-hero surface">
         <div class="public-avatar" aria-hidden="true">
           <img v-if="profile.user.avatar_url" :src="getAvatarUrl(profile.user.avatar_url)" alt="User avatar" @error="onAvatarError" />
           <span v-else>{{ profile.user.username.slice(0, 2).toUpperCase() }}</span>
@@ -77,14 +77,12 @@
         </button>
       </div>
 
-      <!-- State: Empty Media -->
-      <div v-if="(activeTab === 'favorites' || activeTab === 'ratings') && activeItems.length === 0" class="public-state glass-card">
+      <div v-if="(activeTab === 'favorites' || activeTab === 'ratings') && activeItems.length === 0" class="public-state surface">
         No public {{ activeTab === 'favorites' ? 'favorites' : 'ratings' }} shared yet.
       </div>
 
-      <!-- Media Grid -->
       <div v-else-if="activeTab === 'favorites' || activeTab === 'ratings'" class="public-grid">
-        <article v-for="item in activeItems" :key="item.id" class="public-card glass-card">
+        <article v-for="item in activeItems" :key="item.id" class="public-card surface">
           <div class="public-card-poster">
             <img :src="getPosterUrl(item.movie)" :alt="item.movie?.title || 'Media poster'" @error="onImageError" loading="lazy" decoding="async" />
             <span :class="['badge', item.movie?.media_type === 'tv' ? 'badge-tv' : 'badge-movie', 'poster-type-badge']">
@@ -105,17 +103,16 @@
         </article>
       </div>
 
-      <!-- Followers / Following List -->
       <div v-else-if="activeTab === 'followers' || activeTab === 'following'" class="followers-tab-content">
-        <div v-if="isLoadingFollows" class="public-state glass-card">
+        <div v-if="isLoadingFollows" class="public-state surface">
           <div class="spinner"></div>
           <p>Loading {{ activeTab }}...</p>
         </div>
-        <div v-else-if="currentFollowUsers.length === 0" class="public-state glass-card">
+        <div v-else-if="currentFollowUsers.length === 0" class="public-state surface">
           <p>No {{ activeTab }} to display yet.</p>
         </div>
         <div v-else class="followers-grid">
-          <article v-for="user in currentFollowUsers" :key="user.id" class="follower-card glass-card">
+          <article v-for="user in currentFollowUsers" :key="user.id" class="follower-card surface">
             <NuxtLink :to="`/users/${encodeURIComponent(user.username)}`" class="follower-avatar">
               <img v-if="user.avatar_url" :src="getAvatarUrl(user.avatar_url)" :alt="user.username" loading="lazy" decoding="async" />
               <span v-else>{{ user.username.slice(0, 2).toUpperCase() }}</span>
