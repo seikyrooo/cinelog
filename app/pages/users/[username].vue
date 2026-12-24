@@ -69,6 +69,9 @@
         <button :class="['tab-btn', { active: activeTab === 'ratings' }]" type="button" @click="activeTab = 'ratings'">
           Public Ratings ({{ ratings.length }})
         </button>
+        <button :class="['tab-btn', { active: activeTab === 'collections' }]" type="button" @click="activeTab = 'collections'">
+          Collections ({{ collections.length }})
+        </button>
         <button :class="['tab-btn', { active: activeTab === 'followers' }]" type="button" @click="selectFollowTab('followers')">
           Followers ({{ profile.followers_count ?? followers.length }})
         </button>
@@ -102,6 +105,13 @@
           </div>
         </article>
       </div>
+
+      <template v-else-if="activeTab === 'collections'">
+        <div v-if="!collections.length" class="public-state surface">No public collections yet.</div>
+        <div v-else class="collections-grid">
+          <CollectionCard v-for="c in collections" :key="c.id" :collection="c" />
+        </div>
+      </template>
 
       <div v-else-if="activeTab === 'followers' || activeTab === 'following'" class="followers-tab-content">
         <div v-if="isLoadingFollows" class="public-state surface">
@@ -162,7 +172,8 @@ const favorites = ref<any[]>([])
 const ratings = ref<any[]>([])
 const followers = ref<CommunityUser[]>([])
 const following = ref<CommunityUser[]>([])
-const activeTab = ref<'favorites' | 'ratings' | 'followers' | 'following'>('favorites')
+const collections = ref<any[]>([])
+const activeTab = ref<'favorites' | 'ratings' | 'collections' | 'followers' | 'following'>('favorites')
 const isLoading = ref(true)
 const isLoadingFollows = ref(false)
 const isFollowing = ref(false)
@@ -176,12 +187,13 @@ const router = useRouter()
 onMounted(async () => {
   authStore.initAuth()
   try {
-    const [profileRes, favoritesRes, ratingsRes, followersRes, followingRes] = await Promise.allSettled([
+    const [profileRes, favoritesRes, ratingsRes, followersRes, followingRes, collectionsRes] = await Promise.allSettled([
       api.getPublicProfile(username.value),
       api.getPublicFavorites(username.value),
       api.getPublicRatings(username.value),
       api.getUserFollowers(username.value),
-      api.getUserFollowing(username.value)
+      api.getUserFollowing(username.value),
+      api.getUserCollections(username.value)
     ])
 
     if (profileRes.status === 'fulfilled' && profileRes.value?.data) {
@@ -203,6 +215,9 @@ onMounted(async () => {
     }
     if (followingRes.status === 'fulfilled') {
       following.value = followingRes.value?.data || []
+    }
+    if (collectionsRes.status === 'fulfilled') {
+      collections.value = collectionsRes.value?.data || []
     }
   } catch (err: any) {
     error.value = err?.data?.error || 'Failed to load user profile.'
@@ -727,5 +742,11 @@ const { getPosterUrl, getAvatarUrl, onAvatarError, onImageError, formatYear, get
     white-space: nowrap;
     flex-shrink: 0;
   }
+}
+
+.collections-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
+  gap: 16px;
 }
 </style>

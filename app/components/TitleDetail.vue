@@ -55,7 +55,23 @@
           <StarRatingSlider v-model="form.rating" size="sm" @change="save()" aria-label="Rate this title" />
         </div>
 
-        <slot name="extra" :media="activeItem" />
+        <div v-if="authStore.isAuth" class="collection-picker">
+          <button class="picker-toggle" :aria-expanded="pickerOpen" @click="togglePicker">
+            Add to a collection
+            <span aria-hidden="true">{{ pickerOpen ? '−' : '+' }}</span>
+          </button>
+          <div v-if="pickerOpen" class="picker-body">
+            <p v-if="collections === null" class="picker-note">Loading…</p>
+            <label v-for="c in collections || []" :key="c.id" class="picker-row">
+              <input type="checkbox" :checked="c.has_title" @change="toggleCollection(c)" />
+              <span>{{ c.name }}</span>
+            </label>
+            <form class="picker-new" @submit.prevent="newCollection">
+              <input v-model="newName" maxlength="80" placeholder="New collection" aria-label="New collection name" />
+              <button type="submit" :disabled="!newName.trim()">Add</button>
+            </form>
+          </div>
+        </div>
       </div>
     </template>
   </MediaDetailModal>
@@ -206,6 +222,46 @@ const save = async (statusOverride?: string, episodesOverride?: number) => {
   }
 }
 
+const { getMyCollections, createCollection, addToCollection, removeFromCollection } = useApi()
+const pickerOpen = ref(false)
+const collections = ref<any[] | null>(null)
+const newName = ref('')
+
+const togglePicker = async () => {
+  pickerOpen.value = !pickerOpen.value
+  if (pickerOpen.value && collections.value === null) {
+    const res = await getMyCollections({ id: tmdbId.value, media_type: mediaType.value }).catch(() => null)
+    collections.value = res?.data || []
+  }
+}
+
+const toggleCollection = async (c: any) => {
+  const item = { ...activeItem.value, id: tmdbId.value, media_type: mediaType.value }
+  try {
+    if (c.has_title) {
+      await removeFromCollection(c.id, item)
+      emit('toast', `Removed from ${c.name}`)
+    } else {
+      await addToCollection(c.id, item)
+      emit('toast', `Added to ${c.name}`)
+    }
+    c.has_title = !c.has_title
+  } catch (err: any) {
+    emit('toast', err?.data?.error || 'Could not change the collection.')
+  }
+}
+
+const newCollection = async () => {
+  try {
+    const res = await createCollection({ name: newName.value, items: [{ ...activeItem.value, id: tmdbId.value, media_type: mediaType.value }] })
+    collections.value = [{ ...res.data, has_title: true }, ...(collections.value || [])]
+    emit('toast', `Added to ${res.data.name}`)
+    newName.value = ''
+  } catch (err: any) {
+    emit('toast', err?.data?.error || 'Could not create the collection.')
+  }
+}
+
 onMounted(async () => {
   try {
     const detailRes: any = await $fetch(useApiUrl('/api/detail'), { params: { id: tmdbId.value, type: mediaType.value } })
@@ -308,5 +364,91 @@ onMounted(async () => {
   margin-top: 12px;
   padding-top: 10px;
   border-top: 1px solid var(--border-subtle);
+}
+
+.collection-picker {
+  margin-top: 12px;
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.picker-toggle {
+  display: flex;
+  justify-content: space-between;
+  width: 100%;
+  padding: 4px 0;
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.picker-toggle:hover {
+  color: var(--accent);
+}
+
+.picker-body {
+  display: flex;
+  flex-direction: column;
+  gap: 6px;
+  margin-top: 6px;
+  max-height: 220px;
+  overflow-y: auto;
+}
+
+.picker-row {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.85rem;
+  color: var(--text-primary);
+  cursor: pointer;
+}
+
+.picker-row span {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.picker-note {
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.picker-new {
+  display: flex;
+  gap: 6px;
+  margin-top: 4px;
+}
+
+.picker-new input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 10px;
+  border-radius: 6px;
+  border: 1px solid var(--border-medium);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.85rem;
+}
+
+.picker-new button {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.picker-new button:disabled {
+  opacity: 0.5;
+  cursor: default;
 }
 </style>

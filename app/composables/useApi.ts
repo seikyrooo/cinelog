@@ -63,6 +63,27 @@ export type UserStats = {
   available_years: number[]
 }
 
+export type CollectionSummary = {
+  id: number
+  name: string
+  description: string
+  is_public: boolean
+  count: number
+  posters: string[]
+  updated_at: string
+  has_title?: boolean
+}
+
+export type CollectionDetail = {
+  id: number
+  name: string
+  description: string
+  is_public: boolean
+  is_owner: boolean
+  owner: { id: number; username: string; name: string; avatar?: string }
+  items: any[]
+}
+
 export const useApi = () => {
   const auth = useAuthStore()
 
@@ -258,7 +279,68 @@ export const useApi = () => {
     headers: authHeaders()
   })
 
+  // Fields of a TMDB title a collection needs to show it before the server fills in the rest.
+  const collectionTitle = (item: any) => ({
+    tmdb_id: item.id || item.tmdb_id,
+    media_type: item.media_type || 'movie',
+    title: item.title || item.name || '',
+    overview: item.overview || '',
+    poster_path: item.poster_path || '',
+    backdrop_path: item.backdrop_path || '',
+    release_date: item.release_date || item.first_air_date || '',
+    vote_average: item.vote_average || 0
+  })
+
+  const getMyCollections = (title?: { id: number; media_type: string }) => $fetch<{ success: boolean; data: CollectionSummary[] }>(useApiUrl('/api/me/collections'), {
+    headers: authHeaders(),
+    params: title ? { tmdb_id: title.id, type: title.media_type || 'movie' } : undefined
+  })
+
+  const createCollection = (payload: { name: string; description?: string; is_public?: boolean; items?: any[] }) => $fetch<{ success: boolean; data: CollectionSummary }>(useApiUrl('/api/me/collections'), {
+    method: 'POST',
+    headers: authHeaders(),
+    body: { ...payload, items: payload.items?.map(collectionTitle) }
+  })
+
+  const updateCollection = (id: number, payload: { name?: string; description?: string; is_public?: boolean }) => $fetch<{ success: boolean; data: CollectionSummary }>(useApiUrl(`/api/me/collections/${id}`), {
+    method: 'PATCH',
+    headers: authHeaders(),
+    body: payload
+  })
+
+  const deleteCollection = (id: number) => $fetch(useApiUrl(`/api/me/collections/${id}`), {
+    method: 'DELETE',
+    headers: authHeaders()
+  })
+
+  const addToCollection = (id: number, item: any) => $fetch(useApiUrl(`/api/me/collections/${id}/items`), {
+    method: 'POST',
+    headers: authHeaders(),
+    body: collectionTitle(item)
+  })
+
+  const removeFromCollection = (id: number, item: { id: number; media_type: string }) => $fetch(useApiUrl(`/api/me/collections/${id}/items/${item.media_type || 'movie'}/${item.id}`), {
+    method: 'DELETE',
+    headers: authHeaders()
+  })
+
+  const getCollection = (id: number | string) => $fetch<{ success: boolean; data: CollectionDetail }>(useApiUrl(`/api/collections/${id}`), {
+    headers: authHeaders()
+  })
+
+  const getUserCollections = (username: string) => $fetch<{ success: boolean; data: CollectionSummary[] }>(useApiUrl(`/api/users/${encodeURIComponent(username)}/collections`), {
+    headers: authHeaders()
+  })
+
   return {
+    getMyCollections,
+    createCollection,
+    updateCollection,
+    deleteCollection,
+    addToCollection,
+    removeFromCollection,
+    getCollection,
+    getUserCollections,
     exportLibrary,
     importLibrary,
     changePassword,

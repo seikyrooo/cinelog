@@ -262,6 +262,16 @@
       />
 
       <TitleShelf
+        v-if="recommendations.length"
+        id="shelf-for-you"
+        title="For you"
+        :subtitle="`Because you liked ${listNames(recommendationSeeds)}`"
+        :items="recommendations"
+        :status-of="getUserMediaStatus"
+        @open="openSaveModal"
+      />
+
+      <TitleShelf
         id="shelf-movies"
         title="Popular movies"
         subtitle="Most popular on TMDB right now"
@@ -278,6 +288,27 @@
         :status-of="getUserMediaStatus"
         @open="openSaveModal"
       />
+
+      <TitleShelf
+        v-if="universes.length"
+        id="shelf-universes"
+        title="Universes"
+        subtitle="Film series and studios, every title in release order"
+        wide
+      >
+        <NuxtLink
+          v-for="u in universes"
+          :key="u.slug"
+          :to="`/universes/${u.slug}`"
+          class="universe-card"
+        >
+          <img v-if="u.backdrop_path" :src="getBackdropUrl(u.backdrop_path)" alt="" class="universe-img" loading="lazy" />
+          <span class="universe-text">
+            <strong>{{ u.name }}</strong>
+            <small>{{ u.count }} titles</small>
+          </span>
+        </NuxtLink>
+      </TitleShelf>
 
       <TitleShelf
         id="shelf-toprated"
@@ -474,11 +505,41 @@ onMounted(async () => {
   }
   await Promise.all([
     loadDiscoveryFeeds(),
-    loadUserWatchlistMap()
+    loadUserWatchlistMap(),
+    loadRecommendations(),
+    loadUniverses()
   ])
 })
 
+const recommendations = ref<any[]>([])
+const recommendationSeeds = ref<string[]>([])
+const universes = ref<any[]>([])
+
+const loadRecommendations = async () => {
+  if (!authStore.token) {
+    recommendations.value = []
+    return
+  }
+  const res: any = await $fetch(useApiUrl('/api/me/recommendations'), {
+    headers: { Authorization: `Bearer ${authStore.token}` }
+  }).catch(() => null)
+  recommendations.value = res?.data || []
+  recommendationSeeds.value = res?.seeds || []
+}
+
+const loadUniverses = async () => {
+  const res: any = await $fetch(useApiUrl('/api/universes')).catch(() => null)
+  universes.value = res?.data || []
+}
+
+// "A", "A and B", "A, B and C"
+const listNames = (names: string[]) => {
+  if (names.length <= 1) return names[0] || ''
+  return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
+}
+
 watch(() => authStore.token, (newToken) => {
+  loadRecommendations()
   if (newToken) {
     loadUserWatchlistMap()
   } else {
@@ -1556,4 +1617,49 @@ const rememberEntry = (entry: any) => {
   }
 }
 
+.universe-card {
+  position: relative;
+  display: flex;
+  align-items: flex-end;
+  aspect-ratio: 16 / 9;
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  color: var(--text-primary);
+  text-decoration: none;
+  transition: border-color 0.2s;
+}
+
+.universe-card:hover,
+.universe-card:focus-visible {
+  border-color: var(--accent);
+}
+
+.universe-img {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.universe-text {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  width: 100%;
+  padding: 28px 14px 12px;
+  background: linear-gradient(to top, rgba(14, 16, 21, 0.95), rgba(14, 16, 21, 0));
+}
+
+.universe-text strong {
+  font-family: var(--font-heading);
+  font-size: 1.05rem;
+}
+
+.universe-text small {
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+}
 </style>

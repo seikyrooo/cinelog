@@ -26,6 +26,10 @@
             </svg>
             <span>Watchlist</span>
           </NuxtLink>
+          <NuxtLink v-if="authStore.isAuth" to="/collections" class="nav-item" active-class="active">
+            <svg class="nav-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="2"></rect><path d="M6 4h12"></path></svg>
+            <span>Collections</span>
+          </NuxtLink>
           <NuxtLink v-if="authStore.isAuth" to="/stats" class="nav-item" active-class="active">
             <svg class="nav-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="20" x2="6" y2="13"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="18" y1="20" x2="18" y2="9"></line></svg>
             <span>Stats</span>
@@ -195,6 +199,10 @@
                 <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
               </svg>
               <span>Watchlist</span>
+            </NuxtLink>
+            <NuxtLink v-if="authStore.isAuth" to="/collections" class="mobile-nav-item" active-class="active" @click="closeMobileMenu">
+              <svg class="nav-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="2"></rect><path d="M6 4h12"></path></svg>
+              <span>Collections</span>
             </NuxtLink>
             <NuxtLink v-if="authStore.isAuth" to="/stats" class="mobile-nav-item" active-class="active" @click="closeMobileMenu">
               <svg class="nav-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="20" x2="6" y2="13"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="18" y1="20" x2="18" y2="9"></line></svg>
@@ -1052,6 +1060,27 @@ const handleLogout = () => {
 
 .text-center {
   text-align: center;
+}
+
+/* Seven menu items: labels only below 1280px, the drawer below 1024px. */
+@media (max-width: 1279px) {
+  .nav-links .nav-svg-icon {
+    display: none;
+  }
+
+  .nav-item {
+    padding: 6px 10px;
+  }
+}
+
+@media (max-width: 1023px) {
+  .desktop-only {
+    display: none !important;
+  }
+
+  .mobile-menu-toggle {
+    display: flex;
+  }
 }
 
 @media (max-width: 768px) {

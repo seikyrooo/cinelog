@@ -1,0 +1,27 @@
+// The signed-in user's library, keyed by TMDB id and type, so posters can show
+// whether a title is already saved.
+export const useLibraryStatus = () => {
+  const auth = useAuthStore()
+  const entries = ref<Record<string, any>>({})
+
+  const key = (id: number | string, type?: string) => `${type || 'movie'}:${id}`
+
+  const load = async () => {
+    entries.value = {}
+    if (!auth.token) return
+    const res: any = await $fetch(useApiUrl('/api/me/library'), {
+      headers: { Authorization: `Bearer ${auth.token}` }
+    }).catch(() => null)
+    for (const entry of res?.data || []) {
+      entries.value[key(entry.movie?.tmdb_id, entry.movie?.media_type)] = entry
+    }
+  }
+
+  const statusOf = (item: any) => entries.value[key(item.id || item.tmdb_id, item.media_type)] || null
+
+  const remember = (entry: any) => {
+    if (entry?.movie) entries.value[key(entry.movie.tmdb_id, entry.movie.media_type)] = entry
+  }
+
+  return { entries, load, statusOf, remember }
+}
