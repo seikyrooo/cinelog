@@ -1,568 +1,385 @@
 <template>
   <div class="download-page">
-    <div class="download-container">
-      <div class="release-pill-badge animate-fade-in">
-        <span class="pill-text">Cinelog for Android · v1.0.0</span>
-      </div>
-
-      <section class="hero-section animate-fade-in">
-        <h1 class="hero-headline">
-          Cinelog on your phone.
-        </h1>
-        <p class="hero-subtext">
-          Your watchlist, episode progress and release radar on your Android phone, signed in with the same account as the web.
+    <section class="dl-hero">
+      <div class="dl-copy">
+        <h1>Cinelog for Android</h1>
+        <p class="lede">
+          Mark the next episode the moment the credits roll. The app signs in to the same account as this site,
+          so your library, ratings and progress match on both.
         </p>
 
-        <div class="action-group">
-          <a 
-            href="/downloads/cinelog-v1.0.0.apk" 
-            download="cinelog-v1.0.0.apk" 
-            class="btn-download-primary"
-          >
-            <div class="btn-icon-wrapper">
-              <svg class="download-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round">
-                <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"></path>
-                <polyline points="7 10 12 15 17 10"></polyline>
-                <line x1="12" y1="15" x2="12" y2="3"></line>
-              </svg>
-            </div>
-            <div class="btn-text-col">
-              <span class="btn-main-title">Download APK</span>
-              <span class="btn-meta-info">v1.0.0 • 52.8 MB • APK</span>
-            </div>
+        <div class="dl-actions">
+          <a class="btn-primary dl-btn" :href="APK.path" :download="APK.file">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 3v12"></path>
+              <polyline points="7 10 12 15 17 10"></polyline>
+              <path d="M5 21h14"></path>
+            </svg>
+            Download APK
           </a>
+          <p class="dl-facts">
+            Version {{ APK.version }}<template v-if="size"> · {{ size }}</template> · Android only
+          </p>
         </div>
-      </section>
+      </div>
 
-      <section class="showcase-grid">
-        <div class="device-mockup-wrapper surface">
-          <div class="mockup-frame">
-            <div class="mockup-speaker"></div>
-            
-            <div class="mockup-screen">
-              <div class="screen-status-bar">
-                <span>09:41</span>
-                <div class="status-icons">
-                  <span>5G</span>
-                  <span>100%</span>
-                </div>
-              </div>
-
-              <div class="screen-app-header">
-                <div class="screen-brand">
-                  <span class="screen-brand-text">Cine<em>log</em></span>
-                </div>
-                <div class="screen-avatar-dot"></div>
-              </div>
-
-              <div class="mockup-tv-card">
-                <div class="mockup-thumb-box">
-                  <div class="mockup-thumb-gradient"></div>
-                  <span class="mockup-badge">S04 | E04</span>
-                </div>
-                <div class="mockup-card-body">
-                  <div class="mockup-title-row">
-                    <span class="mockup-show-title">Stranger Things</span>
-                    <span class="mockup-chevron">›</span>
-                  </div>
-                  <span class="mockup-eps-title">Chapter Four: Dear Billy</span>
-                  <div class="mockup-rate-pill">
-                    <span>★ 9.4/10</span>
-                  </div>
-                </div>
-                <div class="mockup-check-btn">✓</div>
-              </div>
-
-              <div class="mockup-tv-card">
-                <div class="mockup-thumb-box alt">
-                  <div class="mockup-thumb-gradient"></div>
-                  <span class="mockup-badge">S02 | E01</span>
-                </div>
-                <div class="mockup-card-body">
-                  <div class="mockup-title-row">
-                    <span class="mockup-show-title">The Bear</span>
-                    <span class="mockup-chevron">›</span>
-                  </div>
-                  <span class="mockup-eps-title">Beef</span>
-                  <div class="mockup-rate-pill">
-                    <span>★ 9.0/10</span>
-                  </div>
-                </div>
-                <div class="mockup-check-btn">✓</div>
-              </div>
-            </div>
-          </div>
+      <figure class="dl-qr glass" aria-label="QR code for the APK">
+        <div class="qr-plate">
+          <div class="qr-code" v-html="qrSvg"></div>
+          <span class="qr-mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z"></path>
+            </svg>
+          </span>
         </div>
+        <figcaption>
+          On a computer? Point your phone's camera here to download it on the phone.
+          <span v-if="isLocalAddress" class="qr-warn">
+            This page is open at {{ host }}, which your phone cannot reach. Open Cinelog from its public address to use the code.
+          </span>
+        </figcaption>
+      </figure>
+    </section>
 
-        <div class="bento-col">
-          <div class="bento-card surface">
-            <div class="bento-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg></div>
-            <h3>Episode tracking</h3>
-            <p>One tap marks the next episode as watched.</p>
-          </div>
+    <section class="dl-compare" aria-label="What the app has">
+      <div>
+        <h2>In the app</h2>
+        <ul class="feature-list">
+          <li v-for="f in inApp" :key="f">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            {{ f }}
+          </li>
+        </ul>
+      </div>
+      <div>
+        <h2>Only on the web for now</h2>
+        <ul class="feature-list web">
+          <li v-for="f in webOnly" :key="f">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="13" rx="2"></rect><path d="M8 21h8M12 17v4"></path></svg>
+            {{ f }}
+          </li>
+        </ul>
+      </div>
+    </section>
 
-          <div class="bento-card surface">
-            <div class="bento-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="18" rx="2"></rect><line x1="16" y1="2" x2="16" y2="6"></line><line x1="8" y1="2" x2="8" y2="6"></line><line x1="3" y1="10" x2="21" y2="10"></line></svg></div>
-            <h3>Release radar</h3>
-            <p>Upcoming episodes of the shows in your watchlist, by air date.</p>
-          </div>
-
-          <div class="bento-card surface">
-            <div class="bento-icon"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="23 4 23 10 17 10"></polyline><polyline points="1 20 1 14 7 14"></polyline><path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path></svg></div>
-            <h3>One library</h3>
-            <p>The app talks to the same server as the web, so ratings and progress match on both.</p>
-          </div>
-        </div>
-      </section>
-
-      <section class="install-guide-section surface">
-        <h2 class="guide-title">Installing</h2>
-        <div class="steps-grid">
-          <div class="step-item">
-            <div class="step-num">01</div>
-            <h4>Download</h4>
-            <p>Tap the <strong>Download APK</strong> button above to download the release file to your Android phone.</p>
-          </div>
-
-          <div class="step-item">
-            <div class="step-num">02</div>
-            <h4>Allow the install</h4>
-            <p>Open the downloaded <code>.apk</code> from your notifications. If prompted, toggle <em>"Allow from this source"</em>.</p>
-          </div>
-
-          <div class="step-item">
-            <div class="step-num">03</div>
-            <h4>Sign in</h4>
-            <p>Open Cinelog and sign in with your Cinelog account.</p>
-          </div>
-        </div>
-      </section>
-    </div>
+    <section class="dl-install" aria-labelledby="install-title">
+      <h2 id="install-title">Installing</h2>
+      <ol class="steps">
+        <li>
+          <strong>Download the APK on your phone</strong>
+          <span>With the button above, or by scanning the code from a computer.</span>
+        </li>
+        <li>
+          <strong>Open the file</strong>
+          <span>From your notifications or the Downloads app. Android asks once to allow installs from your browser; allow it, then tap Install.</span>
+        </li>
+        <li>
+          <strong>Sign in</strong>
+          <span>With the same email and password you use here.</span>
+        </li>
+      </ol>
+      <p class="note">
+        Cinelog is not on the Play Store, so Android warns about an app from an unknown source. That warning is expected for apps installed from a file.
+      </p>
+    </section>
   </div>
 </template>
 
 <script setup lang="ts">
+import { encode } from 'uqr'
+
 useHead({
   title: 'Cinelog for Android',
   meta: [
-    { name: 'description', content: 'Download the Cinelog Android app: watchlist, episode progress and release radar.' }
+    { name: 'description', content: 'Download the Cinelog Android app: your library, episode progress and upcoming episodes.' }
   ]
+})
+
+const APK = {
+  version: '1.0.0',
+  file: 'cinelog-v1.0.0.apk',
+  path: '/downloads/cinelog-v1.0.0.apk',
+}
+
+const inApp = [
+  'Library with episode progress; the next episode is one tap',
+  'Upcoming episodes of the shows you watch, by air date',
+  'Search and add movies and series',
+  'Ratings, reviews and stats',
+  'Community feed and notifications',
+]
+
+const webOnly = [
+  'Collections and film universes',
+  'Diary and rewatches',
+  'Year in review',
+  'Changing your password and deleting your account',
+]
+
+const size = ref('')
+const host = ref('')
+const qrSvg = ref('')
+
+// Loopback addresses only work on the machine serving them.
+const isLocalAddress = computed(() => /^(localhost|127\.|0\.0\.0\.0|\[::1\])/.test(host.value))
+
+// Square modules on a paper plate; high error correction leaves room for the mark in the middle.
+const toSvg = (text: string) => {
+  const { data, size: n } = encode(text, { ecc: 'H', border: 0 })
+  let path = ''
+  data.forEach((row, y) => row.forEach((on, x) => { if (on) path += `M${x} ${y}h1v1h-1z` }))
+  return `<svg viewBox="0 0 ${n} ${n}" shape-rendering="crispEdges" role="img" aria-label="QR code"><path d="${path}" fill="currentColor"/></svg>`
+}
+
+onMounted(async () => {
+  host.value = window.location.host
+  qrSvg.value = toSvg(new URL(APK.path, window.location.origin).href)
+  try {
+    const res = await fetch(APK.path, { method: 'HEAD' })
+    const bytes = Number(res.headers.get('content-length'))
+    if (res.ok && bytes > 0) size.value = `${(bytes / 1e6).toFixed(1)} MB`
+  } catch {
+    // Without the size the line still names the version.
+  }
 })
 </script>
 
 <style scoped>
 .download-page {
-  position: relative;
-  min-height: calc(100vh - 80px);
-  padding: 40px 20px 80px 20px;
-  overflow: hidden;
-}
-
-
-.download-container {
-  position: relative;
-  z-index: 1;
-  max-width: 1060px;
-  margin: 0 auto;
   display: flex;
   flex-direction: column;
+  gap: 64px;
+  max-width: 1040px;
+  margin: 0 auto;
+  width: 100%;
+  padding: 24px 0 32px;
+}
+
+.dl-hero {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
   align-items: center;
+  gap: 56px;
 }
 
-.release-pill-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 5px 14px;
-  background: rgba(240, 169, 59, 0.08);
-  border: 1px solid rgba(240, 169, 59, 0.28);
-  border-radius: 20px;
-  margin-bottom: 24px;
+.dl-copy h1 {
+  font-size: clamp(2.4rem, 6vw, 4.2rem);
+  line-height: 0.98;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
 }
 
-
-
-.pill-text {
-  font-size: 0.72rem;
-  font-weight: 800;
-  color: var(--accent);
-  letter-spacing: 0.06em;
-}
-
-.hero-section {
-  text-align: center;
-  max-width: 720px;
-  margin-bottom: 48px;
-}
-
-.hero-headline {
-  font-size: 2.75rem;
-  font-weight: 900;
-  color: #ffffff;
-  letter-spacing: -0.03em;
-  line-height: 1.15;
-  margin-bottom: 16px;
-}
-
-
-.hero-subtext {
-  font-size: 1.05rem;
+.lede {
+  margin-top: 20px;
+  max-width: 44ch;
   color: var(--text-secondary);
+  font-size: 1.08rem;
   line-height: 1.6;
-  margin-bottom: 32px;
 }
 
-.action-group {
+.dl-actions {
   display: flex;
   align-items: center;
-  justify-content: center;
-  gap: 14px;
   flex-wrap: wrap;
+  gap: 14px 18px;
+  margin-top: 32px;
 }
 
-.btn-download-primary {
-  display: inline-flex;
-  align-items: center;
-  gap: 14px;
+.dl-btn {
+  padding: 14px 26px;
+  font-size: 1rem;
+}
+
+.dl-btn svg {
+  width: 19px;
+  height: 19px;
+}
+
+.dl-facts {
+  color: var(--text-muted);
+  font-size: 0.88rem;
+  font-variant-numeric: tabular-nums;
+}
+
+/* QR */
+.dl-qr {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+  width: 300px;
+  padding: 18px 18px 20px;
+  border-radius: 32px;
+}
+
+.qr-plate {
+  position: relative;
+  padding: 20px;
+  border-radius: 20px;
+  background: var(--text-primary);
+  color: var(--bg-primary);
+}
+
+.qr-code :deep(svg) {
+  display: block;
+  width: 100%;
+  height: auto;
+}
+
+.qr-mark {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  display: grid;
+  place-items: center;
+  width: 54px;
+  height: 54px;
+  border-radius: 14px;
   background: var(--accent);
   color: var(--accent-ink);
-  padding: 12px 24px;
-  border-radius: 12px;
-  text-decoration: none;
-  font-weight: 700;
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  border: 1px solid rgba(255, 255, 255, 0.15);
+  box-shadow: 0 0 0 6px var(--text-primary);
+  transform: translate(-50%, -50%);
 }
 
-.btn-download-primary:hover {
-  background: var(--accent-hover);
-  transform: translateY(-2px);
+.qr-mark svg {
+  width: 30px;
+  height: 30px;
 }
 
-.btn-icon-wrapper {
-  width: 38px;
-  height: 38px;
-  background: rgba(0, 0, 0, 0.25);
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-}
-
-.download-svg {
-  width: 20px;
-  height: 20px;
-}
-
-.btn-text-col {
-  display: flex;
-  flex-direction: column;
-  text-align: left;
-}
-
-.btn-main-title {
-  font-size: 1.02rem;
-  font-weight: 800;
-  line-height: 1.2;
-}
-
-.btn-meta-info {
-  font-size: 0.72rem;
-  font-weight: 600;
-  color: var(--accent-ink);
-  opacity: 0.75;
-  letter-spacing: 0.02em;
-}
-
-.showcase-grid {
-  display: grid;
-  grid-template-columns: 360px 1fr;
-  gap: 28px;
-  width: 100%;
-  margin-bottom: 48px;
-  align-items: stretch;
-}
-
-/* Phone preview */
-.device-mockup-wrapper {
-  padding: 20px;
-  display: flex;
-  justify-content: center;
-  align-items: center;
-  background: rgba(18, 18, 22, 0.55);
-}
-
-.mockup-frame {
-  width: 280px;
-  border-radius: 28px;
-  background: #09090b;
-  border: 4px solid #262b33;
-  padding: 12px 10px 18px 10px;
-  box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.06);
-}
-
-.mockup-speaker {
-  width: 48px;
-  height: 4px;
-  background: #262b33;
-  border-radius: 4px;
-  margin: 0 auto 10px auto;
-}
-
-.mockup-screen {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-}
-
-.screen-status-bar {
-  display: flex;
-  justify-content: space-between;
-  font-size: 0.65rem;
-  color: #71717a;
-  font-weight: 700;
+.dl-qr figcaption {
   padding: 0 4px;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  line-height: 1.5;
 }
 
-.status-icons {
-  display: flex;
-  gap: 6px;
+.qr-warn {
+  display: block;
+  margin-top: 8px;
+  color: var(--accent);
 }
 
-.screen-app-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  padding: 4px;
+/* What is in the app */
+.dl-compare {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 40px;
+  padding-top: 40px;
+  border-top: 1px solid var(--border-subtle);
 }
 
-.screen-brand-text {
-  font-size: 0.95rem;
-  font-weight: 900;
-  color: #ffffff;
+.dl-compare h2,
+.dl-install h2 {
+  margin-bottom: 18px;
+  font-size: 1.3rem;
   letter-spacing: -0.02em;
 }
 
-.screen-brand-text em {
-  font-style: normal;
-  font-weight: 500;
-  color: var(--accent);
-}
-
-.screen-avatar-dot {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: var(--accent);
-}
-
-.mockup-tv-card {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  background: #12151a;
-  border: 1px solid #262b33;
-  border-radius: 10px;
-  padding: 8px;
-}
-
-.mockup-thumb-box {
-  position: relative;
-  width: 60px;
-  height: 38px;
-  border-radius: 4px;
-  background: var(--bg-surface-hover);
-  flex-shrink: 0;
-  overflow: hidden;
-}
-
-.mockup-thumb-box.alt {
-  background: var(--bg-surface);
-}
-
-.mockup-thumb-gradient {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(to top, rgba(0,0,0,0.8), transparent);
-}
-
-.mockup-badge {
-  position: absolute;
-  bottom: 2px;
-  left: 2px;
-  font-size: 0.55rem;
-  font-weight: 800;
-  color: #ffffff;
-}
-
-.mockup-card-body {
-  flex: 1;
-  min-width: 0;
+.feature-list {
+  list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 2px;
+  gap: 12px;
 }
 
-.mockup-title-row {
+.feature-list li {
   display: flex;
-  align-items: center;
-  gap: 3px;
-}
-
-.mockup-show-title {
-  font-size: 0.75rem;
-  font-weight: 800;
-  color: #ffffff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.mockup-chevron {
-  font-size: 0.75rem;
-  color: #71717a;
-}
-
-.mockup-eps-title {
-  font-size: 0.65rem;
-  color: #a1a1aa;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.mockup-rate-pill {
-  font-size: 0.6rem;
-  font-weight: 700;
-  color: var(--accent);
-}
-
-.mockup-check-btn {
-  width: 22px;
-  height: 22px;
-  border-radius: 50%;
-  background: #262b33;
-  color: #ffffff;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  font-size: 0.65rem;
-  font-weight: 800;
-}
-
-/* Feature list */
-.bento-col {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.bento-card {
-  flex: 1;
-  padding: 22px 24px;
-  display: flex;
-  flex-direction: column;
-  justify-content: center;
-  background: rgba(18, 18, 22, 0.55);
-}
-
-.bento-icon {
-  width: 24px;
-  height: 24px;
-  margin-bottom: 10px;
-  color: var(--accent);
-}
-
-.bento-icon svg {
-  width: 100%;
-  height: 100%;
-}
-
-.bento-card h3 {
-  font-size: 1.08rem;
-  font-weight: 800;
-  color: #ffffff;
-  margin-bottom: 4px;
-}
-
-.bento-card p {
-  font-size: 0.85rem;
-  color: var(--text-secondary);
+  align-items: flex-start;
+  gap: 12px;
+  color: var(--text-primary);
+  font-size: 0.98rem;
   line-height: 1.45;
-  margin: 0;
 }
 
-/* Install steps */
-.install-guide-section {
-  width: 100%;
-  padding: 32px 36px;
-  background: rgba(18, 18, 22, 0.55);
+.feature-list svg {
+  flex-shrink: 0;
+  width: 18px;
+  height: 18px;
+  margin-top: 2px;
+  color: var(--accent);
 }
 
-.guide-title {
-  font-size: 1.3rem;
-  font-weight: 800;
-  color: #ffffff;
-  margin-bottom: 24px;
-  text-align: center;
+.feature-list.web li {
+  color: var(--text-secondary);
 }
 
-.steps-grid {
+.feature-list.web svg {
+  color: var(--text-muted);
+}
+
+/* Installing */
+.dl-install {
+  padding-top: 40px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.steps {
+  list-style: none;
+  counter-reset: step;
   display: grid;
   grid-template-columns: repeat(3, 1fr);
-  gap: 24px;
+  gap: 28px;
 }
 
-.step-item {
+.steps li {
+  counter-increment: step;
   display: flex;
   flex-direction: column;
-  gap: 8px;
-}
-
-.step-num {
-  font-size: 1.3rem;
-  font-weight: 900;
-  color: var(--accent);
-  letter-spacing: -0.02em;
-}
-
-.step-item h4 {
-  font-size: 0.95rem;
-  font-weight: 800;
-  color: #ffffff;
-  margin: 0;
-}
-
-.step-item p {
-  font-size: 0.82rem;
+  gap: 6px;
   color: var(--text-secondary);
-  line-height: 1.5;
-  margin: 0;
+  font-size: 0.92rem;
+  line-height: 1.55;
 }
 
-.step-item code {
-  background: rgba(255, 255, 255, 0.08);
-  padding: 2px 5px;
-  border-radius: 4px;
-  font-size: 0.78rem;
+.steps li::before {
+  content: counter(step);
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  margin-bottom: 8px;
+  border-radius: 50%;
+  background: rgba(240, 169, 59, 0.14);
+  color: var(--accent);
+  font-family: var(--font-heading);
+  font-weight: 800;
+}
+
+.steps strong {
+  color: var(--text-primary);
+  font-size: 1rem;
+}
+
+.note {
+  max-width: 70ch;
+  margin-top: 28px;
+  color: var(--text-muted);
+  font-size: 0.86rem;
+  line-height: 1.55;
 }
 
 @media (max-width: 860px) {
-  .showcase-grid {
+  .dl-hero {
+    grid-template-columns: 1fr;
+    gap: 32px;
+  }
+
+  /* On a phone the code would point at the phone itself. */
+  .dl-qr {
+    display: none;
+  }
+
+  .dl-compare,
+  .steps {
     grid-template-columns: 1fr;
   }
 
-  .steps-grid {
-    grid-template-columns: 1fr;
-    gap: 20px;
+  .download-page {
+    gap: 44px;
+    padding-top: 8px;
   }
 
-  .hero-headline {
-    font-size: 2.1rem;
-  }
-
-  .install-guide-section {
-    padding: 24px 20px;
+  .dl-btn {
+    width: 100%;
   }
 }
 </style>
