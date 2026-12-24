@@ -24,15 +24,11 @@
             <svg class="nav-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
               <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
             </svg>
-            <span>Watchlist</span>
+            <span>Library</span>
           </NuxtLink>
           <NuxtLink v-if="authStore.isAuth" to="/collections" class="nav-item" active-class="active">
             <svg class="nav-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="2"></rect><path d="M6 4h12"></path></svg>
             <span>Collections</span>
-          </NuxtLink>
-          <NuxtLink v-if="authStore.isAuth" to="/stats" class="nav-item" active-class="active">
-            <svg class="nav-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><line x1="6" y1="20" x2="6" y2="13"></line><line x1="12" y1="20" x2="12" y2="4"></line><line x1="18" y1="20" x2="18" y2="9"></line></svg>
-            <span>Stats</span>
           </NuxtLink>
           <NuxtLink to="/community" class="nav-item" active-class="active">
             <svg class="nav-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
@@ -43,45 +39,33 @@
             </svg>
             <span>Community</span>
           </NuxtLink>
-          <NuxtLink to="/download" class="nav-item" active-class="active">
-            <svg class="nav-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
-              <line x1="12" y1="18" x2="12.01" y2="18"></line>
-            </svg>
-            <span>App</span>
-          </NuxtLink>
-          <NuxtLink v-if="authStore.isAuth" to="/profile" class="nav-item" active-class="active">
-            <svg class="nav-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
-              <circle cx="12" cy="7" r="4"></circle>
-            </svg>
-            <span>Profile</span>
-          </NuxtLink>
         </nav>
 
         <div class="header-right-actions">
           <div class="auth-actions desktop-only">
             <template v-if="authStore.isAuth">
-              <NuxtLink to="/profile" class="user-badge" title="Profile settings">
-                <div class="user-avatar-mini">
-                  <img 
-                    v-if="authStore.user?.avatar_url" 
-                    :src="getAvatarUrl(authStore.user.avatar_url)" 
-                    :alt="authStore.user?.username || 'User'"
-                    @error="onAvatarError"
-                  />
-                  <span v-else>{{ userInitials }}</span>
+              <div ref="userMenuRef" class="user-menu">
+                <button class="user-badge" :aria-expanded="showUserMenu" aria-haspopup="menu" @click="showUserMenu = !showUserMenu">
+                  <div class="user-avatar-mini">
+                    <img
+                      v-if="authStore.user?.avatar_url"
+                      :src="getAvatarUrl(authStore.user.avatar_url)"
+                      :alt="authStore.user?.username || 'User'"
+                      @error="onAvatarError"
+                    />
+                    <span v-else>{{ userInitials }}</span>
+                  </div>
+                  <span class="user-name-text">{{ authStore.user?.username || `User #${authStore.userId}` }}</span>
+                  <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
+                </button>
+                <div v-if="showUserMenu" class="user-dropdown surface" role="menu" @click="showUserMenu = false">
+                  <NuxtLink v-if="authStore.user?.username" :to="`/users/${authStore.user.username}`" role="menuitem">Public profile</NuxtLink>
+                  <NuxtLink to="/stats" role="menuitem">Stats</NuxtLink>
+                  <NuxtLink to="/profile" role="menuitem">Settings</NuxtLink>
+                  <NuxtLink to="/download" role="menuitem">Android app</NuxtLink>
+                  <button role="menuitem" class="menu-logout" @click="handleLogout">Log out</button>
                 </div>
-                <span class="user-name-text">{{ authStore.user?.username || `User #${authStore.userId}` }}</span>
-              </NuxtLink>
-              <button @click="handleLogout" class="btn-secondary text-sm">
-                <svg class="nav-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-                  <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4"></path>
-                  <polyline points="16 17 21 12 16 7"></polyline>
-                  <line x1="21" y1="12" x2="9" y2="12"></line>
-                </svg>
-                <span>Log Out</span>
-              </button>
+              </div>
             </template>
             <template v-else>
               <NuxtLink to="/login" class="btn-secondary text-sm">Sign In</NuxtLink>
@@ -198,7 +182,7 @@
               <svg class="nav-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M19 21l-7-5-7 5V5a2 2 0 0 1 2-2h10a2 2 0 0 1 2 2z"></path>
               </svg>
-              <span>Watchlist</span>
+              <span>Library</span>
             </NuxtLink>
             <NuxtLink v-if="authStore.isAuth" to="/collections" class="mobile-nav-item" active-class="active" @click="closeMobileMenu">
               <svg class="nav-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="18" height="14" rx="2"></rect><path d="M6 4h12"></path></svg>
@@ -233,7 +217,7 @@
                 <path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"></path>
                 <circle cx="12" cy="7" r="4"></circle>
               </svg>
-              <span>Profile</span>
+              <span>Settings</span>
             </NuxtLink>
           </nav>
 
@@ -263,7 +247,7 @@
                   <polyline points="16 17 21 12 16 7"></polyline>
                   <line x1="21" y1="12" x2="9" y2="12"></line>
                 </svg>
-                <span>Log Out</span>
+                <span>Log out</span>
               </button>
             </template>
             <template v-else>
@@ -391,7 +375,14 @@ const handleNotificationClick = async (item: any) => {
   else router.push('/community')
 }
 
+const userMenuRef = ref<HTMLElement | null>(null)
+const showUserMenu = ref(false)
+watch(() => route.fullPath, () => { showUserMenu.value = false })
+
 const handleClickOutside = (e: MouseEvent) => {
+  if (userMenuRef.value && !userMenuRef.value.contains(e.target as Node)) {
+    showUserMenu.value = false
+  }
   if (notifWrapperRef.value && !notifWrapperRef.value.contains(e.target as Node)) {
     showNotifDropdown.value = false
   }
@@ -770,7 +761,61 @@ const handleLogout = () => {
   flex-shrink: 0;
 }
 
+.user-menu {
+  position: relative;
+}
+
+.caret {
+  width: 14px;
+  height: 14px;
+  color: var(--text-muted);
+}
+
+.user-dropdown {
+  position: absolute;
+  top: calc(100% + 10px);
+  right: 0;
+  z-index: 100;
+  display: flex;
+  flex-direction: column;
+  min-width: 190px;
+  padding: 6px;
+  border-radius: 10px;
+  border: 1px solid var(--border-medium);
+  background: rgba(14, 16, 21, 0.97);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
+}
+
+.user-dropdown a,
+.user-dropdown button {
+  padding: 9px 12px;
+  border: none;
+  border-radius: 6px;
+  background: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.88rem;
+  font-weight: 600;
+  text-align: left;
+  text-decoration: none;
+  cursor: pointer;
+}
+
+.user-dropdown a:hover,
+.user-dropdown button:hover {
+  background: rgba(244, 239, 230, 0.06);
+  color: var(--text-primary);
+}
+
+.user-dropdown .menu-logout {
+  margin-top: 4px;
+  border-top: 1px solid var(--border-subtle);
+  border-radius: 0 0 6px 6px;
+}
+
 .user-badge {
+  cursor: pointer;
+  font-family: inherit;
   font-size: 0.84rem;
   font-weight: 600;
   color: #ffffff;
@@ -873,6 +918,10 @@ const handleLogout = () => {
 .text-sm {
   font-size: 0.85rem;
   padding: 8px 16px;
+}
+
+.header-right-actions > .notif-wrapper {
+  order: -1;
 }
 
 .header-right-actions {
@@ -1063,16 +1112,6 @@ const handleLogout = () => {
 }
 
 /* Seven menu items: labels only below 1280px, the drawer below 1024px. */
-@media (max-width: 1279px) {
-  .nav-links .nav-svg-icon {
-    display: none;
-  }
-
-  .nav-item {
-    padding: 6px 10px;
-  }
-}
-
 @media (max-width: 1023px) {
   .desktop-only {
     display: none !important;
