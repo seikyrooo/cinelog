@@ -45,7 +45,7 @@
           >
             {{ isFollowing ? 'Following' : 'Follow' }}
           </button>
-          <NuxtLink v-else to="/login" class="btn-primary">Follow</NuxtLink>
+          <NuxtLink v-else :to="{ path: '/login', query: { redirect: route.fullPath } }" class="btn-primary">Follow</NuxtLink>
         </div>
       </header>
 
@@ -138,10 +138,10 @@ import type { PublicProfile, CommunityUser } from '~/composables/useApi'
 type Tab = 'favorites' | 'ratings' | 'collections' | 'followers' | 'following'
 
 const route = useRoute()
-const router = useRouter()
 const api = useApi()
 const authStore = useAuthStore()
 const library = useLibraryStatus()
+const signIn = useSignIn()
 const setAmbient = useAmbient()
 const { showToast } = useToast()
 const { getPosterUrl, getAvatarUrl, onAvatarError, onImageError, getStatusLabel, entryLabel } = useFormatters()
@@ -256,7 +256,7 @@ const toggleFollow = async () => {
 
 const toggleUserFollow = async (user: CommunityUser) => {
   if (!authStore.isAuth) {
-    router.push('/login')
+    signIn()
     return
   }
   const was = user.is_following

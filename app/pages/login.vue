@@ -46,7 +46,7 @@
       </form>
 
       <p class="auth-footer">
-        Don't have an account? <NuxtLink to="/register">Sign up</NuxtLink>
+        Don't have an account? <NuxtLink :to="{ path: '/register', query: carry }">Sign up</NuxtLink>
       </p>
     </div>
   </div>
@@ -58,7 +58,7 @@ import { useAuthStore } from '~/stores/auth'
 
 const authStore = useAuthStore()
 const route = useRoute()
-const { goOn } = useAuthPage()
+const { goOn, carry } = useAuthPage()
 
 const email = ref('')
 const password = ref('')

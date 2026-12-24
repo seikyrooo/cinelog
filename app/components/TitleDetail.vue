@@ -143,7 +143,6 @@ const emit = defineEmits<{
 }>()
 
 const authStore = useAuthStore()
-const router = useRouter()
 const { getMyCollections, createCollection, addToCollection, removeFromCollection, getRewatches, addRewatch, deleteRewatch } = useApi()
 
 const activeItem = ref<any>({ ...props.item })
@@ -191,10 +190,11 @@ const providerGroups = computed(() => {
   ].filter((g) => g.items.length)
 })
 
+const signIn = useSignIn()
 const requireSignIn = () => {
   if (authStore.isAuth) return true
-  emit('toast', 'Please sign in first.')
-  router.push('/login')
+  emit('toast', 'Sign in to save titles and rate them.')
+  signIn()
   return false
 }
 

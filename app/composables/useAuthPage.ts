@@ -19,5 +19,8 @@ export const useAuthPage = () => {
     return router.push(safe ? wanted : '/')
   }
 
-  return { goOn }
+  // Switching between sign-in and sign-up keeps the page to return to.
+  const carry = computed(() => (route.query.redirect ? { redirect: route.query.redirect } : {}))
+
+  return { goOn, carry }
 }

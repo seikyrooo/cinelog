@@ -117,11 +117,10 @@ const emit = defineEmits<{ open: [] }>()
 
 const authStore = useAuthStore()
 const api = useApi()
-const route = useRoute()
 const { showToast } = useToast()
 const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, formatRelativeTime, getStatusLabel } = useFormatters()
 
-const signIn = () => navigateTo({ path: '/login', query: { redirect: route.fullPath } })
+const signIn = useSignIn()
 const profileLink = (user: any) => `/users/${encodeURIComponent(user?.username || '')}`
 
 // The blurred glow behind the post uses the smallest poster TMDB serves.

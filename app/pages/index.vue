@@ -269,7 +269,6 @@ import { useAuthStore } from '~/stores/auth'
 const { showToast } = useToast()
 
 const authStore = useAuthStore()
-const router = useRouter()
 
 const searchQuery = ref('')
 const selectedType = ref('all')
@@ -400,6 +399,7 @@ const detailItem = ref<any>(null)
 
 const api = useApi()
 const library = useLibraryStatus()
+const signIn = useSignIn()
 const userLibrary = computed(() => Object.values(library.entries.value))
 const markingId = ref<number | null>(null)
 
@@ -507,7 +507,7 @@ const isFavorite = (item: any) => !!library.statusOf(item)?.favorite
 const quickAddToWatchlist = async (item: any) => {
   if (!authStore.isAuth) {
     showToast('Sign in to save titles.')
-    router.push('/login')
+    signIn()
     return
   }
   if (library.statusOf(item)) {
@@ -528,7 +528,7 @@ const quickAddToWatchlist = async (item: any) => {
 const quickToggleFavorite = async (item: any) => {
   if (!authStore.isAuth) {
     showToast('Sign in to keep favorites.')
-    router.push('/login')
+    signIn()
     return
   }
   const existing = library.statusOf(item)

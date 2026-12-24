@@ -150,8 +150,8 @@
             </div>
           </div>
           <template v-else>
-            <NuxtLink to="/login" class="btn-secondary btn-compact">Sign in</NuxtLink>
-            <NuxtLink to="/register" class="btn-primary btn-compact wide-only">Sign up</NuxtLink>
+            <NuxtLink :to="{ path: '/login', query: comeBack }" class="btn-secondary btn-compact">Sign in</NuxtLink>
+            <NuxtLink :to="{ path: '/register', query: comeBack }" class="btn-primary btn-compact wide-only">Sign up</NuxtLink>
           </template>
         </div>
       </div>
@@ -202,6 +202,12 @@ import { useRoute, useRouter } from 'vue-router'
 import { useAuthStore } from '~/stores/auth'
 
 const route = useRoute()
+// The header's sign-in links return here afterwards; on the auth pages
+// themselves they keep whatever return page is already set.
+const comeBack = computed(() => {
+  if (/^\/(login|register)\b/.test(route.path)) return route.query.redirect ? { redirect: route.query.redirect } : {}
+  return route.path === '/' ? {} : { redirect: route.fullPath }
+})
 const router = useRouter()
 const authStore = useAuthStore()
 const api = useApi()

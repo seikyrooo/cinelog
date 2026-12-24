@@ -66,7 +66,7 @@
       </form>
 
       <p class="auth-footer">
-        Already have an account? <NuxtLink to="/login">Sign in</NuxtLink>
+        Already have an account? <NuxtLink :to="{ path: '/login', query: carry }">Sign in</NuxtLink>
       </p>
     </div>
   </div>
@@ -77,7 +77,7 @@ import { ref } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 
 const authStore = useAuthStore()
-const { goOn } = useAuthPage()
+const { goOn, carry } = useAuthPage()
 
 const username = ref('')
 const email = ref('')
