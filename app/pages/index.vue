@@ -1,97 +1,21 @@
 <template>
   <div class="explore-page">
+    <SpotlightHero
+      v-if="featuredShow && !isSearchMode"
+      :item="featuredShow"
+      :entry="library.statusOf(featuredShow)"
+      @open="openSaveModal"
+      @add="quickAddToWatchlist"
+    />
 
-
-    <section 
-      v-if="featuredShow && !isSearchMode" 
-      class="featured-hero-banner" 
-      :style="getBackdropStyle(featuredShow)" 
-      aria-label="Spotlight"
-    >
-      <div class="featured-gradient-overlay">
-        <div class="featured-content">
-          <div class="featured-badges">
-            <span class="badge-featured-pill">
-              <svg class="icon-inline" viewBox="0 0 24 24" fill="currentColor">
-                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-              </svg>
-              SPOTLIGHT
-            </span>
-            <span :class="['badge', featuredShow.media_type === 'tv' ? 'badge-tv' : 'badge-movie']">
-              {{ featuredShow.media_type === 'tv' ? 'TV Series' : 'Movie' }}
-            </span>
-            <span class="hero-rating-badge" v-if="featuredShow.vote_average">
-              <svg class="icon-star-gold" viewBox="0 0 24 24" fill="currentColor">
-                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-              </svg>
-              {{ featuredShow.vote_average.toFixed(1) }} / 10 TMDB
-            </span>
-            <span class="hero-year-badge">
-              {{ formatYear(featuredShow.release_date || featuredShow.first_air_date) }}
-            </span>
-          </div>
-
-          <h1 class="featured-title">{{ featuredShow.title || featuredShow.name }}</h1>
-          <p class="featured-overview">{{ truncateText(featuredShow.overview, 180) }}</p>
-
-          <div class="featured-actions">
-            <button @click="openSaveModal(featuredShow)" class="btn-primary btn-hero-play">
-              <svg class="icon-inline" viewBox="0 0 24 24" fill="currentColor">
-                <polygon points="5 3 19 12 5 21 5 3"></polygon>
-              </svg>
-              <span>Details</span>
-            </button>
-            <button v-if="library.statusOf(featuredShow)" class="btn-secondary btn-hero-info" @click="openSaveModal(featuredShow)">
-              <span>{{ entryLabel(library.statusOf(featuredShow)) }}</span>
-            </button>
-            <button v-else class="btn-secondary btn-hero-info" @click="quickAddToWatchlist(featuredShow)">
-              <svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <line x1="12" y1="5" x2="12" y2="19"></line>
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-              </svg>
-              <span>Want to watch</span>
-            </button>
-          </div>
-        </div>
-      </div>
-    </section>
-
-    <section v-if="authStore.isAuth && !isSearchMode && upNext.length" class="home-next" aria-label="Continue watching">
-      <div v-if="upNext.length" class="next-block">
-        <div class="next-head">
-          <h2>Continue watching</h2>
-          <NuxtLink v-if="airingSoon.length" to="/watchlist?tab=upcoming" class="next-all">
-            {{ airingSoon.length }} coming up →
-          </NuxtLink>
-          <NuxtLink v-else to="/watchlist" class="next-all">Library →</NuxtLink>
-        </div>
-        <ul class="next-list">
-          <li v-for="entry in upNext" :key="entry.id" class="next-item">
-            <button class="next-poster" :aria-label="`Open ${entry.movie?.title}`" @click="openSaveModal({ ...entry.movie, id: entry.movie?.tmdb_id })">
-              <img :src="getImageUrl(entry.movie)" alt="" loading="lazy" @error="onImageError" />
-            </button>
-            <div class="next-body">
-              <span class="next-title">{{ entry.movie?.title }}</span>
-              <span class="next-meta">
-                Episode {{ (entry.episodes_watched || 0) + 1 }}<template v-if="entryTotal(entry)"> of {{ entryTotal(entry) }}</template>
-              </span>
-              <span v-if="entryTotal(entry)" class="next-track">
-                <span class="next-fill" :style="{ width: `${Math.min(100, ((entry.episodes_watched || 0) / entryTotal(entry)) * 100)}%` }"></span>
-              </span>
-            </div>
-            <button
-              class="next-mark"
-              :disabled="markingId === entry.id"
-              :aria-label="`Mark episode ${(entry.episodes_watched || 0) + 1} of ${entry.movie?.title} as watched`"
-              @click="markNextEpisode(entry)"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            </button>
-          </li>
-        </ul>
-      </div>
-
-    </section>
+    <ContinueWatching
+      v-if="authStore.isAuth && !isSearchMode && upNext.length"
+      :entries="upNext"
+      :coming-up="airingSoon.length"
+      :marking-id="markingId"
+      @open="openSaveModal"
+      @mark="markNextEpisode"
+    />
 
     <section class="search-section" aria-labelledby="search-heading">
       <div class="search-bar-wrapper">
@@ -469,7 +393,7 @@ watchEffect(() => {
 const mediaTypes = [
   { label: 'All', value: 'all' },
   { label: 'Movies', value: 'movie' },
-  { label: 'TV Series', value: 'tv' }
+  { label: 'Series', value: 'tv' }
 ]
 
 const detailItem = ref<any>(null)
@@ -673,13 +597,7 @@ const clearSearch = () => {
   searchResults.value = []
 }
 
-const { getPosterUrl, getImageUrl, getBackdropUrl, onImageError, padZero, formatYear, entryLabel } = useFormatters()
-
-const getPoster = (itemOrPath: any) => getPosterUrl(itemOrPath)
-
-const getBackdropStyle = (media: any) => {
-  return { backgroundImage: `url(${getBackdropUrl(media)})` }
-}
+const { getImageUrl, onImageError, formatYear, entryLabel } = useFormatters()
 
 const truncateText = (text: string, len: number) => {
   if (!text) return ''
@@ -710,88 +628,6 @@ const openSaveModal = (item: any) => {
 }
 
 /* Spotlight */
-.featured-hero-banner {
-  position: relative;
-  min-height: 460px;
-  border-radius: 18px;
-  overflow: hidden;
-  background-size: cover;
-  background-position: center top;
-  border: none !important;
-  box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.95), 0 0 40px -10px rgba(240, 169, 59, 0.15);
-}
-
-.featured-gradient-overlay {
-  position: absolute;
-  inset: 0;
-  background:
-    linear-gradient(90deg, #0b0d11 0%, rgba(14, 16, 21, 0.94) 38%, rgba(14, 16, 21, 0.5) 70%, rgba(14, 16, 21, 0.8) 100%),
-    linear-gradient(180deg, rgba(14, 16, 21, 0.02) 0%, rgba(14, 16, 21, 0.4) 50%, #0b0d11 100%);
-  display: flex;
-  align-items: flex-end;
-  padding: 44px 48px;
-}
-
-.featured-content {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  max-width: 660px;
-}
-
-.featured-badges {
-  display: flex;
-  align-items: center;
-  flex-wrap: wrap;
-  gap: 10px;
-}
-
-.badge-featured-pill {
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-size: 0.72rem;
-  font-weight: 900;
-  letter-spacing: 0.08em;
-  padding: 4px 10px;
-  border-radius: 4px;
-  display: inline-flex;
-  align-items: center;
-  gap: 5px;
-}
-
-.hero-year-badge {
-  color: var(--text-muted);
-  font-size: 0.82rem;
-  font-weight: 600;
-}
-
-.featured-title {
-  font-size: clamp(2rem, 4.2vw, 3.4rem);
-  font-weight: 900;
-  color: #ffffff;
-  line-height: 1.05;
-  letter-spacing: -0.02em;
-  text-shadow: 0 4px 20px rgba(0, 0, 0, 0.9);
-}
-
-.featured-overview {
-  color: #e2e8f0;
-  font-size: 0.95rem;
-  line-height: 1.65;
-  text-shadow: 0 2px 10px rgba(0, 0, 0, 0.95);
-}
-
-.featured-actions {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.btn-hero-info {
-  padding: 12px 20px;
-  font-size: 0.95rem;
-}
-
 /* Search bar */
 .search-section {
   margin-bottom: 36px;
@@ -1060,15 +896,6 @@ const openSaveModal = (item: any) => {
   font-size: 0.88rem;
 }
 
-.hero-rating-badge {
-  color: #ffffff;
-  font-weight: 700;
-  font-size: 0.84rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
 .loading-state {
   text-align: center;
   padding: 40px;
@@ -1149,33 +976,6 @@ const openSaveModal = (item: any) => {
   .overview {
     display: none;
   }
-
-  .featured-hero-banner {
-    min-height: 380px;
-    border-radius: 12px;
-  }
-
-  .featured-gradient-overlay {
-    padding: 24px 18px;
-  }
-
-  .featured-title {
-    font-size: 1.75rem;
-  }
-
-  .featured-overview {
-    font-size: 0.86rem;
-    -webkit-line-clamp: 3;
-    display: -webkit-box;
-    -webkit-box-orient: vertical;
-    overflow: hidden;
-  }
-
-  .featured-actions {
-    flex-direction: column;
-    gap: 10px;
-  }
-
 }
 
 .card-quick-actions {
@@ -1235,142 +1035,6 @@ const openSaveModal = (item: any) => {
 }
 
 /* Up next (signed in) */
-.home-next {
-  display: grid;
-}
-
-.next-block {
-  background: var(--bg-card);
-  border: 1px solid var(--border-subtle);
-  border-radius: 10px;
-  padding: 18px 18px 8px;
-  min-width: 0;
-}
-
-.next-head {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  margin-bottom: 10px;
-}
-
-.next-head h2 {
-  font-size: 1.35rem;
-}
-
-.next-all {
-  font-size: 0.82rem;
-  font-weight: 600;
-  color: var(--accent);
-  text-decoration: none;
-}
-
-.next-list {
-  list-style: none;
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(300px, 1fr));
-  column-gap: 18px;
-}
-
-.next-item {
-  display: grid;
-  grid-template-columns: 46px minmax(0, 1fr) 38px;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 0;
-  border-top: 1px solid var(--border-subtle);
-}
-
-.next-poster {
-  padding: 0;
-  border: none;
-  background: none;
-  cursor: pointer;
-}
-
-.next-poster img {
-  display: block;
-  width: 46px;
-  height: 69px;
-  object-fit: cover;
-  border-radius: 4px;
-  background: var(--bg-surface);
-}
-
-.next-body {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  min-width: 0;
-}
-
-.next-title {
-  font-weight: 700;
-  font-size: 0.92rem;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.next-meta {
-  font-size: 0.78rem;
-  color: var(--text-secondary);
-  font-variant-numeric: tabular-nums;
-}
-
-.next-track {
-  height: 4px;
-  border-radius: 2px;
-  background: var(--bg-surface-hover);
-  overflow: hidden;
-}
-
-.next-fill {
-  display: block;
-  height: 100%;
-  background: var(--accent);
-}
-
-.next-mark {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: 1px solid var(--border-medium);
-  background: transparent;
-  color: var(--text-primary);
-  display: grid;
-  place-items: center;
-  cursor: pointer;
-  transition: background 0.15s ease, color 0.15s ease, border-color 0.15s ease;
-}
-
-.next-mark svg {
-  width: 16px;
-  height: 16px;
-}
-
-.next-mark:hover:not(:disabled),
-.next-mark:focus-visible {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-}
-
-.next-mark:disabled {
-  opacity: 0.5;
-  cursor: wait;
-}
-
-@media (max-width: 900px) {
-  .home-next {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .next-list {
-    grid-template-columns: minmax(0, 1fr);
-  }
-}
-
 .dismiss-btn {
   margin: 0 10px 10px;
   padding: 5px 0;
