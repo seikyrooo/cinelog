@@ -84,3 +84,30 @@ func TestYearStatsUseEpisodeHistory(t *testing.T) {
 		t.Errorf("2025: episodes=%d series=%d, want 4 and 0", st.EpisodesWatched, st.SeriesCompleted)
 	}
 }
+
+func TestStreaks(t *testing.T) {
+	now := time.Date(2026, 12, 24, 20, 0, 0, 0, time.UTC)
+	set := func(ds ...string) map[string]bool {
+		m := map[string]bool{}
+		for _, d := range ds {
+			m[d] = true
+		}
+		return m
+	}
+	cases := []struct {
+		name             string
+		days             map[string]bool
+		current, longest int
+	}{
+		{"empty", set(), 0, 0},
+		{"ends today", set("2026-12-22", "2026-12-23", "2026-12-24"), 3, 3},
+		{"ends yesterday", set("2026-12-22", "2026-12-23"), 2, 2},
+		{"broken", set("2026-12-20", "2026-12-21", "2026-12-22", "2026-12-24"), 1, 3},
+		{"over a month end", set("2026-11-30", "2026-12-01"), 0, 2},
+	}
+	for _, c := range cases {
+		if cur, long := streaks(c.days, now); cur != c.current || long != c.longest {
+			t.Errorf("%s: got %d/%d, want %d/%d", c.name, cur, long, c.current, c.longest)
+		}
+	}
+}

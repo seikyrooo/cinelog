@@ -53,6 +53,12 @@ type userStats struct {
 	Year int `json:"year,omitempty"`
 	// Years that have at least one finished title, newest first.
 	AvailableYears []int `json:"available_years"`
+	// Movies watched again (in Year, when set); their runtime is in watch_minutes.
+	Rewatches int `json:"rewatches"`
+	// Days in a row with something watched: the run up to today (or yesterday)
+	// and the longest run. Both cover all time.
+	CurrentStreak int `json:"current_streak"`
+	LongestStreak int `json:"longest_streak"`
 }
 
 // GetUserStats returns viewing statistics for the signed-in user.
@@ -82,6 +88,36 @@ func GetUserStats(c *fiber.Ctx) error {
 		stats = computeStats(entries, now)
 	}
 	stats.AvailableYears = finishedYears(entries, now.Location())
+
+	// Activity days come from ticked episodes, finished titles and rewatches.
+	entryIDs := database.DB.Model(&models.UserList{}).Select("id").Where("user_id = ?", userID)
+	var watchTimes []time.Time
+	database.DB.Model(&models.EpisodeWatch{}).Where("user_media_entry_id IN (?)", entryIDs).Pluck("watched_at", &watchTimes)
+	var rewatches []models.Rewatch
+	database.DB.Where("user_media_entry_id IN (?)", entryIDs).Find(&rewatches)
+
+	byEntry := make(map[uint]models.UserList, len(entries))
+	days := map[string]bool{}
+	for _, e := range entries {
+		byEntry[e.ID] = e
+		if e.Status == "completed" && e.CompletedAt != nil {
+			days[e.CompletedAt.In(now.Location()).Format("2006-01-02")] = true
+		}
+	}
+	for _, at := range watchTimes {
+		days[at.In(now.Location()).Format("2006-01-02")] = true
+	}
+	for _, r := range rewatches {
+		at := r.WatchedAt.In(now.Location())
+		days[at.Format("2006-01-02")] = true
+		if stats.Year != 0 && at.Year() != stats.Year {
+			continue
+		}
+		stats.Rewatches++
+		stats.WatchMinutes += byEntry[r.UserMediaEntryID].Movie.Runtime
+	}
+	stats.WatchHours = math.Round(float64(stats.WatchMinutes)/60*10) / 10
+	stats.CurrentStreak, stats.LongestStreak = streaks(days, now)
 
 	queued := 0
 	for _, e := range entries {
@@ -247,4 +283,38 @@ func finishedYears(entries []models.UserList, loc *time.Location) []int {
 	}
 	sort.Sort(sort.Reverse(sort.IntSlice(years)))
 	return years
+}
+
+// streaks measures runs of consecutive days in a set of "2006-01-02" dates.
+// The current run may end yesterday, so a day without anything yet does not
+// break it before the day is over.
+func streaks(days map[string]bool, now time.Time) (current, longest int) {
+	dates := make([]time.Time, 0, len(days))
+	for d := range days {
+		if t, err := time.ParseInLocation("2006-01-02", d, now.Location()); err == nil {
+			dates = append(dates, t)
+		}
+	}
+	sort.Slice(dates, func(i, j int) bool { return dates[i].Before(dates[j]) })
+	run := 0
+	for i, d := range dates {
+		if i > 0 && dates[i-1].AddDate(0, 0, 1).Equal(d) {
+			run++
+		} else {
+			run = 1
+		}
+		if run > longest {
+			longest = run
+		}
+	}
+
+	day := time.Date(now.Year(), now.Month(), now.Day(), 0, 0, 0, 0, now.Location())
+	if !days[day.Format("2006-01-02")] {
+		day = day.AddDate(0, 0, -1)
+	}
+	for days[day.Format("2006-01-02")] {
+		current++
+		day = day.AddDate(0, 0, -1)
+	}
+	return current, longest
 }
