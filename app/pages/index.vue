@@ -202,7 +202,7 @@
                 :title="isFavorite(item) ? 'Favorited' : 'Add to Favorites'"
                 aria-label="Toggle Favorite"
               >
-                <svg class="btn-icon-svg" viewBox="0 0 24 24" :fill="isFavorite(item) ? 'var(--accent-red)' : 'none'" :stroke="isFavorite(item) ? 'var(--accent-red)' : 'currentColor'" stroke-width="2.2">
+                <svg class="btn-icon-svg" viewBox="0 0 24 24" :fill="isFavorite(item) ? 'var(--accent)' : 'none'" :stroke="isFavorite(item) ? 'var(--accent)' : 'currentColor'" stroke-width="2.2">
                   <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
                 </svg>
                 <span>{{ isFavorite(item) ? 'Favorited' : 'Favorite' }}</span>
@@ -556,7 +556,7 @@
                   :title="form.favorite ? 'Favorited' : 'Add to Favorites'"
                   aria-label="Toggle Favorite"
                 >
-                  <svg class="action-svg" viewBox="0 0 24 24" :fill="form.favorite ? 'var(--accent-red)' : 'none'" :stroke="form.favorite ? 'var(--accent-red)' : 'currentColor'" stroke-width="2.2">
+                  <svg class="action-svg" viewBox="0 0 24 24" :fill="form.favorite ? 'var(--accent)' : 'none'" :stroke="form.favorite ? 'var(--accent)' : 'currentColor'" stroke-width="2.2">
                     <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
                   </svg>
                 </button>
@@ -1333,13 +1333,13 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
   top: 80px;
   right: 24px;
   z-index: 10000;
-  background: var(--accent-red);
-  color: #ffffff;
+  background: var(--accent);
+  color: var(--accent-ink);
   padding: 12px 20px;
   border-radius: 8px;
   font-weight: 700;
   font-size: 0.88rem;
-  box-shadow: 0 10px 25px rgba(229, 9, 20, 0.4);
+  box-shadow: 0 10px 25px rgba(240, 169, 59, 0.4);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -1372,15 +1372,15 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
   background-size: cover;
   background-position: center top;
   border: none !important;
-  box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.95), 0 0 40px -10px rgba(229, 9, 20, 0.15);
+  box-shadow: 0 30px 60px -15px rgba(0, 0, 0, 0.95), 0 0 40px -10px rgba(240, 169, 59, 0.15);
 }
 
 .featured-gradient-overlay {
   position: absolute;
   inset: 0;
   background:
-    linear-gradient(90deg, #0a0a0c 0%, rgba(10, 10, 12, 0.94) 38%, rgba(10, 10, 12, 0.5) 70%, rgba(10, 10, 12, 0.8) 100%),
-    linear-gradient(180deg, rgba(10, 10, 12, 0.02) 0%, rgba(10, 10, 12, 0.4) 50%, #0a0a0c 100%);
+    linear-gradient(90deg, #0b0d11 0%, rgba(14, 16, 21, 0.94) 38%, rgba(14, 16, 21, 0.5) 70%, rgba(14, 16, 21, 0.8) 100%),
+    linear-gradient(180deg, rgba(14, 16, 21, 0.02) 0%, rgba(14, 16, 21, 0.4) 50%, #0b0d11 100%);
   display: flex;
   align-items: flex-end;
   padding: 44px 48px;
@@ -1401,8 +1401,8 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
 }
 
 .badge-featured-pill {
-  background: var(--accent-red);
-  color: #ffffff;
+  background: var(--accent);
+  color: var(--accent-ink);
   font-size: 0.72rem;
   font-weight: 900;
   letter-spacing: 0.08em;
@@ -1486,8 +1486,8 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
 }
 
 .search-box:focus-within {
-  border-color: var(--accent-red);
-  box-shadow: 0 0 0 3px rgba(229, 9, 20, 0.2), 0 12px 40px rgba(0, 0, 0, 0.7);
+  border-color: var(--accent);
+  box-shadow: 0 0 0 3px rgba(240, 169, 59, 0.2), 0 12px 40px rgba(0, 0, 0, 0.7);
   background: rgba(255, 255, 255, 0.05);
 }
 
@@ -1567,8 +1567,8 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
 }
 
 .type-btn.active {
-  background: var(--accent-red);
-  color: #ffffff;
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 .search-action-btn {
@@ -1613,9 +1613,9 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
   display: inline-block;
   width: 4px;
   height: 24px;
-  background: var(--accent-red);
+  background: var(--accent);
   border-radius: 2px;
-  box-shadow: 0 0 12px rgba(229, 9, 20, 0.6);
+  box-shadow: 0 0 12px rgba(240, 169, 59, 0.6);
   flex-shrink: 0;
 }
 
@@ -1657,8 +1657,8 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
 }
 
 .shelf-arrow-btn:hover {
-  background: var(--accent-red);
-  border-color: var(--accent-red);
+  background: var(--accent);
+  border-color: var(--accent);
   transform: scale(1.05);
 }
 
@@ -1687,7 +1687,7 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
 }
 
 .shelf-scroll-track::-webkit-scrollbar-thumb:hover {
-  background: var(--accent-red);
+  background: var(--accent);
 }
 
 .shelf-card {
@@ -1703,16 +1703,16 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
 }
 
 .shelf-card:hover {
-  border-color: var(--accent-red);
+  border-color: var(--accent);
   transform: translateY(-4px) scale(1.02);
-  box-shadow: 0 12px 25px -5px rgba(0, 0, 0, 0.8), 0 0 15px -3px rgba(229, 9, 20, 0.35);
+  box-shadow: 0 12px 25px -5px rgba(0, 0, 0, 0.8), 0 0 15px -3px rgba(240, 169, 59, 0.35);
 }
 
 .shelf-poster-wrapper {
   position: relative;
   width: 100%;
   padding-top: 148%;
-  background: #141418;
+  background: #12151a;
   overflow: hidden;
 }
 
@@ -1739,7 +1739,7 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
   position: absolute;
   top: 8px;
   right: 8px;
-  background: rgba(10, 10, 12, 0.88);
+  background: rgba(14, 16, 21, 0.88);
   backdrop-filter: blur(6px);
   color: var(--accent-star);
   font-weight: 800;
@@ -1813,7 +1813,7 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
 }
 
 .media-card:hover {
-  border-color: var(--border-red);
+  border-color: var(--border-accent);
   transform: translateY(-4px);
   box-shadow: 0 12px 25px -5px rgba(0, 0, 0, 0.8);
 }
@@ -1823,7 +1823,7 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
   width: 100%;
   padding-top: 148%;
   overflow: hidden;
-  background: #15151a;
+  background: #161a20;
 }
 
 .poster-img {
@@ -1850,7 +1850,7 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
   position: absolute;
   top: 8px;
   right: 8px;
-  background: rgba(10, 10, 12, 0.88);
+  background: rgba(14, 16, 21, 0.88);
   backdrop-filter: blur(6px);
   color: #ffffff;
   font-weight: 700;
@@ -1959,7 +1959,7 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
   top: 16px;
   right: 18px;
   z-index: 50;
-  background: rgba(10, 10, 12, 0.85);
+  background: rgba(14, 16, 21, 0.85);
   backdrop-filter: blur(8px);
   border: 1px solid var(--border-subtle);
   color: #ffffff;
@@ -1975,8 +1975,8 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
 }
 
 .close-btn-fixed:hover {
-  background: var(--accent-red);
-  border-color: var(--accent-red);
+  background: var(--accent);
+  border-color: var(--accent);
 }
 
 .hero-backdrop-banner {
@@ -1989,7 +1989,7 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
 .hero-backdrop-gradient {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(10, 10, 12, 0.15) 0%, rgba(10, 10, 12, 0.95) 90%, var(--bg-surface) 100%);
+  background: linear-gradient(180deg, rgba(14, 16, 21, 0.15) 0%, rgba(14, 16, 21, 0.95) 90%, var(--bg-surface) 100%);
   display: flex;
   align-items: flex-end;
   padding: 24px 28px;
@@ -2158,7 +2158,7 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
 
 .modal-review-textarea:focus {
   background: rgba(255, 255, 255, 0.07);
-  border-color: var(--accent-red);
+  border-color: var(--accent);
   outline: none;
 }
 
@@ -2206,15 +2206,15 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
 }
 
 .icon-action-btn.btn-primary-action.in-watchlist {
-  background: var(--accent-red) !important;
-  color: #ffffff !important;
-  border-color: var(--accent-red) !important;
-  box-shadow: 0 4px 14px rgba(229, 9, 20, 0.4);
+  background: var(--accent) !important;
+  color: var(--accent-ink) !important;
+  border-color: var(--accent) !important;
+  box-shadow: 0 4px 14px rgba(240, 169, 59, 0.4);
 }
 
 .icon-action-btn.btn-primary-action.in-watchlist:hover {
-  background: var(--accent-red-hover) !important;
-  box-shadow: 0 6px 20px rgba(229, 9, 20, 0.6);
+  background: var(--accent-hover) !important;
+  box-shadow: 0 6px 20px rgba(240, 169, 59, 0.6);
 }
 
 .icon-action-btn.btn-secondary {
@@ -2228,9 +2228,9 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
 }
 
 .icon-action-btn.btn-secondary.active {
-  background: rgba(229, 9, 20, 0.15);
-  border-color: var(--accent-red);
-  color: var(--accent-red);
+  background: rgba(240, 169, 59, 0.15);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .action-svg {
@@ -2258,12 +2258,12 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
 
 .watched-counter-badge {
   font-size: 0.78rem;
-  color: var(--accent-red);
+  color: var(--accent);
   font-weight: 700;
-  background: var(--accent-red-subtle);
+  background: var(--accent-subtle);
   padding: 3px 10px;
   border-radius: 6px;
-  border: 1px solid var(--border-red);
+  border: 1px solid var(--border-accent);
 }
 
 .season-chips {
@@ -2289,9 +2289,9 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
 }
 
 .season-chip.active {
-  background: var(--accent-red);
-  color: #ffffff;
-  border-color: var(--accent-red);
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
 }
 
 .episodes-list {
@@ -2325,7 +2325,7 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
   border-radius: 6px;
   overflow: hidden;
   flex-shrink: 0;
-  background: #18181e;
+  background: #161a20;
 }
 
 .eps-still-img {
@@ -2338,7 +2338,7 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
   position: absolute;
   bottom: 3px;
   left: 3px;
-  background: rgba(10, 10, 12, 0.9);
+  background: rgba(14, 16, 21, 0.9);
   color: #ffffff;
   font-size: 0.68rem;
   font-weight: 700;
@@ -2392,17 +2392,17 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
 }
 
 .eps-check-btn:hover {
-  border-color: var(--accent-red);
+  border-color: var(--accent);
   color: #ffffff;
   transform: scale(1.08);
-  background: rgba(229, 9, 20, 0.15);
+  background: rgba(240, 169, 59, 0.15);
 }
 
 .eps-check-btn.active {
-  background: var(--accent-red);
-  border-color: var(--accent-red);
-  color: #ffffff;
-  box-shadow: 0 0 14px rgba(229, 9, 20, 0.45);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 0 14px rgba(240, 169, 59, 0.45);
 }
 
 .eps-check-btn .check-svg,
@@ -2703,23 +2703,23 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
 
 /* Active in-watchlist button styled in vibrant red like detail modal */
 .btn-quick-watchlist.in-watchlist {
-  background: var(--accent-red) !important;
-  color: #ffffff !important;
-  border-color: var(--accent-red) !important;
-  box-shadow: 0 4px 14px rgba(229, 9, 20, 0.45) !important;
+  background: var(--accent) !important;
+  color: var(--accent-ink) !important;
+  border-color: var(--accent) !important;
+  box-shadow: 0 4px 14px rgba(240, 169, 59, 0.45) !important;
 }
 
 .btn-quick-watchlist.in-watchlist:hover {
-  background: var(--accent-red-hover) !important;
-  box-shadow: 0 6px 18px rgba(229, 9, 20, 0.6) !important;
+  background: var(--accent-hover) !important;
+  box-shadow: 0 6px 18px rgba(240, 169, 59, 0.6) !important;
 }
 
 /* Active favorite button styled with red glow */
 .btn-quick-fav.is-favorite {
-  background: rgba(229, 9, 20, 0.25) !important;
-  border-color: var(--accent-red) !important;
+  background: rgba(240, 169, 59, 0.25) !important;
+  border-color: var(--accent) !important;
   color: #ff5252 !important;
-  box-shadow: 0 2px 10px rgba(229, 9, 20, 0.3) !important;
+  box-shadow: 0 2px 10px rgba(240, 169, 59, 0.3) !important;
 }
 
 .btn-icon-svg {

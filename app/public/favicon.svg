@@ -1,11 +1,5 @@
 <svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 32 32" fill="none">
-  <rect width="32" height="32" rx="8" fill="#0a0a0c"/>
-  <rect x="5" y="5" width="22" height="22" rx="4" stroke="#E50914" stroke-width="2.5" fill="rgba(229, 9, 20, 0.15)"/>
-  <line x1="10.5" y1="5" x2="10.5" y2="27" stroke="#E50914" stroke-width="2"/>
-  <line x1="21.5" y1="5" x2="21.5" y2="27" stroke="#E50914" stroke-width="2"/>
-  <line x1="5" y1="16" x2="27" y2="16" stroke="#E50914" stroke-width="2"/>
-  <line x1="5" y1="10.5" x2="10.5" y2="10.5" stroke="#E50914" stroke-width="1.8"/>
-  <line x1="5" y1="21.5" x2="10.5" y2="21.5" stroke="#E50914" stroke-width="1.8"/>
-  <line x1="21.5" y1="10.5" x2="27" y2="10.5" stroke="#E50914" stroke-width="1.8"/>
-  <line x1="21.5" y1="21.5" x2="27" y2="21.5" stroke="#E50914" stroke-width="1.8"/>
+  <rect width="32" height="32" rx="8" fill="#0e1015"/>
+  <path d="M5 10.5A2.5 2.5 0 0 1 7.5 8h17A2.5 2.5 0 0 1 27 10.5v2.8a2.8 2.8 0 0 0 0 5.4v2.8a2.5 2.5 0 0 1-2.5 2.5h-17A2.5 2.5 0 0 1 5 21.5v-2.8a2.8 2.8 0 0 0 0-5.4z" stroke="#f0a93b" stroke-width="2.2" stroke-linejoin="round" fill="rgba(240, 169, 59, 0.14)"/>
+  <line x1="19" y1="8.5" x2="19" y2="23.5" stroke="#f0a93b" stroke-width="2" stroke-dasharray="2 2.4"/>
 </svg>

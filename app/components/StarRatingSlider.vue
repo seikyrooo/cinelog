@@ -63,9 +63,9 @@
       <svg class="svg-defs-anchor" width="0" height="0">
         <defs>
           <linearGradient :id="`gold-grad-${instanceId}`" x1="0%" y1="0%" x2="0%" y2="100%">
-            <stop offset="0%" stop-color="#fde047" />
-            <stop offset="60%" stop-color="#fbbf24" />
-            <stop offset="100%" stop-color="#f59e0b" />
+            <stop offset="0%" stop-color="#f7bd5e" />
+            <stop offset="60%" stop-color="var(--accent)" />
+            <stop offset="100%" stop-color="var(--accent)" />
           </linearGradient>
 
           <clipPath :id="`half-clip-left-${instanceId}`">
@@ -105,7 +105,7 @@
             <polygon 
               points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
               :fill="`url(#gold-grad-${instanceId})`"
-              stroke="#fbbf24"
+              stroke="var(--accent)"
               stroke-width="0.8"
               stroke-linejoin="round"
             />
@@ -120,7 +120,7 @@
             <polygon 
               points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"
               :fill="`url(#gold-grad-${instanceId})`"
-              stroke="#fbbf24"
+              stroke="var(--accent)"
               stroke-width="0.8"
               stroke-linejoin="round"
               :clip-path="`url(#half-clip-left-${instanceId})`"
@@ -388,7 +388,7 @@ const getStarTransform = (starIndex: number) => {
 .score-pill.has-score {
   background: rgba(245, 158, 11, 0.12);
   border-color: rgba(245, 158, 11, 0.35);
-  color: #fbbf24;
+  color: var(--accent);
 }
 
 .score-pill.is-preview {
@@ -400,7 +400,7 @@ const getStarTransform = (starIndex: number) => {
 .score-pill-star {
   width: 14px;
   height: 14px;
-  color: #fbbf24;
+  color: var(--accent);
 }
 
 .score-number {
@@ -483,7 +483,7 @@ const getStarTransform = (starIndex: number) => {
 }
 
 .star-track:focus-visible {
-  border-color: #fbbf24;
+  border-color: var(--accent);
   box-shadow: 0 0 0 2px rgba(245, 158, 11, 0.35);
 }
 

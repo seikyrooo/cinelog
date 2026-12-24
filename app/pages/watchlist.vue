@@ -725,7 +725,7 @@
                   :title="activeWatchlistContext.favorite ? 'Favorited' : 'Add to Favorites'"
                   aria-label="Toggle Favorite"
                 >
-                  <svg class="action-svg" viewBox="0 0 24 24" :fill="activeWatchlistContext.favorite ? 'var(--accent-red)' : 'none'" :stroke="activeWatchlistContext.favorite ? 'var(--accent-red)' : 'currentColor'" stroke-width="2.2">
+                  <svg class="action-svg" viewBox="0 0 24 24" :fill="activeWatchlistContext.favorite ? 'var(--accent)' : 'none'" :stroke="activeWatchlistContext.favorite ? 'var(--accent)' : 'currentColor'" stroke-width="2.2">
                     <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
                   </svg>
                 </button>
@@ -1931,13 +1931,13 @@ const confirmDeleteItem = async () => {
   top: 80px;
   right: 24px;
   z-index: 10000;
-  background: var(--accent-red);
-  color: #ffffff;
+  background: var(--accent);
+  color: var(--accent-ink);
   padding: 12px 20px;
   border-radius: 8px;
   font-weight: 700;
   font-size: 0.88rem;
-  box-shadow: 0 10px 25px rgba(229, 9, 20, 0.4);
+  box-shadow: 0 10px 25px rgba(240, 169, 59, 0.4);
   display: flex;
   align-items: center;
   gap: 10px;
@@ -2062,15 +2062,15 @@ const confirmDeleteItem = async () => {
 }
 
 .icon-action-btn.btn-primary {
-  background: var(--accent-red);
-  color: #ffffff;
-  border-color: var(--accent-red);
-  box-shadow: 0 4px 14px rgba(229, 9, 20, 0.35);
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
+  box-shadow: 0 4px 14px rgba(240, 169, 59, 0.35);
 }
 
 .icon-action-btn.btn-primary:hover {
-  background: var(--accent-red-hover);
-  box-shadow: 0 6px 20px rgba(229, 9, 20, 0.5);
+  background: var(--accent-hover);
+  box-shadow: 0 6px 20px rgba(240, 169, 59, 0.5);
 }
 
 .icon-action-btn.btn-secondary {
@@ -2084,9 +2084,9 @@ const confirmDeleteItem = async () => {
 }
 
 .icon-action-btn.btn-secondary.active {
-  background: rgba(229, 9, 20, 0.15);
-  border-color: var(--accent-red);
-  color: var(--accent-red);
+  background: rgba(240, 169, 59, 0.15);
+  border-color: var(--accent);
+  color: var(--accent);
 }
 
 .action-svg {
@@ -2134,8 +2134,8 @@ const confirmDeleteItem = async () => {
 }
 
 .mode-tab.active {
-  background: var(--accent-red);
-  color: #ffffff;
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 /* Sub Tab Bar: WATCH LIST vs UPCOMING */
@@ -2170,7 +2170,7 @@ const confirmDeleteItem = async () => {
   left: 0;
   right: 0;
   height: 2px;
-  background: var(--accent-red);
+  background: var(--accent);
 }
 
 /* Sections & Pill Badges */
@@ -2193,12 +2193,12 @@ const confirmDeleteItem = async () => {
 }
 
 .watch-next-badge {
-  background: var(--accent-red);
-  color: #ffffff;
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 .history-badge {
-  background: #27272a;
+  background: #262b33;
   color: #a1a1aa;
 }
 
@@ -2225,7 +2225,7 @@ const confirmDeleteItem = async () => {
 .swipe-action-reveal {
   position: absolute;
   inset: 0;
-  background: linear-gradient(90deg, #15803d 0%, #22c55e 100%);
+  background: linear-gradient(90deg, #15803d 0%, var(--accent-success) 100%);
   border-radius: 10px;
   display: flex;
   align-items: center;
@@ -2273,8 +2273,8 @@ const confirmDeleteItem = async () => {
 }
 
 .tvtime-card:hover {
-  border-color: rgba(229, 9, 20, 0.35);
-  box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.7), 0 0 20px -5px rgba(229, 9, 20, 0.15);
+  border-color: rgba(240, 169, 59, 0.35);
+  box-shadow: 0 12px 28px -8px rgba(0, 0, 0, 0.7), 0 0 20px -5px rgba(240, 169, 59, 0.15);
   transform: translateY(-2px);
 }
 
@@ -2285,7 +2285,7 @@ const confirmDeleteItem = async () => {
   border-radius: 8px;
   overflow: hidden;
   flex-shrink: 0;
-  background: #141418;
+  background: #12151a;
   border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
@@ -2311,7 +2311,7 @@ const confirmDeleteItem = async () => {
   position: absolute;
   bottom: 6px;
   left: 6px;
-  background: rgba(10, 10, 12, 0.88);
+  background: rgba(14, 16, 21, 0.88);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   border: 1px solid rgba(255, 255, 255, 0.15);
@@ -2328,7 +2328,7 @@ const confirmDeleteItem = async () => {
   position: absolute;
   top: 6px;
   right: 6px;
-  background: rgba(229, 9, 20, 0.85);
+  background: rgba(240, 169, 59, 0.85);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
   color: #ffffff;
@@ -2384,11 +2384,11 @@ const confirmDeleteItem = async () => {
 }
 
 .show-title-tag:hover .show-card-title {
-  color: var(--accent-red);
+  color: var(--accent);
 }
 
 .show-title-tag:hover .chevron-icon {
-  color: var(--accent-red);
+  color: var(--accent);
   transform: translateX(2px);
 }
 
@@ -2432,7 +2432,7 @@ const confirmDeleteItem = async () => {
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: #27272a;
+  background: #262b33;
   border: 1px solid var(--border-subtle);
   color: #ffffff;
   display: flex;
@@ -2445,9 +2445,9 @@ const confirmDeleteItem = async () => {
 }
 
 .circle-check-btn:hover:not(:disabled) {
-  background: var(--accent-red);
-  color: #ffffff;
-  border-color: var(--accent-red);
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
   transform: scale(1.06);
 }
 
@@ -2461,8 +2461,8 @@ const confirmDeleteItem = async () => {
 }
 
 .sub-tab-badge {
-  background: var(--accent-red);
-  color: #ffffff;
+  background: var(--accent);
+  color: var(--accent-ink);
   font-size: 0.68rem;
   font-weight: 800;
   padding: 2px 7px;
@@ -2513,8 +2513,8 @@ const confirmDeleteItem = async () => {
   width: 10px;
   height: 10px;
   border-radius: 50%;
-  background: #22c55e;
-  box-shadow: 0 0 10px #22c55e;
+  background: var(--accent-success);
+  box-shadow: 0 0 10px var(--accent-success);
   animation: pulseDot 2s infinite ease-in-out;
 }
 
@@ -2543,9 +2543,9 @@ const confirmDeleteItem = async () => {
   display: inline-flex;
   align-items: center;
   gap: 8px;
-  background: rgba(229, 9, 20, 0.12);
-  border: 1px solid var(--border-red);
-  color: #ff6b6b;
+  background: rgba(240, 169, 59, 0.12);
+  border: 1px solid var(--border-accent);
+  color: var(--accent);
   padding: 9px 18px;
   border-radius: 8px;
   font-size: 0.84rem;
@@ -2556,8 +2556,8 @@ const confirmDeleteItem = async () => {
 }
 
 .btn-sync-radar:hover:not(:disabled) {
-  background: var(--accent-red);
-  color: #ffffff;
+  background: var(--accent);
+  color: var(--accent-ink);
   transform: translateY(-1px);
 }
 
@@ -2611,8 +2611,8 @@ const confirmDeleteItem = async () => {
 
 .radar-item-card:hover {
   transform: translateY(-2px);
-  border-color: rgba(229, 9, 20, 0.4);
-  box-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.6), 0 0 16px -4px rgba(229, 9, 20, 0.15);
+  border-color: rgba(240, 169, 59, 0.4);
+  box-shadow: 0 10px 24px -6px rgba(0, 0, 0, 0.6), 0 0 16px -4px rgba(240, 169, 59, 0.15);
 }
 
 .radar-countdown-row {
@@ -2634,14 +2634,14 @@ const confirmDeleteItem = async () => {
 .countdown-badge.badge-today {
   background: rgba(239, 68, 68, 0.2);
   border: 1px solid rgba(239, 68, 68, 0.6);
-  color: #fca5a5;
+  color: var(--accent-warning);
   box-shadow: 0 0 10px rgba(239, 68, 68, 0.3);
 }
 
 .countdown-badge.badge-soon {
   background: rgba(234, 179, 8, 0.16);
   border: 1px solid rgba(234, 179, 8, 0.45);
-  color: #fde047;
+  color: var(--accent-hover);
 }
 
 .countdown-badge.badge-future {
@@ -2678,8 +2678,8 @@ const confirmDeleteItem = async () => {
 }
 
 .btn-radar-details:hover {
-  background: var(--accent-red);
-  border-color: var(--accent-red);
+  background: var(--accent);
+  border-color: var(--accent);
 }
 
 /* Movies Grid Layout */
@@ -2700,7 +2700,7 @@ const confirmDeleteItem = async () => {
 }
 
 .movie-item-card:hover {
-  border-color: var(--border-red);
+  border-color: var(--border-accent);
   transform: translateY(-3px);
 }
 
@@ -2708,7 +2708,7 @@ const confirmDeleteItem = async () => {
   position: relative;
   width: 100%;
   padding-top: 140%;
-  background: #15151a;
+  background: #161a20;
 }
 
 .poster-img {
@@ -2730,7 +2730,7 @@ const confirmDeleteItem = async () => {
   position: absolute;
   top: 8px;
   right: 8px;
-  background: rgba(10, 10, 12, 0.88);
+  background: rgba(14, 16, 21, 0.88);
   backdrop-filter: blur(6px);
   color: var(--accent-star);
   font-weight: 700;
@@ -2836,10 +2836,10 @@ const confirmDeleteItem = async () => {
 }
 
 .movie-action-btn.btn-check:hover {
-  border-color: var(--accent-red);
+  border-color: var(--accent);
   color: #ffffff;
   transform: scale(1.08);
-  background: rgba(229, 9, 20, 0.15);
+  background: rgba(240, 169, 59, 0.15);
 }
 
 .movie-action-btn.btn-check.active {
@@ -2889,7 +2889,7 @@ const confirmDeleteItem = async () => {
   top: 16px;
   right: 18px;
   z-index: 40;
-  background: rgba(10, 10, 12, 0.85);
+  background: rgba(14, 16, 21, 0.85);
   backdrop-filter: blur(8px);
   border: 1px solid var(--border-subtle);
   color: #ffffff;
@@ -2905,8 +2905,8 @@ const confirmDeleteItem = async () => {
 }
 
 .close-btn-fixed:hover {
-  background: var(--accent-red);
-  border-color: var(--accent-red);
+  background: var(--accent);
+  border-color: var(--accent);
 }
 
 .hero-backdrop-banner {
@@ -2919,7 +2919,7 @@ const confirmDeleteItem = async () => {
 .hero-backdrop-gradient {
   position: absolute;
   inset: 0;
-  background: linear-gradient(180deg, rgba(10, 10, 12, 0.2) 0%, rgba(10, 10, 12, 0.95) 90%, var(--bg-surface) 100%);
+  background: linear-gradient(180deg, rgba(14, 16, 21, 0.2) 0%, rgba(14, 16, 21, 0.95) 90%, var(--bg-surface) 100%);
   display: flex;
   align-items: flex-end;
   padding: 24px;
@@ -3031,12 +3031,12 @@ const confirmDeleteItem = async () => {
 
 .watched-counter-badge {
   font-size: 0.78rem;
-  color: var(--accent-red);
+  color: var(--accent);
   font-weight: 700;
-  background: var(--accent-red-subtle);
+  background: var(--accent-subtle);
   padding: 3px 10px;
   border-radius: 6px;
-  border: 1px solid var(--border-red);
+  border: 1px solid var(--border-accent);
 }
 
 .season-chips {
@@ -3061,9 +3061,9 @@ const confirmDeleteItem = async () => {
 }
 
 .season-chip.active {
-  background: var(--accent-red);
-  color: #ffffff;
-  border-color: var(--accent-red);
+  background: var(--accent);
+  color: var(--accent-ink);
+  border-color: var(--accent);
 }
 
 .episodes-list {
@@ -3105,7 +3105,7 @@ const confirmDeleteItem = async () => {
   border-radius: 6px;
   overflow: hidden;
   flex-shrink: 0;
-  background: #18181e;
+  background: #161a20;
   border: 1px solid rgba(255, 255, 255, 0.06);
 }
 
@@ -3119,7 +3119,7 @@ const confirmDeleteItem = async () => {
   position: absolute;
   bottom: 3px;
   left: 3px;
-  background: rgba(10, 10, 12, 0.9);
+  background: rgba(14, 16, 21, 0.9);
   color: #ffffff;
   font-size: 0.68rem;
   font-weight: 700;
@@ -3188,17 +3188,17 @@ const confirmDeleteItem = async () => {
 }
 
 .eps-check-btn:hover {
-  border-color: var(--accent-red);
+  border-color: var(--accent);
   color: #ffffff;
   transform: scale(1.08);
-  background: rgba(229, 9, 20, 0.15);
+  background: rgba(240, 169, 59, 0.15);
 }
 
 .eps-check-btn.active {
-  background: var(--accent-red);
-  border-color: var(--accent-red);
-  color: #ffffff;
-  box-shadow: 0 0 14px rgba(229, 9, 20, 0.45);
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 0 14px rgba(240, 169, 59, 0.45);
 }
 
 .eps-check-btn .check-svg,
@@ -3251,7 +3251,7 @@ const confirmDeleteItem = async () => {
   color: #ffffff;
   background: rgba(255, 255, 255, 0.08);
   border-color: rgba(255, 170, 0, 0.4);
-  color: #fbbf24;
+  color: var(--accent);
   transform: translateY(-1px);
 }
 
@@ -3271,26 +3271,26 @@ const confirmDeleteItem = async () => {
 .btn-minimal-rate.rated {
   background: rgba(255, 170, 0, 0.08);
   border-color: rgba(255, 170, 0, 0.3);
-  color: #ffaa00;
+  color: var(--accent);
   background: rgba(245, 158, 11, 0.1);
   border-color: rgba(245, 158, 11, 0.35);
-  color: #fbbf24;
+  color: var(--accent);
 }
 
 .btn-minimal-rate.rated:hover {
   background: rgba(255, 170, 0, 0.15);
-  border-color: #ffaa00;
-  color: #ffc107;
+  border-color: var(--accent);
+  color: var(--accent-hover);
   background: rgba(245, 158, 11, 0.18);
-  border-color: #fbbf24;
-  color: #fde047;
+  border-color: var(--accent);
+  color: var(--accent-hover);
 }
 
 .rate-val {
   font-weight: 800;
-  color: #ffaa00;
+  color: var(--accent);
   font-weight: 700;
-  color: #fbbf24;
+  color: var(--accent);
   line-height: 1;
 }
 
@@ -3315,7 +3315,7 @@ const confirmDeleteItem = async () => {
   max-width: 480px;
   padding: 24px;
   border-radius: 12px;
-  background: #141414;
+  background: #12151a;
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 16px 40px rgba(0, 0, 0, 0.85);
 }
@@ -3365,8 +3365,8 @@ const confirmDeleteItem = async () => {
   font-weight: 800;
   padding: 2px 6px;
   border-radius: 3px;
-  background: rgba(229, 9, 20, 0.2);
-  color: #ff6b6b;
+  background: rgba(240, 169, 59, 0.2);
+  color: var(--accent);
   letter-spacing: 0.04em;
 }
 
@@ -3402,7 +3402,7 @@ const confirmDeleteItem = async () => {
   gap: 6px;
   font-size: 0.85rem;
   font-weight: 800;
-  color: #ffaa00;
+  color: var(--accent);
 }
 
 .btn-clear-rating {
@@ -3424,7 +3424,7 @@ const confirmDeleteItem = async () => {
 }
 
 .star-gold {
-  color: #ffaa00;
+  color: var(--accent);
 }
 
 .auto-complete-notice {
@@ -3499,7 +3499,7 @@ const confirmDeleteItem = async () => {
 }
 
 .cinema-toggle-card:has(input:focus-visible) {
-  outline: 2px solid var(--accent-red, #e50914);
+  outline: 2px solid var(--accent-red, var(--accent));
   outline-offset: 2px;
 }
 
@@ -3529,8 +3529,8 @@ const confirmDeleteItem = async () => {
 }
 
 .cinema-toggle-card.is-checked .community-icon {
-  background: rgba(229, 9, 20, 0.12);
-  color: #ff6b6b;
+  background: rgba(240, 169, 59, 0.12);
+  color: var(--accent);
 }
 
 .cinema-toggle-card.is-checked .favorite-icon {
@@ -3591,9 +3591,9 @@ const confirmDeleteItem = async () => {
 }
 
 .cinema-toggle-card.is-checked .cinema-switch {
-  background: var(--accent-red, #e50914);
-  border-color: var(--accent-red, #e50914);
-  box-shadow: 0 0 12px rgba(229, 9, 20, 0.35);
+  background: var(--accent-red, var(--accent));
+  border-color: var(--accent-red, var(--accent));
+  box-shadow: 0 0 12px rgba(240, 169, 59, 0.35);
 }
 
 .cinema-toggle-card.is-checked .cinema-switch.switch-fav {
@@ -3685,12 +3685,12 @@ const confirmDeleteItem = async () => {
   height: 56px;
   margin: 0 auto 16px auto;
   border-radius: 50%;
-  background: rgba(229, 9, 20, 0.12);
-  border: 1px solid rgba(229, 9, 20, 0.35);
+  background: rgba(240, 169, 59, 0.12);
+  border: 1px solid rgba(240, 169, 59, 0.35);
   display: flex;
   align-items: center;
   justify-content: center;
-  color: var(--accent-red);
+  color: var(--accent);
 }
 
 .confirm-icon-box svg {

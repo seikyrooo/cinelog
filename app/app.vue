@@ -1,23 +1,17 @@
 <template>
   <div class="app-layout">
-    <!-- Top-Edge Micro Progress Bar (Impeccable Netflix Red Theme) -->
-    <NuxtLoadingIndicator color="#E50914" :height="3" :duration="2000" :throttle="50" />
+    <!-- Page loading bar -->
+    <NuxtLoadingIndicator color="var(--accent)" :height="3" :duration="2000" :throttle="50" />
 
     <!-- Navbar Header -->
     <header class="navbar-header glass-panel">
       <div class="nav-container">
         <NuxtLink to="/" class="brand" @click="closeMobileMenu">
-          <svg class="brand-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-            <rect x="2" y="2" width="20" height="20" rx="3" ry="3"></rect>
-            <line x1="7" y1="2" x2="7" y2="22"></line>
-            <line x1="17" y1="2" x2="17" y2="22"></line>
-            <line x1="2" y1="12" x2="22" y2="12"></line>
-            <line x1="2" y1="7" x2="7" y2="7"></line>
-            <line x1="2" y1="17" x2="7" y2="17"></line>
-            <line x1="17" y1="17" x2="22" y2="17"></line>
-            <line x1="17" y1="7" x2="22" y2="7"></line>
+          <svg class="brand-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z"></path>
+            <line x1="14" y1="5" x2="14" y2="19" stroke-dasharray="2 2.5"></line>
           </svg>
-          <span class="brand-name">CINE<span class="brand-log-badge">LOG</span></span>
+          <span class="brand-name">Cine<em>log</em></span>
         </NuxtLink>
 
         <!-- Desktop Navigation Links -->
@@ -431,7 +425,7 @@ const handleLogout = () => {
   top: 0;
   z-index: 50;
   padding: 14px 28px;
-  background: rgba(20, 20, 20, 0.95);
+  background: rgba(14, 16, 21, 0.95);
   border-bottom: 1px solid rgba(255, 255, 255, 0.08);
   backdrop-filter: blur(16px);
   -webkit-backdrop-filter: blur(16px);
@@ -458,14 +452,20 @@ const handleLogout = () => {
 
 .brand-name {
   font-family: var(--font-heading);
-  letter-spacing: -0.04em;
-  font-weight: 900;
+  letter-spacing: -0.02em;
+  font-weight: 700;
+}
+
+.brand-name em {
+  font-style: italic;
+  font-weight: 500;
+  color: var(--accent);
 }
 
 .brand-svg-icon {
   width: 22px;
   height: 22px;
-  color: var(--accent-red);
+  color: var(--accent);
 }
 
 .nav-links {
@@ -529,8 +529,8 @@ const handleLogout = () => {
 
 .notif-bell-btn:hover,
 .notif-bell-btn.active {
-  background: rgba(229, 9, 20, 0.12);
-  border-color: rgba(229, 9, 20, 0.4);
+  background: rgba(240, 169, 59, 0.12);
+  border-color: rgba(240, 169, 59, 0.4);
   color: #ffffff;
 }
 
@@ -547,13 +547,13 @@ const handleLogout = () => {
   position: absolute;
   top: -4px;
   right: -4px;
-  background: var(--accent-red);
-  color: #ffffff;
+  background: var(--accent);
+  color: var(--accent-ink);
   font-size: 0.65rem;
   font-weight: 900;
   padding: 1px 5px;
   border-radius: 10px;
-  box-shadow: 0 0 10px rgba(229, 9, 20, 0.8);
+  box-shadow: 0 0 10px rgba(240, 169, 59, 0.8);
   border: 2px solid var(--bg-primary);
   line-height: 1.2;
 }
@@ -563,10 +563,10 @@ const handleLogout = () => {
   top: calc(100% + 12px);
   right: 0;
   width: 340px;
-  background: rgba(20, 20, 20, 0.96);
+  background: rgba(14, 16, 21, 0.96);
   border: 1px solid rgba(255, 255, 255, 0.1);
   border-radius: 10px;
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.7), 0 0 20px rgba(229, 9, 20, 0.08);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.7), 0 0 20px rgba(240, 169, 59, 0.08);
   backdrop-filter: blur(20px);
   -webkit-backdrop-filter: blur(20px);
   overflow: hidden;
@@ -599,9 +599,9 @@ const handleLogout = () => {
   font-weight: 800;
   padding: 2px 6px;
   border-radius: 10px;
-  background: rgba(229, 9, 20, 0.2);
-  color: #ff6b6b;
-  border: 1px solid rgba(229, 9, 20, 0.4);
+  background: rgba(240, 169, 59, 0.2);
+  color: var(--accent);
+  border: 1px solid rgba(240, 169, 59, 0.4);
 }
 
 .btn-mark-all-read {
@@ -615,7 +615,7 @@ const handleLogout = () => {
 }
 
 .btn-mark-all-read:hover {
-  color: var(--accent-red);
+  color: var(--accent);
 }
 
 .notif-loading {
@@ -632,7 +632,7 @@ const handleLogout = () => {
   width: 16px;
   height: 16px;
   border: 2px solid rgba(255, 255, 255, 0.1);
-  border-top-color: var(--accent-red);
+  border-top-color: var(--accent);
   border-radius: 50%;
   animation: spin 0.8s linear infinite;
 }
@@ -691,7 +691,7 @@ const handleLogout = () => {
 }
 
 .notif-item.unread {
-  background: rgba(229, 9, 20, 0.05);
+  background: rgba(240, 169, 59, 0.05);
 }
 
 .notif-actor-avatar {
@@ -699,8 +699,8 @@ const handleLogout = () => {
   width: 36px;
   height: 36px;
   border-radius: 50%;
-  background: rgba(229, 9, 20, 0.15);
-  color: #ff6b6b;
+  background: rgba(240, 169, 59, 0.15);
+  color: var(--accent);
   display: grid;
   place-items: center;
   font-weight: 800;
@@ -723,7 +723,7 @@ const handleLogout = () => {
   width: 16px;
   height: 16px;
   border-radius: 50%;
-  background: #181818;
+  background: #161a20;
   display: grid;
   place-items: center;
   color: #ffffff;
@@ -731,7 +731,7 @@ const handleLogout = () => {
 }
 
 .notif-type-badge.like {
-  color: var(--accent-red);
+  color: var(--accent);
 }
 
 .notif-item-body {
@@ -761,8 +761,8 @@ const handleLogout = () => {
   width: 6px;
   height: 6px;
   border-radius: 50%;
-  background: var(--accent-red);
-  box-shadow: 0 0 6px var(--accent-red);
+  background: var(--accent);
+  box-shadow: 0 0 6px var(--accent);
   margin-top: 6px;
   flex-shrink: 0;
 }
@@ -787,8 +787,8 @@ const handleLogout = () => {
   height: 26px;
   border-radius: 50%;
   overflow: hidden;
-  background: rgba(229, 9, 20, 0.15);
-  color: #ff6b6b;
+  background: rgba(240, 169, 59, 0.15);
+  color: var(--accent);
   display: grid;
   place-items: center;
   font-size: 0.65rem;
@@ -811,8 +811,8 @@ const handleLogout = () => {
 }
 
 .user-badge:hover {
-  border-color: rgba(229, 9, 20, 0.5);
-  background: rgba(229, 9, 20, 0.08);
+  border-color: rgba(240, 169, 59, 0.5);
+  background: rgba(240, 169, 59, 0.08);
   color: #ffffff;
 }
 
@@ -862,8 +862,8 @@ const handleLogout = () => {
 }
 
 .footer-app-link:hover {
-  background: rgba(229, 9, 20, 0.1);
-  border-color: rgba(229, 9, 20, 0.4);
+  background: rgba(240, 169, 59, 0.1);
+  border-color: rgba(240, 169, 59, 0.4);
   color: #ffffff;
 }
 
@@ -965,21 +965,21 @@ const handleLogout = () => {
 
 .mobile-nav-item:hover,
 .mobile-nav-item.active {
-  background: rgba(229, 9, 20, 0.08);
+  background: rgba(240, 169, 59, 0.08);
   color: #ffffff;
 }
 
 .mobile-nav-item.active svg {
-  color: var(--accent-red);
+  color: var(--accent);
 }
 
 .mobile-apk-badge {
   margin-left: auto;
   padding: 2px 6px;
   border-radius: 4px;
-  background: rgba(229, 9, 20, 0.15);
-  border: 1px solid rgba(229, 9, 20, 0.35);
-  color: #ff8585;
+  background: rgba(240, 169, 59, 0.15);
+  border: 1px solid rgba(240, 169, 59, 0.35);
+  color: var(--accent);
   font-size: 0.65rem;
   font-weight: 800;
   letter-spacing: 0.04em;

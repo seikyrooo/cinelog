@@ -150,9 +150,9 @@ const handleRegister = async () => {
 }
 
 .form-input:focus {
-  border-color: var(--accent-red) !important;
+  border-color: var(--accent) !important;
   background: rgba(255, 255, 255, 0.08);
-  box-shadow: 0 0 0 3px var(--accent-red-subtle) !important;
+  box-shadow: 0 0 0 3px var(--accent-subtle) !important;
 }
 
 .error-msg {
@@ -160,8 +160,8 @@ const handleRegister = async () => {
   font-size: 0.84rem;
   margin-bottom: 16px;
   padding: 8px 12px;
-  background: rgba(229, 9, 20, 0.1);
-  border: 1px solid rgba(229, 9, 20, 0.25);
+  background: rgba(240, 169, 59, 0.1);
+  border: 1px solid rgba(240, 169, 59, 0.25);
   border-radius: 6px;
 }
 
@@ -180,7 +180,7 @@ const handleRegister = async () => {
 }
 
 .auth-footer a {
-  color: var(--accent-red);
+  color: var(--accent);
   text-decoration: none;
   font-weight: 700;
 }

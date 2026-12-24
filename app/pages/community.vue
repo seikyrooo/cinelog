@@ -357,7 +357,7 @@
             </div>
             <div class="stat-pill">
               <strong>{{ user.following_count }}</strong>
-              <span>Following</span>
+              <span>Following Activity</span>
             </div>
           </div>
 
@@ -621,9 +621,9 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
   display: inline-flex;
   align-items: center;
   gap: 6px;
-  background: rgba(229, 9, 20, 0.15);
-  border: 1px solid var(--border-red);
-  color: #ff6b6b;
+  background: rgba(240, 169, 59, 0.15);
+  border: 1px solid var(--border-accent);
+  color: var(--accent);
   font-size: 0.72rem;
   font-weight: 800;
   padding: 3px 10px;
@@ -693,9 +693,9 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
 }
 
 .community-tab-btn.active {
-  background: var(--accent-red);
-  color: #ffffff;
-  box-shadow: 0 4px 14px rgba(229, 9, 20, 0.45);
+  background: var(--accent);
+  color: var(--accent-ink);
+  box-shadow: 0 4px 14px rgba(240, 169, 59, 0.45);
 }
 
 /* Live Search Box */
@@ -732,7 +732,7 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
 
 .search-input:focus {
   background: rgba(255, 255, 255, 0.08);
-  border-color: var(--accent-red);
+  border-color: var(--accent);
   outline: none;
 }
 
@@ -776,8 +776,8 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
 }
 
 .activity-card:hover {
-  border-color: rgba(229, 9, 20, 0.35);
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5), 0 0 15px rgba(229, 9, 20, 0.06);
+  border-color: rgba(240, 169, 59, 0.35);
+  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5), 0 0 15px rgba(240, 169, 59, 0.06);
 }
 
 .activity-card-header {
@@ -795,9 +795,9 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
   width: 44px;
   height: 44px;
   border-radius: 50%;
-  background: rgba(229, 9, 20, 0.15);
-  border: 2px solid rgba(229, 9, 20, 0.4);
-  color: #ff6b6b;
+  background: rgba(240, 169, 59, 0.15);
+  border: 2px solid rgba(240, 169, 59, 0.4);
+  color: var(--accent);
   display: grid;
   place-items: center;
   font-weight: 800;
@@ -809,7 +809,7 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
 
 .activity-card:hover .activity-avatar {
   transform: scale(1.05);
-  border-color: var(--accent-red);
+  border-color: var(--accent);
 }
 
 .activity-avatar img {
@@ -842,7 +842,7 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
 }
 
 .activity-username:hover {
-  color: var(--accent-red);
+  color: var(--accent);
 }
 
 .activity-action-label {
@@ -869,7 +869,7 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
   gap: 4px;
   background: rgba(245, 158, 11, 0.15);
   border: 1px solid rgba(245, 158, 11, 0.4);
-  color: #fbbf24;
+  color: var(--accent);
   padding: 4px 10px;
   border-radius: 6px;
   font-size: 0.85rem;
@@ -878,7 +878,7 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
 }
 
 .star-gold {
-  color: #fbbf24;
+  color: var(--accent);
   font-size: 0.95rem;
 }
 
@@ -960,7 +960,7 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
   margin-top: 4px;
   padding: 8px 12px 8px 30px;
   background: rgba(255, 255, 255, 0.04);
-  border-left: 3px solid var(--accent-red);
+  border-left: 3px solid var(--accent);
   border-radius: 0 4px 4px 0;
 }
 
@@ -970,7 +970,7 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
   left: 8px;
   width: 14px;
   height: 14px;
-  color: var(--accent-red);
+  color: var(--accent);
   opacity: 0.7;
   flex-shrink: 0;
 }
@@ -1016,9 +1016,9 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
   letter-spacing: 0.04em;
   padding: 2px 8px;
   border-radius: 4px;
-  background: rgba(229, 9, 20, 0.2);
+  background: rgba(240, 169, 59, 0.2);
   color: #ff6b6b;
-  border: 1px solid rgba(229, 9, 20, 0.4);
+  border: 1px solid rgba(240, 169, 59, 0.4);
 }
 /* Activity Interaction Bar (Likes & Comments) */
 .activity-interaction-bar {
@@ -1067,8 +1067,8 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
 }
 
 .like-chip.active {
-  background: rgba(229, 9, 20, 0.15);
-  border-color: rgba(229, 9, 20, 0.45);
+  background: rgba(240, 169, 59, 0.15);
+  border-color: rgba(240, 169, 59, 0.45);
   color: #ff4b55;
 }
 
@@ -1137,8 +1137,8 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: rgba(229, 9, 20, 0.15);
-  color: #ff6b6b;
+  background: rgba(240, 169, 59, 0.15);
+  color: var(--accent);
   display: grid;
   place-items: center;
   font-size: 0.7rem;
@@ -1178,7 +1178,7 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
 }
 
 .comment-author:hover {
-  color: var(--accent-red);
+  color: var(--accent);
 }
 
 .comment-time {
@@ -1197,7 +1197,7 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
 }
 
 .btn-delete-comment:hover {
-  color: var(--accent-red);
+  color: var(--accent);
 }
 
 .comment-text {
@@ -1219,8 +1219,8 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
   width: 28px;
   height: 28px;
   border-radius: 50%;
-  background: rgba(229, 9, 20, 0.15);
-  color: #ff6b6b;
+  background: rgba(240, 169, 59, 0.15);
+  color: var(--accent);
   display: grid;
   place-items: center;
   font-size: 0.7rem;
@@ -1248,14 +1248,14 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
 
 .comment-input-field:focus {
   outline: none;
-  border-color: var(--accent-red);
+  border-color: var(--accent);
   background: rgba(255, 255, 255, 0.08);
 }
 
 .btn-submit-comment {
   padding: 8px 14px;
-  background: var(--accent-red);
-  color: #ffffff;
+  background: var(--accent);
+  color: var(--accent-ink);
   border: none;
   border-radius: 6px;
   font-size: 0.78rem;
@@ -1300,8 +1300,8 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
 
 .user-card:hover {
   transform: translateY(-3px);
-  border-color: rgba(229, 9, 20, 0.4);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5), 0 0 15px rgba(229, 9, 20, 0.08);
+  border-color: rgba(240, 169, 59, 0.4);
+  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5), 0 0 15px rgba(240, 169, 59, 0.08);
 }
 
 .user-card-header {
@@ -1319,9 +1319,9 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
   width: 52px;
   height: 52px;
   border-radius: 50%;
-  background: rgba(229, 9, 20, 0.15);
-  border: 2px solid rgba(229, 9, 20, 0.3);
-  color: #ff6b6b;
+  background: rgba(240, 169, 59, 0.15);
+  border: 2px solid rgba(240, 169, 59, 0.3);
+  color: var(--accent);
   display: grid;
   place-items: center;
   font-weight: 800;
@@ -1332,7 +1332,7 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
 }
 
 .user-card:hover .user-avatar {
-  border-color: var(--accent-red);
+  border-color: var(--accent);
   transform: scale(1.04);
 }
 
@@ -1367,7 +1367,7 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
 }
 
 .user-name-link:hover h3 {
-  color: var(--accent-red);
+  color: var(--accent);
 }
 
 .user-joined {
@@ -1391,9 +1391,9 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
 }
 
 .btn-follow-chip {
-  background: var(--accent-red);
-  border: 1px solid var(--accent-red);
-  color: #ffffff;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  color: var(--accent-ink);
   font-size: 0.78rem;
   font-weight: 700;
   padding: 6px 14px;
@@ -1493,14 +1493,14 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
 }
 
 .btn-view-profile:hover {
-  background: rgba(229, 9, 20, 0.12);
-  border-color: rgba(229, 9, 20, 0.4);
+  background: rgba(240, 169, 59, 0.12);
+  border-color: rgba(240, 169, 59, 0.4);
   color: #ffffff;
 }
 
 .btn-view-profile:hover .arrow-svg-icon {
   transform: translateX(3px);
-  color: var(--accent-red);
+  color: var(--accent);
 }
 
 /* Common State Banners */

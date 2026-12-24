@@ -65,7 +65,7 @@ const reloadPage = () => {
   text-align: center;
   padding: 40px 32px;
   border-radius: 12px;
-  background: rgba(24, 24, 24, 0.85);
+  background: rgba(14, 16, 21, 0.85);
   border: 1px solid rgba(255, 255, 255, 0.1);
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
 }
@@ -75,7 +75,7 @@ const reloadPage = () => {
   font-size: 2.75rem;
   font-weight: 800;
   letter-spacing: -0.04em;
-  color: var(--accent-red);
+  color: var(--accent);
   margin-bottom: 8px;
 }
 

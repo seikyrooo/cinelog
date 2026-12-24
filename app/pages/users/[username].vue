@@ -337,9 +337,9 @@ const { getPosterUrl, getAvatarUrl, onAvatarError, onImageError, formatYear, get
   font-weight: 700;
   padding: 6px 14px;
   border-radius: 4px;
-  background: var(--accent-red);
-  border: 1px solid var(--accent-red);
-  color: #ffffff;
+  background: var(--accent);
+  border: 1px solid var(--accent);
+  color: var(--accent-ink);
   cursor: pointer;
   text-decoration: none;
   transition: all 0.2s ease;
@@ -370,9 +370,9 @@ const { getPosterUrl, getAvatarUrl, onAvatarError, onImageError, formatYear, get
   width: 80px;
   height: 80px;
   border-radius: 14px;
-  background: rgba(229, 9, 20, 0.12);
-  border: 1px solid var(--border-red);
-  color: #ff6b6b;
+  background: rgba(240, 169, 59, 0.12);
+  border: 1px solid var(--border-accent);
+  color: var(--accent);
   display: grid;
   font-size: 1.6rem;
   font-weight: 800;
@@ -453,9 +453,9 @@ const { getPosterUrl, getAvatarUrl, onAvatarError, onImageError, formatYear, get
 }
 
 .tab-btn.active {
-  background: var(--accent-red);
-  border-color: var(--accent-red);
-  color: #ffffff;
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
 }
 
 .tab-btn:hover:not(.active) {
@@ -478,7 +478,7 @@ const { getPosterUrl, getAvatarUrl, onAvatarError, onImageError, formatYear, get
 }
 
 .public-card:hover {
-  border-color: var(--border-red);
+  border-color: var(--border-accent);
   transform: translateY(-4px);
 }
 
@@ -510,9 +510,9 @@ const { getPosterUrl, getAvatarUrl, onAvatarError, onImageError, formatYear, get
 }
 
 .btn-follow {
-  background: rgba(229, 9, 20, 0.14);
-  border: 1px solid var(--border-red);
-  color: #ff6b6b;
+  background: rgba(240, 169, 59, 0.14);
+  border: 1px solid var(--border-accent);
+  color: var(--accent);
   font-size: 0.78rem;
   font-weight: 700;
   padding: 4px 14px;
@@ -522,8 +522,8 @@ const { getPosterUrl, getAvatarUrl, onAvatarError, onImageError, formatYear, get
 }
 
 .btn-follow:hover {
-  background: var(--accent-red);
-  color: #ffffff;
+  background: var(--accent);
+  color: var(--accent-ink);
   transform: translateY(-1px);
 }
 
@@ -562,7 +562,7 @@ const { getPosterUrl, getAvatarUrl, onAvatarError, onImageError, formatYear, get
 
 .stat-card.clickable:hover {
   background: rgba(255, 255, 255, 0.08);
-  border-color: rgba(229, 9, 20, 0.3);
+  border-color: rgba(240, 169, 59, 0.3);
   transform: translateY(-2px);
 }
 
@@ -591,16 +591,16 @@ const { getPosterUrl, getAvatarUrl, onAvatarError, onImageError, formatYear, get
 
 .follower-card:hover {
   transform: translateY(-2px);
-  border-color: rgba(229, 9, 20, 0.35);
+  border-color: rgba(240, 169, 59, 0.35);
 }
 
 .follower-avatar {
   width: 44px;
   height: 44px;
   border-radius: 10px;
-  background: rgba(229, 9, 20, 0.12);
-  border: 1px solid var(--border-red);
-  color: #ff6b6b;
+  background: rgba(240, 169, 59, 0.12);
+  border: 1px solid var(--border-accent);
+  color: var(--accent);
   display: grid;
   place-items: center;
   font-weight: 800;
@@ -639,7 +639,7 @@ const { getPosterUrl, getAvatarUrl, onAvatarError, onImageError, formatYear, get
 }
 
 .follower-username:hover h4 {
-  color: var(--accent-red);
+  color: var(--accent);
 }
 
 .follower-bio {
@@ -665,9 +665,9 @@ const { getPosterUrl, getAvatarUrl, onAvatarError, onImageError, formatYear, get
 }
 
 .btn-follow-chip {
-  background: rgba(229, 9, 20, 0.14);
-  border: 1px solid var(--border-red);
-  color: #ff6b6b;
+  background: rgba(240, 169, 59, 0.14);
+  border: 1px solid var(--border-accent);
+  color: var(--accent);
   font-size: 0.76rem;
   font-weight: 700;
   padding: 5px 12px;
@@ -677,8 +677,8 @@ const { getPosterUrl, getAvatarUrl, onAvatarError, onImageError, formatYear, get
 }
 
 .btn-follow-chip:hover {
-  background: var(--accent-red);
-  color: #ffffff;
+  background: var(--accent);
+  color: var(--accent-ink);
 }
 
 .btn-follow-chip.following {

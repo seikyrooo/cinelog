@@ -227,15 +227,15 @@ const saveProfile = async () => {
 
 .avatar-upload-zone:hover,
 .avatar-upload-zone.dragging {
-  border-color: var(--accent-red);
+  border-color: var(--accent);
   transform: scale(1.03);
 }
 
 .profile-avatar {
   width: 100%;
   height: 100%;
-  background: rgba(229, 9, 20, 0.12);
-  color: #ff6b6b;
+  background: rgba(240, 169, 59, 0.12);
+  color: var(--accent);
   display: grid;
   place-items: center;
   font-weight: 800;
@@ -362,9 +362,9 @@ const saveProfile = async () => {
 
 .field-group input:focus,
 .field-group textarea:focus {
-  border-color: var(--accent-red) !important;
+  border-color: var(--accent) !important;
   background: rgba(255, 255, 255, 0.07);
-  box-shadow: 0 0 0 3px var(--accent-red-subtle) !important;
+  box-shadow: 0 0 0 3px var(--accent-subtle) !important;
   outline: none;
 }
 
@@ -393,7 +393,7 @@ const saveProfile = async () => {
 
 .privacy-row input {
   margin-top: 3px;
-  accent-color: var(--accent-red);
+  accent-color: var(--accent);
   width: 18px;
   height: 18px;
 }
@@ -436,8 +436,8 @@ const saveProfile = async () => {
 }
 
 .notice.error {
-  background: rgba(229, 9, 20, 0.12);
-  border: 1px solid rgba(229, 9, 20, 0.3);
+  background: rgba(240, 169, 59, 0.12);
+  border: 1px solid rgba(240, 169, 59, 0.3);
   color: #ff6b6b;
 }
 

@@ -61,7 +61,7 @@
               <!-- Mockup App Header -->
               <div class="screen-app-header">
                 <div class="screen-brand">
-                  <span class="screen-brand-text">CINE<span class="screen-brand-badge">LOG</span></span>
+                  <span class="screen-brand-text">Cine<em>log</em></span>
                 </div>
                 <div class="screen-avatar-dot"></div>
               </div>
@@ -180,7 +180,7 @@ useHead({
   transform: translateX(-50%);
   width: 700px;
   height: 450px;
-  background: radial-gradient(circle, rgba(229, 9, 20, 0.12) 0%, rgba(10, 10, 12, 0) 70%);
+  background: radial-gradient(circle, rgba(240, 169, 59, 0.12) 0%, rgba(14, 16, 21, 0) 70%);
   pointer-events: none;
   z-index: 0;
 }
@@ -201,8 +201,8 @@ useHead({
   align-items: center;
   gap: 8px;
   padding: 5px 14px;
-  background: rgba(229, 9, 20, 0.08);
-  border: 1px solid rgba(229, 9, 20, 0.28);
+  background: rgba(240, 169, 59, 0.08);
+  border: 1px solid rgba(240, 169, 59, 0.28);
   border-radius: 20px;
   margin-bottom: 24px;
 }
@@ -211,8 +211,8 @@ useHead({
   width: 7px;
   height: 7px;
   border-radius: 50%;
-  background: #e50914;
-  box-shadow: 0 0 8px #e50914;
+  background: var(--accent);
+  box-shadow: 0 0 8px var(--accent);
   animation: pulseGlow 2s infinite ease-in-out;
 }
 
@@ -224,7 +224,7 @@ useHead({
 .pill-text {
   font-size: 0.72rem;
   font-weight: 800;
-  color: #ff8585;
+  color: var(--accent);
   letter-spacing: 0.06em;
 }
 
@@ -245,7 +245,7 @@ useHead({
 }
 
 .text-accent {
-  background: linear-gradient(135deg, #ffffff 30%, #e50914 100%);
+  background: linear-gradient(135deg, #ffffff 30%, var(--accent) 100%);
   -webkit-background-clip: text;
   -webkit-text-fill-color: transparent;
 }
@@ -270,21 +270,21 @@ useHead({
   display: inline-flex;
   align-items: center;
   gap: 14px;
-  background: #e50914;
-  color: #ffffff;
+  background: var(--accent);
+  color: var(--accent-ink);
   padding: 12px 24px;
   border-radius: 12px;
   text-decoration: none;
   font-weight: 700;
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
   border: 1px solid rgba(255, 255, 255, 0.15);
-  box-shadow: 0 10px 28px -6px rgba(229, 9, 20, 0.5);
+  box-shadow: 0 10px 28px -6px rgba(240, 169, 59, 0.5);
 }
 
 .btn-download-primary:hover {
-  background: #f40612;
+  background: var(--accent-hover);
   transform: translateY(-2px);
-  box-shadow: 0 14px 34px -4px rgba(229, 9, 20, 0.65);
+  box-shadow: 0 14px 34px -4px rgba(240, 169, 59, 0.65);
 }
 
 .btn-icon-wrapper {
@@ -344,7 +344,7 @@ useHead({
   width: 280px;
   border-radius: 28px;
   background: #09090b;
-  border: 4px solid #27272a;
+  border: 4px solid #262b33;
   padding: 12px 10px 18px 10px;
   box-shadow: 0 20px 40px -10px rgba(0, 0, 0, 0.8), 0 0 0 1px rgba(255, 255, 255, 0.06);
 }
@@ -352,7 +352,7 @@ useHead({
 .mockup-speaker {
   width: 48px;
   height: 4px;
-  background: #27272a;
+  background: #262b33;
   border-radius: 4px;
   margin: 0 auto 10px auto;
 }
@@ -391,23 +391,24 @@ useHead({
   letter-spacing: -0.02em;
 }
 
-.screen-brand-badge {
-  color: #e50914;
+.screen-brand-text em {
+  font-style: italic;
+  color: var(--accent);
 }
 
 .screen-avatar-dot {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: #e50914;
+  background: var(--accent);
 }
 
 .mockup-tv-card {
   display: flex;
   align-items: center;
   gap: 8px;
-  background: #141418;
-  border: 1px solid #27272a;
+  background: #12151a;
+  border: 1px solid #262b33;
   border-radius: 10px;
   padding: 8px;
 }
@@ -480,14 +481,14 @@ useHead({
 .mockup-rate-pill {
   font-size: 0.6rem;
   font-weight: 700;
-  color: #ffaa00;
+  color: var(--accent);
 }
 
 .mockup-check-btn {
   width: 22px;
   height: 22px;
   border-radius: 50%;
-  background: #27272a;
+  background: #262b33;
   color: #ffffff;
   display: flex;
   align-items: center;
@@ -516,7 +517,7 @@ useHead({
   width: 24px;
   height: 24px;
   margin-bottom: 10px;
-  color: var(--accent-red);
+  color: var(--accent);
 }
 
 .bento-icon svg {
@@ -568,7 +569,7 @@ useHead({
 .step-num {
   font-size: 1.3rem;
   font-weight: 900;
-  color: #e50914;
+  color: var(--accent);
   letter-spacing: -0.02em;
 }
 
