@@ -30,8 +30,11 @@ export const useAuthStore = defineStore('auth', () => {
     }
   }
 
+  let initialized = false
+
   function initAuth() {
-    if (import.meta.client) {
+    if (import.meta.client && !initialized) {
+      initialized = true
       token.value = localStorage.getItem('cinelog_token')
       const storedId = localStorage.getItem('cinelog_user_id')
       if (storedId) userId.value = Number(storedId)

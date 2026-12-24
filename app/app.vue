@@ -399,7 +399,6 @@ const handleClickOutside = (e: MouseEvent) => {
 }
 
 onMounted(() => {
-  authStore.initAuth()
   loadUnreadCount()
   document.addEventListener('click', handleClickOutside)
   // Poll notifications every 30s
