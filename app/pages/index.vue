@@ -492,8 +492,13 @@ watch(() => authStore.token, () => {
 })
 
 const loadLibrary = async () => {
+  const markSaved = () => {
+    savedAtLoad.value = new Set(userLibrary.value.map((e: any) => `${e.movie?.media_type}:${e.movie?.tmdb_id}`))
+  }
+  // What another page already loaded hides saved titles at once; the fresh copy follows.
+  if (userLibrary.value.length) markSaved()
   await library.load()
-  savedAtLoad.value = new Set(userLibrary.value.map((e: any) => `${e.movie?.media_type}:${e.movie?.tmdb_id}`))
+  markSaved()
 }
 
 const isInWatchlist = (item: any) => !!library.statusOf(item)

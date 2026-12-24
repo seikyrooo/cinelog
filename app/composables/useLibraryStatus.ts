@@ -1,20 +1,29 @@
 // The signed-in user's library, keyed by TMDB id and type, so posters can show
-// whether a title is already saved.
+// whether a title is already saved. Every page shares one copy: a page shows
+// what is already known straight away and load() refreshes it behind that.
 export const useLibraryStatus = () => {
   const auth = useAuthStore()
-  const entries = ref<Record<string, any>>({})
+  const entries = useState<Record<string, any>>('library-status', () => ({}))
+  const owner = useState<string | null>('library-status-owner', () => null)
 
   const key = (id: number | string, type?: string) => `${type || 'movie'}:${id}`
 
   const load = async () => {
-    entries.value = {}
+    // Another account's titles never show, not even while the new ones load.
+    if (owner.value !== auth.token) {
+      entries.value = {}
+      owner.value = auth.token
+    }
     if (!auth.token) return
     const res: any = await $fetch(useApiUrl('/api/me/library'), {
       headers: { Authorization: `Bearer ${auth.token}` }
     }).catch(() => null)
-    for (const entry of res?.data || []) {
-      entries.value[key(entry.movie?.tmdb_id, entry.movie?.media_type)] = entry
+    if (!res) return
+    const next: Record<string, any> = {}
+    for (const entry of res.data || []) {
+      next[key(entry.movie?.tmdb_id, entry.movie?.media_type)] = entry
     }
+    entries.value = next
   }
 
   const statusOf = (item: any) => entries.value[key(item.id || item.tmdb_id, item.media_type)] || null
