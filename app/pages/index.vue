@@ -9,43 +9,6 @@
       <button v-if="toastUndo" class="toast-undo" @click="runUndo">Undo</button>
     </div>
 
-    <!-- Signed in: what to watch next, before anything to discover -->
-    <section v-if="authStore.isAuth && !isSearchMode && upNext.length" class="home-next" aria-label="Continue watching">
-      <div v-if="upNext.length" class="next-block">
-        <div class="next-head">
-          <h2>Continue watching</h2>
-          <NuxtLink v-if="airingSoon.length" to="/watchlist?tab=upcoming" class="next-all">
-            {{ airingSoon.length }} coming up →
-          </NuxtLink>
-          <NuxtLink v-else to="/watchlist" class="next-all">Library →</NuxtLink>
-        </div>
-        <ul class="next-list">
-          <li v-for="entry in upNext" :key="entry.id" class="next-item">
-            <button class="next-poster" :aria-label="`Open ${entry.movie?.title}`" @click="openSaveModal({ ...entry.movie, id: entry.movie?.tmdb_id })">
-              <img :src="getImageUrl(entry.movie)" alt="" loading="lazy" @error="onImageError" />
-            </button>
-            <div class="next-body">
-              <span class="next-title">{{ entry.movie?.title }}</span>
-              <span class="next-meta">
-                Episode {{ (entry.episodes_watched || 0) + 1 }}<template v-if="entryTotal(entry)"> of {{ entryTotal(entry) }}</template>
-              </span>
-              <span v-if="entryTotal(entry)" class="next-track">
-                <span class="next-fill" :style="{ width: `${Math.min(100, ((entry.episodes_watched || 0) / entryTotal(entry)) * 100)}%` }"></span>
-              </span>
-            </div>
-            <button
-              class="next-mark"
-              :disabled="markingId === entry.id"
-              :aria-label="`Mark episode ${(entry.episodes_watched || 0) + 1} of ${entry.movie?.title} as watched`"
-              @click="markNextEpisode(entry)"
-            >
-              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
-            </button>
-          </li>
-        </ul>
-      </div>
-
-    </section>
 
     <section 
       v-if="featuredShow && !isSearchMode" 
@@ -86,16 +49,56 @@
               </svg>
               <span>Details</span>
             </button>
-            <button @click="openSaveModal(featuredShow)" class="btn-secondary btn-hero-info">
+            <button v-if="getUserMediaStatus(featuredShow)" class="btn-secondary btn-hero-info" @click="openSaveModal(featuredShow)">
+              <span>{{ entryLabel(getUserMediaStatus(featuredShow)) }}</span>
+            </button>
+            <button v-else class="btn-secondary btn-hero-info" @click="quickAddToWatchlist(featuredShow)">
               <svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                 <line x1="12" y1="5" x2="12" y2="19"></line>
                 <line x1="5" y1="12" x2="19" y2="12"></line>
               </svg>
-              <span>Add to Watchlist</span>
+              <span>Want to watch</span>
             </button>
           </div>
         </div>
       </div>
+    </section>
+
+    <section v-if="authStore.isAuth && !isSearchMode && upNext.length" class="home-next" aria-label="Continue watching">
+      <div v-if="upNext.length" class="next-block">
+        <div class="next-head">
+          <h2>Continue watching</h2>
+          <NuxtLink v-if="airingSoon.length" to="/watchlist?tab=upcoming" class="next-all">
+            {{ airingSoon.length }} coming up →
+          </NuxtLink>
+          <NuxtLink v-else to="/watchlist" class="next-all">Library →</NuxtLink>
+        </div>
+        <ul class="next-list">
+          <li v-for="entry in upNext" :key="entry.id" class="next-item">
+            <button class="next-poster" :aria-label="`Open ${entry.movie?.title}`" @click="openSaveModal({ ...entry.movie, id: entry.movie?.tmdb_id })">
+              <img :src="getImageUrl(entry.movie)" alt="" loading="lazy" @error="onImageError" />
+            </button>
+            <div class="next-body">
+              <span class="next-title">{{ entry.movie?.title }}</span>
+              <span class="next-meta">
+                Episode {{ (entry.episodes_watched || 0) + 1 }}<template v-if="entryTotal(entry)"> of {{ entryTotal(entry) }}</template>
+              </span>
+              <span v-if="entryTotal(entry)" class="next-track">
+                <span class="next-fill" :style="{ width: `${Math.min(100, ((entry.episodes_watched || 0) / entryTotal(entry)) * 100)}%` }"></span>
+              </span>
+            </div>
+            <button
+              class="next-mark"
+              :disabled="markingId === entry.id"
+              :aria-label="`Mark episode ${(entry.episodes_watched || 0) + 1} of ${entry.movie?.title} as watched`"
+              @click="markNextEpisode(entry)"
+            >
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="20 6 9 17 4 12"></polyline></svg>
+            </button>
+          </li>
+        </ul>
+      </div>
+
     </section>
 
     <section class="search-section" aria-labelledby="search-heading">
@@ -158,12 +161,22 @@
     <section v-else-if="isSearchMode" class="results-section" aria-labelledby="results-title">
       <div class="results-header">
         <div>
-          <h2 id="results-title">{{ searchResults.length }} Results Found for "{{ searchQuery }}"</h2>
+          <h2 id="results-title">{{ searchResults.length }} {{ searchResults.length === 1 ? 'result' : 'results' }} for "{{ searchQuery }}"</h2>
           <p class="results-sub">Open a title for its overview, cast and episodes.</p>
         </div>
-        <button @click="clearSearch" class="btn-secondary text-sm">
-          <span>Clear search</span>
-        </button>
+        <div class="results-actions">
+          <label class="results-sort">
+            <span>Order</span>
+            <select v-model="searchSort" @change="handleSearch">
+              <option value="relevant">Best match</option>
+              <option value="popular">Most popular</option>
+              <option value="newest">Newest</option>
+            </select>
+          </label>
+          <button @click="clearSearch" class="btn-secondary text-sm">
+            <span>Clear search</span>
+          </button>
+        </div>
       </div>
 
       <div v-if="searchResults.length === 0" class="empty-state surface" role="status">
@@ -245,7 +258,7 @@
         id="shelf-trending"
         title="Trending now"
         subtitle="Movies and shows getting the most attention on TMDB this week"
-        :items="trendingList"
+        :items="unsaved(trendingList)"
         :status-of="getUserMediaStatus"
         :quick-add="authStore.isAuth"
         @open="openSaveModal"
@@ -279,7 +292,7 @@
         id="shelf-movies"
         title="Popular movies"
         subtitle="Most popular on TMDB right now"
-        :items="popularMovies"
+        :items="unsaved(popularMovies)"
         :status-of="getUserMediaStatus"
         :quick-add="authStore.isAuth"
         @open="openSaveModal"
@@ -290,7 +303,7 @@
         id="shelf-tv"
         title="Popular series"
         subtitle="Most popular shows on TMDB right now"
-        :items="popularShows"
+        :items="unsaved(popularShows)"
         :status-of="getUserMediaStatus"
         :quick-add="authStore.isAuth"
         @open="openSaveModal"
@@ -322,7 +335,7 @@
         id="shelf-toprated"
         title="Top rated"
         subtitle="Highest TMDB user scores"
-        :items="topRatedList"
+        :items="unsaved(topRatedList)"
         :status-of="getUserMediaStatus"
         :quick-add="authStore.isAuth"
         @open="openSaveModal"
@@ -357,6 +370,7 @@ const isSearching = ref(false)
 const isSearchMode = ref(false)
 const searchResults = ref<any[]>([])
 const toastMessage = ref('')
+const searchSort = ref<'relevant' | 'popular' | 'newest'>('relevant')
 
 // Shown until the first TMDB response arrives
 const DEFAULT_TRENDING = [
@@ -454,7 +468,14 @@ const trendingList = ref<any[]>([...DEFAULT_TRENDING])
 const popularMovies = ref<any[]>([...DEFAULT_TRENDING.filter(m => m.media_type === 'movie')])
 const popularShows = ref<any[]>([...DEFAULT_TRENDING.filter(m => m.media_type === 'tv')])
 const topRatedList = ref<any[]>([...DEFAULT_TRENDING])
-const featuredShow = ref<any>(DEFAULT_TRENDING[0])
+// Titles already in the library when the page loaded stay out of the shelves
+// and the spotlight; ones saved during this visit stay, showing their status.
+const savedAtLoad = ref(new Set<string>())
+const unsaved = (items: any[]) => items.filter((i) => !savedAtLoad.value.has(`${i.media_type}:${i.id}`))
+const featuredShow = computed(() => {
+  const pool = unsaved(trendingList.value)
+  return pool.find((item: any) => item.backdrop_path) || pool[0] || null
+})
 
 const mediaTypes = [
   { label: 'All', value: 'all' },
@@ -595,6 +616,7 @@ const loadUserWatchlistMap = async () => {
       }
     }
     userWatchlistMap.value = map
+    savedAtLoad.value = new Set(list.map((e: any) => `${e.movie?.media_type}:${e.movie?.tmdb_id}`))
   } catch (err) {
     console.error('Failed to load user watchlist map:', err)
   }
@@ -744,7 +766,6 @@ const loadDiscoveryFeeds = async () => {
     if (topRatedRes?.data?.length > 0) topRatedList.value = topRatedRes.data
 
     if (trendingList.value.length > 0) {
-      featuredShow.value = trendingList.value.find((item: any) => item.backdrop_path) || trendingList.value[0]
     }
   } catch (err) {
     console.error('Failed to load discovery feeds', err)
@@ -785,7 +806,8 @@ const handleSearch = async () => {
     const res: any = await $fetch(useApiUrl('/api/search'), {
       params: {
         q: query,
-        type: selectedType.value
+        type: selectedType.value,
+        sort: searchSort.value
       }
     })
     searchResults.value = res.data || []
@@ -1705,5 +1727,29 @@ const rememberEntry = (entry: any) => {
   font: inherit;
   font-weight: 800;
   cursor: pointer;
+}
+
+.results-actions {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+}
+
+.results-sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-muted);
+  font-size: 0.8rem;
+}
+
+.results-sort select {
+  padding: 7px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-subtle);
+  background: var(--bg-surface);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.85rem;
 }
 </style>
