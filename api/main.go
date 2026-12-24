@@ -201,6 +201,7 @@ func registerAppRoutes(r fiber.Router, authLimiter fiber.Handler) {
 	r.Get("/discover", controllers.GetDiscover)
 	r.Get("/search", controllers.SearchMovies)
 	r.Get("/detail", controllers.GetMediaDetail)
+	r.Get("/movie/collection", controllers.GetMovieCollection)
 	r.Get("/tv/season", controllers.GetTVSeasonEpisodes)
 	r.Get("/watch-providers", controllers.GetWatchProviders)
 	r.Get("/universes", controllers.GetUniverses)

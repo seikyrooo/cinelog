@@ -5,6 +5,7 @@ import (
 	"fmt"
 	"net/http"
 	"net/url"
+	"sort"
 	"strconv"
 	"strings"
 	"sync"
@@ -256,84 +257,50 @@ func SearchMovies(c *fiber.Ctx) error {
 	})
 }
 
+const detailTTL = 6 * time.Hour
+
+type castMember struct {
+	Name        string `json:"name"`
+	Character   string `json:"character"`
+	ProfilePath string `json:"profile_path"`
+}
+
+// GetMediaDetail returns a TMDB title with its credits, trailer, age rating and
+// seasons. The answer is cached; when TMDB is down the library copy is used.
 func GetMediaDetail(c *fiber.Ctx) error {
 	id, ok := positiveIntQuery(c, "id", "")
 	if !ok {
 		return c.Status(400).JSON(fiber.Map{"error": "Parameter 'id' must be a positive number"})
 	}
-
 	mediaType := c.Query("type", "movie")
-	apiKey := getTMDBApiKey()
-
-	var tmdbURL string
-	if mediaType == "tv" {
-		tmdbURL = fmt.Sprintf("https://api.themoviedb.org/3/tv/%d?append_to_response=credits&api_key=%s", id, apiKey)
-	} else {
-		tmdbURL = fmt.Sprintf("https://api.themoviedb.org/3/movie/%d?append_to_response=credits&api_key=%s", id, apiKey)
+	if mediaType != "tv" {
+		mediaType = "movie"
 	}
 
-	resp, err := tmdbHttpClient.Get(tmdbURL)
-	if err != nil || resp.StatusCode != 200 {
-		if resp != nil {
-			resp.Body.Close()
-		}
-		// Attempt to load from database cache
+	key := fmt.Sprintf("detail:%s:%d", mediaType, id)
+	if cached, ok := getFromCache(key); ok {
+		return c.JSON(fiber.Map{"success": true, "data": cached})
+	}
+
+	extras := "credits,videos,release_dates"
+	if mediaType == "tv" {
+		extras = "credits,videos,content_ratings"
+	}
+	var detail models.TMDBDetail
+	if err := tmdbGet(fmt.Sprintf("/%s/%d", mediaType, id), url.Values{"append_to_response": {extras}}, &detail); err != nil {
 		var localMedia models.Media
-		if errDb := database.DB.Where("(tmdb_id = ? OR id = ?) AND media_type = ?", id, id, mediaType).First(&localMedia).Error; errDb == nil {
+		if database.DB.Where("tmdb_id = ? AND media_type = ?", id, mediaType).First(&localMedia).Error == nil {
 			return c.JSON(fiber.Map{"success": true, "data": localMedia})
 		}
 		return c.Status(404).JSON(fiber.Map{"error": "Media details not available"})
 	}
-	defer resp.Body.Close()
 
-	var detail models.TMDBDetail
-	if err := json.NewDecoder(resp.Body).Decode(&detail); err != nil {
-		return c.Status(500).JSON(fiber.Map{"error": "Failed to parse media details from TMDB"})
-	}
-
-	// With the detail at hand, fill in runtime and genres for the library copy.
+	// With the detail at hand, fill in what the library copy is missing.
 	var stored models.Media
 	if database.DB.Where("tmdb_id = ? AND media_type = ?", id, mediaType).First(&stored).Error == nil {
 		_ = applyDetailMetadata(&stored, detail)
+		healStoredMedia(stored, detail)
 	}
-
-	var director string
-	if mediaType == "tv" {
-		var creators []string
-		for _, creator := range detail.CreatedBy {
-			if creator.Name != "" {
-				creators = append(creators, creator.Name)
-			}
-		}
-		if len(creators) > 0 {
-			director = strings.Join(creators, ", ")
-		} else if detail.Credits != nil {
-			for _, crew := range detail.Credits.Crew {
-				if crew.Job == "Executive Producer" || crew.Job == "Director" || crew.Job == "Writer" {
-					director = crew.Name
-					break
-				}
-			}
-		}
-	} else if detail.Credits != nil {
-		for _, crew := range detail.Credits.Crew {
-			if crew.Job == "Director" {
-				director = crew.Name
-				break
-			}
-		}
-	}
-
-	var topCast []string
-	if detail.Credits != nil {
-		for i, cast := range detail.Credits.Cast {
-			if i >= 5 {
-				break
-			}
-			topCast = append(topCast, cast.Name)
-		}
-	}
-	castStr := strings.Join(topCast, ", ")
 
 	title := detail.Title
 	if title == "" {
@@ -344,76 +311,163 @@ func GetMediaDetail(c *fiber.Ctx) error {
 		releaseDate = detail.FirstAirDate
 	}
 
-	var nextAirDate string
-	var nextEpsName string
+	var nextAirDate, nextEpsName string
 	if detail.NextEpisodeToAir != nil {
 		nextAirDate = detail.NextEpisodeToAir.AirDate
 		nextEpsName = detail.NextEpisodeToAir.Name
 	}
 
-	var seasonsList []models.TMDBSeasonItem
+	seasons := []models.TMDBSeasonItem{}
 	for _, s := range detail.Seasons {
 		if s.SeasonNumber > 0 {
-			seasonsList = append(seasonsList, s)
+			seasons = append(seasons, s)
 		}
 	}
 
-	// Auto-heal/sync movie in local database if it already exists with missing metadata
-	go func(tmdbID int, poster, backdrop, overview, relDate, status string, seasons, episodes int) {
-		var m models.Movie
-		if err := database.DB.Where("tmdb_id = ?", tmdbID).First(&m).Error; err == nil {
-			updated := false
-			if poster != "" && (m.PosterPath == "" || m.PosterPath != poster) {
-				m.PosterPath = poster
-				updated = true
+	castList := []castMember{}
+	var topCast []string
+	if detail.Credits != nil {
+		for i, m := range detail.Credits.Cast {
+			if i >= 12 {
+				break
 			}
-			if backdrop != "" && (m.BackdropPath == "" || m.BackdropPath != backdrop) {
-				m.BackdropPath = backdrop
-				updated = true
-			}
-			if overview != "" && m.Overview == "" {
-				m.Overview = overview
-				updated = true
-			}
-			if seasons > 0 && m.TotalSeasons == 0 {
-				m.TotalSeasons = seasons
-				updated = true
-			}
-			if episodes > 0 && m.TotalEpisodes == 0 {
-				m.TotalEpisodes = episodes
-				updated = true
-			}
-			if status != "" && m.MediaStatus == "" {
-				m.MediaStatus = status
-				updated = true
-			}
-			if updated {
-				database.DB.Save(&m)
+			castList = append(castList, castMember{m.Name, m.Character, m.ProfilePath})
+			if i < 5 {
+				topCast = append(topCast, m.Name)
 			}
 		}
-	}(detail.ID, detail.PosterPath, detail.BackdropPath, detail.Overview, releaseDate, detail.Status, detail.NumberOfSeasons, detail.NumberOfEpisodes)
+	}
 
-	return c.JSON(fiber.Map{
-		"success": true,
-		"data": fiber.Map{
-			"id":                detail.ID,
-			"title":             title,
-			"overview":          detail.Overview,
-			"poster_path":       detail.PosterPath,
-			"backdrop_path":     detail.BackdropPath,
-			"release_date":      releaseDate,
-			"vote_average":      detail.VoteAverage,
-			"media_type":        mediaType,
-			"director":          director,
-			"cast":              castStr,
-			"total_seasons":     detail.NumberOfSeasons,
-			"total_episodes":    detail.NumberOfEpisodes,
-			"next_air_date":     nextAirDate,
-			"next_episode_name": nextEpsName,
-			"media_status":      detail.Status,
-			"seasons":           seasonsList,
-		},
+	genres := []string{}
+	for _, g := range detail.Genres {
+		genres = append(genres, g.Name)
+	}
+
+	certification, certCountry := detail.Certification("ID", "US")
+
+	var trailer fiber.Map
+	if v := detail.Trailer(); v != nil {
+		trailer = fiber.Map{"key": v.Key, "name": v.Name}
+	}
+	var collection fiber.Map
+	if detail.BelongsToCollection != nil && detail.BelongsToCollection.ID > 0 {
+		collection = fiber.Map{"id": detail.BelongsToCollection.ID, "name": detail.BelongsToCollection.Name}
+	}
+
+	data := fiber.Map{
+		"id":                    detail.ID,
+		"title":                 title,
+		"overview":              detail.Overview,
+		"tagline":               detail.Tagline,
+		"poster_path":           detail.PosterPath,
+		"backdrop_path":         detail.BackdropPath,
+		"release_date":          releaseDate,
+		"vote_average":          detail.VoteAverage,
+		"media_type":            mediaType,
+		"director":              creatorOrDirector(detail, mediaType),
+		"cast":                  strings.Join(topCast, ", "),
+		"cast_list":             castList,
+		"genres":                genres,
+		"runtime":               detail.RuntimeMinutes(),
+		"certification":         certification,
+		"certification_country": certCountry,
+		"trailer":               trailer,
+		"collection":            collection,
+		"total_seasons":         detail.NumberOfSeasons,
+		"total_episodes":        detail.NumberOfEpisodes,
+		"next_air_date":         nextAirDate,
+		"next_episode_name":     nextEpsName,
+		"media_status":          detail.Status,
+		"seasons":               seasons,
+	}
+	saveToCache(key, data, detailTTL)
+	return c.JSON(fiber.Map{"success": true, "data": data})
+}
+
+// creatorOrDirector names who made the title: a movie's director, or a
+// series' creators (or, without them, its first producer, director or writer).
+func creatorOrDirector(detail models.TMDBDetail, mediaType string) string {
+	if mediaType == "tv" {
+		var creators []string
+		for _, creator := range detail.CreatedBy {
+			if creator.Name != "" {
+				creators = append(creators, creator.Name)
+			}
+		}
+		if len(creators) > 0 {
+			return strings.Join(creators, ", ")
+		}
+	}
+	if detail.Credits == nil {
+		return ""
+	}
+	for _, crew := range detail.Credits.Crew {
+		if crew.Job == "Director" || (mediaType == "tv" && (crew.Job == "Executive Producer" || crew.Job == "Writer")) {
+			return crew.Name
+		}
+	}
+	return ""
+}
+
+// healStoredMedia updates the library copy of a title with images and counts
+// that changed on TMDB, in the background.
+func healStoredMedia(m models.Media, detail models.TMDBDetail) {
+	go func() {
+		updates := map[string]any{}
+		if detail.PosterPath != "" && m.PosterPath != detail.PosterPath {
+			updates["poster_path"] = detail.PosterPath
+		}
+		if detail.BackdropPath != "" && m.BackdropPath != detail.BackdropPath {
+			updates["backdrop_path"] = detail.BackdropPath
+		}
+		if detail.Overview != "" && m.Overview == "" {
+			updates["overview"] = detail.Overview
+		}
+		if detail.NumberOfSeasons > 0 && m.TotalSeasons == 0 {
+			updates["total_seasons"] = detail.NumberOfSeasons
+		}
+		if detail.NumberOfEpisodes > 0 && m.TotalEpisodes == 0 {
+			updates["total_episodes"] = detail.NumberOfEpisodes
+		}
+		if detail.Status != "" && m.MediaStatus == "" {
+			updates["media_status"] = detail.Status
+		}
+		if len(updates) > 0 {
+			database.DB.Model(&models.Media{}).Where("id = ?", m.ID).Updates(updates)
+		}
+	}()
+}
+
+// GetMovieCollection lists the movies of a TMDB collection (a film series such
+// as "Dune Collection") in release order.
+func GetMovieCollection(c *fiber.Ctx) error {
+	id, ok := positiveIntQuery(c, "id", "")
+	if !ok {
+		return c.Status(400).JSON(fiber.Map{"error": "Parameter 'id' must be a positive number"})
+	}
+	key := fmt.Sprintf("movie-collection:%d", id)
+	if cached, ok := getFromCache(key); ok {
+		return c.JSON(fiber.Map{"success": true, "data": cached})
+	}
+	var col struct {
+		ID    int                `json:"id"`
+		Name  string             `json:"name"`
+		Parts []models.TMDBMedia `json:"parts"`
+	}
+	if err := tmdbGet("/collection/"+strconv.Itoa(id), nil, &col); err != nil {
+		return c.Status(502).JSON(fiber.Map{"error": "Could not reach TMDB"})
+	}
+	parts := sanitizeTMDBResults(col.Parts, "movie")
+	sort.SliceStable(parts, func(i, j int) bool {
+		a, b := parts[i].ReleaseDate, parts[j].ReleaseDate
+		if a == "" || b == "" {
+			return b == "" && a != ""
+		}
+		return a < b
 	})
+	data := fiber.Map{"id": col.ID, "name": col.Name, "parts": parts}
+	saveToCache(key, data, 24*time.Hour)
+	return c.JSON(fiber.Map{"success": true, "data": data})
 }
 
 type TMDBSeasonEpisode struct {

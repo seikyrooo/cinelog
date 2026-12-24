@@ -23,8 +23,9 @@ type TMDBResponse struct {
 }
 
 type TMDBCast struct {
-	Name      string `json:"name"`
-	Character string `json:"character"`
+	Name        string `json:"name"`
+	Character   string `json:"character"`
+	ProfilePath string `json:"profile_path"`
 }
 
 type TMDBCrew struct {
@@ -77,6 +78,92 @@ type TMDBDetail struct {
 	Runtime        int              `json:"runtime,omitempty"`
 	EpisodeRunTime []int            `json:"episode_run_time,omitempty"`
 	Genres         []TMDBGenre      `json:"genres,omitempty"`
+	Tagline        string           `json:"tagline,omitempty"`
+
+	BelongsToCollection *struct {
+		ID   int    `json:"id"`
+		Name string `json:"name"`
+	} `json:"belongs_to_collection"`
+	Videos *struct {
+		Results []TMDBVideo `json:"results"`
+	} `json:"videos"`
+	// Movies carry age ratings in release_dates, series in content_ratings.
+	ReleaseDates *struct {
+		Results []struct {
+			Country string `json:"iso_3166_1"`
+			Dates   []struct {
+				Certification string `json:"certification"`
+			} `json:"release_dates"`
+		} `json:"results"`
+	} `json:"release_dates"`
+	ContentRatings *struct {
+		Results []struct {
+			Country string `json:"iso_3166_1"`
+			Rating  string `json:"rating"`
+		} `json:"results"`
+	} `json:"content_ratings"`
+}
+
+type TMDBVideo struct {
+	Key      string `json:"key"`
+	Name     string `json:"name"`
+	Site     string `json:"site"`
+	Type     string `json:"type"`
+	Official bool   `json:"official"`
+}
+
+// Certification returns the age rating for the first of the countries that
+// has one, and that country's code.
+func (d TMDBDetail) Certification(countries ...string) (rating, country string) {
+	for _, want := range countries {
+		if d.ReleaseDates != nil {
+			for _, r := range d.ReleaseDates.Results {
+				if r.Country != want {
+					continue
+				}
+				for _, rd := range r.Dates {
+					if c := strings.TrimSpace(rd.Certification); c != "" {
+						return c, want
+					}
+				}
+			}
+		}
+		if d.ContentRatings != nil {
+			for _, r := range d.ContentRatings.Results {
+				if r.Country == want && strings.TrimSpace(r.Rating) != "" {
+					return strings.TrimSpace(r.Rating), want
+				}
+			}
+		}
+	}
+	return "", ""
+}
+
+// Trailer picks a YouTube trailer, official ones first, then a teaser.
+func (d TMDBDetail) Trailer() *TMDBVideo {
+	if d.Videos == nil {
+		return nil
+	}
+	var best *TMDBVideo
+	score := func(v TMDBVideo) int {
+		s := 0
+		if v.Type == "Trailer" {
+			s += 2
+		}
+		if v.Official {
+			s++
+		}
+		return s
+	}
+	for i, v := range d.Videos.Results {
+		if v.Site != "YouTube" || v.Key == "" || (v.Type != "Trailer" && v.Type != "Teaser") {
+			continue
+		}
+		if best == nil || score(v) > score(*best) {
+			best = &d.Videos.Results[i]
+		}
+	}
+	return best
 }
 
 type TMDBGenre struct {
