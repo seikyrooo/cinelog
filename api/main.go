@@ -155,6 +155,12 @@ func registerAppRoutes(r fiber.Router, authLimiter fiber.Handler) {
 	meGroup.Get("/library", controllers.GetWatchlist)
 	meGroup.Post("/library", controllers.AddToWatchlist)
 	meGroup.Get("/library/check/:tmdbId", controllers.CheckLibraryItem)
+	meGroup.Get("/collections", controllers.GetMyCollections)
+	meGroup.Post("/collections", controllers.CreateCollection)
+	meGroup.Patch("/collections/:id", controllers.UpdateCollection)
+	meGroup.Delete("/collections/:id", controllers.DeleteCollection)
+	meGroup.Post("/collections/:id/items", controllers.AddCollectionItem)
+	meGroup.Delete("/collections/:id/items/:type/:tmdbId", controllers.RemoveCollectionItem)
 	meGroup.Get("/library/:id", controllers.GetLibraryItem)
 	meGroup.Put("/library/:id", controllers.UpdateWatchlistItem)
 	meGroup.Patch("/library/:id", controllers.UpdateWatchlistItem)
@@ -200,6 +206,8 @@ func registerAppRoutes(r fiber.Router, authLimiter fiber.Handler) {
 	r.Get("/users/:username/following", controllers.GetUserFollowing)
 	r.Get("/users/:username/favorites", controllers.GetPublicFavorites)
 	r.Get("/users/:username/ratings", controllers.GetPublicRatings)
+	r.Get("/users/:username/collections", controllers.GetUserCollections)
+	r.Get("/collections/:id", controllers.GetCollection)
 
 	// Comments of public activity can be read without an account.
 	r.Get("/activity/:id/comments", controllers.GetActivityComments)

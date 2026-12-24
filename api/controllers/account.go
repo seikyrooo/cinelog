@@ -141,6 +141,8 @@ func DeleteAccount(c *fiber.Ctx) error {
 			tx.Where("user_id = ? OR user_media_entry_id IN (?)", userID, entries).Delete(&models.ActivityComment{}),
 			tx.Where("recipient_user_id = ? OR actor_user_id = ?", userID, userID).Delete(&models.Notification{}),
 			tx.Where("follower_user_id = ? OR following_user_id = ?", userID, userID).Delete(&models.UserFollow{}),
+			tx.Where("collection_id IN (?)", tx.Model(&models.Collection{}).Select("id").Where("user_id = ?", userID)).Delete(&models.CollectionItem{}),
+			tx.Where("user_id = ?", userID).Delete(&models.Collection{}),
 			tx.Where("user_id = ?", userID).Delete(&models.UserMediaEntry{}),
 			tx.Delete(&models.User{}, userID),
 		}

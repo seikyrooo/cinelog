@@ -141,6 +141,34 @@ func (EpisodeWatch) TableName() string {
 	return "episode_watches"
 }
 
+// Collection is a named list of titles made by a user, apart from the library.
+type Collection struct {
+	ID          uint      `gorm:"primaryKey" json:"id"`
+	UserID      uint      `gorm:"not null;index" json:"user_id"`
+	Name        string    `gorm:"type:varchar(80);not null" json:"name"`
+	Description string    `gorm:"type:text" json:"description"`
+	IsPublic    bool      `gorm:"not null" json:"is_public"`
+	CreatedAt   time.Time `json:"created_at"`
+	UpdatedAt   time.Time `json:"updated_at"`
+}
+
+func (Collection) TableName() string {
+	return "collections"
+}
+
+type CollectionItem struct {
+	ID           uint      `gorm:"primaryKey" json:"id"`
+	CollectionID uint      `gorm:"not null;uniqueIndex:idx_collection_media" json:"collection_id"`
+	MovieID      uint      `gorm:"not null;uniqueIndex:idx_collection_media" json:"movie_id"`
+	AddedAt      time.Time `gorm:"not null" json:"added_at"`
+
+	Movie Movie `gorm:"foreignKey:MovieID" json:"movie"`
+}
+
+func (CollectionItem) TableName() string {
+	return "collection_items"
+}
+
 type UserFollow struct {
 	ID              uint      `gorm:"primaryKey" json:"id"`
 	FollowerUserID  uint      `gorm:"not null;uniqueIndex:idx_user_follows" json:"follower_user_id"`
