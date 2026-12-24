@@ -29,7 +29,7 @@ class AppColors {
 
   static const Color textPrimary = Color(0xFFF4EFE6);
   static const Color textSecondary = Color(0xFFAAA59B);
-  static const Color textMuted = Color(0xFF78746C);
+  static const Color textMuted = Color(0xFF8A867E);
 
   static const Color borderSubtle = Color(0x14F4EFE6);
   static const Color borderLight = Color(0x29F4EFE6);
