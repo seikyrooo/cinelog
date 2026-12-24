@@ -51,6 +51,25 @@
           <button v-if="entry" class="text-btn quiet" :disabled="isSaving" @click="remove">Remove from library</button>
         </div>
 
+        <div v-if="canRewatch" class="review-block">
+          <button class="picker-toggle" :aria-expanded="rewatchOpen" @click="rewatchOpen = !rewatchOpen">
+            {{ rewatches.length ? `Watched again ${rewatches.length === 1 ? 'once' : `${rewatches.length} times`}` : 'Watched it again?' }}
+            <span aria-hidden="true">{{ rewatchOpen ? '−' : '+' }}</span>
+          </button>
+          <div v-if="rewatchOpen" class="rewatch-body">
+            <form class="rewatch-form" @submit.prevent="logRewatch">
+              <input v-model="rewatchDate" type="date" :max="todayISO()" required aria-label="Date watched" />
+              <button type="submit" :disabled="isSaving">Log a rewatch</button>
+            </form>
+            <ul v-if="rewatches.length" class="rewatch-list">
+              <li v-for="r in rewatches" :key="r.id">
+                {{ formatDay(r.watched_at) }}
+                <button :aria-label="`Remove the rewatch on ${formatDay(r.watched_at)}`" @click="removeRewatch(r.id)">×</button>
+              </li>
+            </ul>
+          </div>
+        </div>
+
         <div v-if="entry" class="review-block">
           <button class="picker-toggle" :aria-expanded="reviewOpen" @click="openReview">
             {{ entry.review ? 'Your review' : 'Write a review' }}
@@ -127,7 +146,7 @@ const emit = defineEmits<{
 
 const authStore = useAuthStore()
 const router = useRouter()
-const { getMyCollections, createCollection, addToCollection, removeFromCollection } = useApi()
+const { getMyCollections, createCollection, addToCollection, removeFromCollection, getRewatches, addRewatch, deleteRewatch } = useApi()
 
 const activeItem = ref<any>({ ...props.item })
 const isSaving = ref(false)
@@ -272,6 +291,42 @@ const openReview = () => {
   reviewOpen.value = !reviewOpen.value
   reviewText.value = entry.value?.review || ''
   reviewPublic.value = entry.value?.is_public_feed !== false
+}
+
+const canRewatch = computed(() => !isTv.value && entry.value?.status === 'completed')
+const rewatches = ref<{ id: number; watched_at: string }[]>([])
+const rewatchOpen = ref(false)
+const todayISO = () => {
+  const d = new Date()
+  return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
+}
+const rewatchDate = ref(todayISO())
+const formatDay = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric' })
+
+watch(() => canRewatch.value && entry.value?.id, async (id) => {
+  rewatches.value = []
+  if (!id) return
+  rewatches.value = (await getRewatches(id).catch(() => null))?.data || []
+}, { immediate: true })
+
+const logRewatch = async () => {
+  if (!entry.value) return
+  isSaving.value = true
+  try {
+    const res = await addRewatch(entry.value.id, rewatchDate.value)
+    rewatches.value = [res.data, ...rewatches.value].sort((a, b) => b.watched_at.localeCompare(a.watched_at))
+    emit('toast', `Rewatch logged for ${formatDay(res.data.watched_at)}`)
+  } catch (err: any) {
+    emit('toast', err?.data?.error || 'Could not log the rewatch.')
+  } finally {
+    isSaving.value = false
+  }
+}
+
+const removeRewatch = async (id: number) => {
+  if (!entry.value) return
+  await deleteRewatch(entry.value.id, id).catch(() => null)
+  rewatches.value = rewatches.value.filter((r) => r.id !== id)
 }
 
 const saveReview = async () => {
@@ -690,5 +745,71 @@ onMounted(async () => {
   color: var(--accent-ink);
   font-weight: 700;
   cursor: pointer;
+}
+
+.rewatch-body {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.rewatch-form {
+  display: flex;
+  gap: 8px;
+}
+
+.rewatch-form input {
+  flex: 1;
+  min-width: 0;
+  padding: 6px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-medium);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.85rem;
+  color-scheme: dark;
+}
+
+.rewatch-form button {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.rewatch-list {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+  list-style: none;
+}
+
+.rewatch-list li {
+  display: inline-flex;
+  align-items: center;
+  gap: 4px;
+  padding: 2px 4px 2px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-subtle);
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.rewatch-list button {
+  border: none;
+  background: none;
+  color: var(--text-muted);
+  font-size: 1rem;
+  line-height: 1;
+  cursor: pointer;
+}
+
+.rewatch-list button:hover {
+  color: var(--accent-warning);
 }
 </style>

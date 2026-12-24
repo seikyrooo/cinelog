@@ -324,6 +324,21 @@ export const useApi = () => {
     headers: authHeaders()
   })
 
+  const getRewatches = (entryId: number) => $fetch<{ success: boolean; data: { id: number; watched_at: string }[] }>(useApiUrl(`/api/me/library/${entryId}/rewatches`), {
+    headers: authHeaders()
+  })
+
+  const addRewatch = (entryId: number, date?: string) => $fetch<{ success: boolean; data: { id: number; watched_at: string } }>(useApiUrl(`/api/me/library/${entryId}/rewatches`), {
+    method: 'POST',
+    headers: authHeaders(),
+    body: date ? { date } : {}
+  })
+
+  const deleteRewatch = (entryId: number, rewatchId: number) => $fetch(useApiUrl(`/api/me/library/${entryId}/rewatches/${rewatchId}`), {
+    method: 'DELETE',
+    headers: authHeaders()
+  })
+
   const getCollection = (id: number | string) => $fetch<{ success: boolean; data: CollectionDetail }>(useApiUrl(`/api/collections/${id}`), {
     headers: authHeaders()
   })
@@ -339,6 +354,9 @@ export const useApi = () => {
     deleteCollection,
     addToCollection,
     removeFromCollection,
+    getRewatches,
+    addRewatch,
+    deleteRewatch,
     getCollection,
     getUserCollections,
     exportLibrary,
