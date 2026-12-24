@@ -7,8 +7,6 @@ Catatan film dan serial TV: daftar tontonan, progres episode, rating 0 sampai 10
 | `api/` | REST API, Go + Fiber + GORM. PostgreSQL lewat `DB_DSN`, atau SQLite kalau `DB_DSN` kosong |
 | `app/` | Web, Nuxt 3 (tanpa SSR) + Pinia |
 | `mobile/` | Aplikasi Android, Flutter |
-| `k8s/` | Manifest Minikube |
-| `.woodpecker/` | Pipeline: test lalu deploy ke Minikube saat `main` berubah |
 
 ## Menjalankan dengan Docker
 
@@ -42,7 +40,6 @@ cd api && go vet ./... && go test ./...
 
 ## Deploy
 
-- Minikube: `./deploy_k8s.sh` membangun kedua image, memuatnya ke Minikube, lalu menerapkan `k8s/`. Rahasia API dibaca dari `k8s/secret.yaml`, yang tidak ikut di repo.
-- Woodpecker menjalankan langkah yang sama per folder, setelah `go test` lolos.
+- Docker: `docker compose up -d --build` di server, dengan `api/.env` dan `app/.env` yang diisi untuk server itu.
 - VPS tanpa container: `deploy-api.sh` (systemd) dan `deploy-fe.sh` (PM2).
 - APK Android dilayani web dari `app/public/downloads/`. File itu tidak masuk repo; buat dengan `flutter build apk --release` di `mobile/`.
