@@ -252,9 +252,34 @@ func FollowUser(c *fiber.Ctx) error {
 	}
 
 	follow := models.UserFollow{FollowerUserID: followerID, FollowingUserID: target.ID}
-	database.DB.Where(follow).FirstOrCreate(&follow)
+	created := database.DB.Where(follow).FirstOrCreate(&follow).RowsAffected > 0
+	if created {
+		notifyFollow(followerID, target.ID)
+	}
 
 	return c.JSON(fiber.Map{"success": true, "message": "User followed successfully", "data": follow})
+}
+
+// notifyFollow tells a user about a new follower. Following again after an
+// unfollow does not add a second unread notice.
+func notifyFollow(followerID, targetID uint) {
+	var actor models.User
+	if err := database.DB.Select("id", "username").First(&actor, followerID).Error; err != nil {
+		return
+	}
+	var pending int64
+	database.DB.Model(&models.Notification{}).
+		Where("recipient_user_id = ? AND actor_user_id = ? AND type = 'follow' AND is_read = false", targetID, followerID).
+		Count(&pending)
+	if pending > 0 {
+		return
+	}
+	database.DB.Create(&models.Notification{
+		RecipientUserID: targetID,
+		ActorUserID:     followerID,
+		Type:            "follow",
+		Message:         fmt.Sprintf("@%s started following you", actor.Username),
+	})
 }
 
 func UnfollowUser(c *fiber.Ctx) error {

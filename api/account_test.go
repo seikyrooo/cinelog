@@ -119,3 +119,21 @@ func TestDeleteAccountRemovesEverythingTiedToIt(t *testing.T) {
 		t.Errorf("token of the deleted account: got %d, want 401", status)
 	}
 }
+
+func TestFollowNotifiesOnceUntilRead(t *testing.T) {
+	app := newTestApp(t)
+	alice := registerAndLogin(t, app, "alice")
+	registerAndLogin(t, app, "bob")
+
+	for _, method := range []string{http.MethodPost, http.MethodDelete, http.MethodPost} {
+		if status, body := call(t, app, method, "/api/me/follow/bob", alice.Token, nil); status != http.StatusOK {
+			t.Fatalf("%s follow: %d %v", method, status, body)
+		}
+	}
+
+	var notes []models.Notification
+	database.DB.Where("type = ?", "follow").Find(&notes)
+	if len(notes) != 1 || notes[0].Message != "@alice started following you" {
+		t.Fatalf("follow notifications = %+v, want one from alice", notes)
+	}
+}

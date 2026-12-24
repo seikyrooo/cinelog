@@ -378,7 +378,9 @@ const handleNotificationClick = async (item: any) => {
     } catch {}
   }
   showNotifDropdown.value = false
-  useRouter().push('/community')
+  const router = useRouter()
+  if (item.type === 'follow' && item.actor?.username) router.push(`/users/${item.actor.username}`)
+  else router.push('/community')
 }
 
 const handleClickOutside = (e: MouseEvent) => {
