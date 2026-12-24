@@ -137,6 +137,8 @@
 import { computed, onMounted, reactive, ref } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 
+definePageMeta({ middleware: 'auth' })
+
 const authStore = useAuthStore()
 const api = useApi()
 const router = useRouter()
@@ -311,11 +313,6 @@ const hydrateForm = () => {
 }
 
 onMounted(async () => {
-  authStore.initAuth()
-  if (!authStore.isAuth) {
-    router.push('/login')
-    return
-  }
 
   hydrateForm()
   try {

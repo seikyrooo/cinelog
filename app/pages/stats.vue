@@ -149,11 +149,11 @@
 <script setup lang="ts">
 import type { UserStats } from '~/composables/useApi'
 
+definePageMeta({ middleware: 'auth' })
+
 useHead({ title: 'Stats · Cinelog' })
 
-const authStore = useAuthStore()
 const api = useApi()
-const router = useRouter()
 
 const stats = ref<UserStats | null>(null)
 const loading = ref(true)
@@ -218,10 +218,6 @@ const load = async (y?: number) => {
 }
 
 onMounted(() => {
-  if (!authStore.isAuth) {
-    router.push('/login')
-    return
-  }
   load()
 })
 </script>

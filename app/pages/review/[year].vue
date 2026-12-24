@@ -119,11 +119,11 @@
 </template>
 
 <script setup lang="ts">
-import { useAuthStore } from '~/stores/auth'
 import type { HighlightTitle, UserStats } from '~/composables/useApi'
 
+definePageMeta({ middleware: 'auth' })
+
 const route = useRoute()
-const authStore = useAuthStore()
 const { getStats } = useApi()
 const { getPosterUrl, onImageError } = useFormatters()
 
@@ -175,11 +175,6 @@ const load = async () => {
 
 watch(year, load)
 onMounted(() => {
-  authStore.initAuth()
-  if (!authStore.isAuth) {
-    navigateTo('/login')
-    return
-  }
   load()
 })
 </script>

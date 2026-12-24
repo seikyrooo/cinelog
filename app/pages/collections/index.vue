@@ -42,12 +42,12 @@
 </template>
 
 <script setup lang="ts">
-import { useAuthStore } from '~/stores/auth'
 import type { CollectionSummary } from '~/composables/useApi'
+
+definePageMeta({ middleware: 'auth' })
 
 useHead({ title: 'Collections · Cinelog' })
 
-const authStore = useAuthStore()
 const { getMyCollections, createCollection } = useApi()
 const universes = ref<any[]>([])
 
@@ -72,11 +72,6 @@ const create = async () => {
 }
 
 onMounted(async () => {
-  authStore.initAuth()
-  if (!authStore.isAuth) {
-    navigateTo('/login')
-    return
-  }
   try {
     collections.value = (await getMyCollections()).data
   } finally {

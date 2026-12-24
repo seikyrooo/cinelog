@@ -113,13 +113,13 @@
 </template>
 
 <script setup lang="ts">
-import { useAuthStore } from '~/stores/auth'
+
+definePageMeta({ middleware: 'auth' })
 
 const { showToast } = useToast()
 
 useHead({ title: 'Watchlist · Cinelog' })
 
-const authStore = useAuthStore()
 const api = useApi()
 const nextEpisode = useNextEpisode()
 const { formatYear } = useFormatters()
@@ -270,11 +270,6 @@ const syncAirDates = async () => {
 }
 
 onMounted(() => {
-  authStore.initAuth()
-  if (!authStore.isAuth) {
-    navigateTo('/login')
-    return
-  }
   fetchLibrary()
 })
 </script>
