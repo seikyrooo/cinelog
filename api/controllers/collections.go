@@ -1,6 +1,8 @@
 package controllers
 
 import (
+	"fmt"
+	"sort"
 	"strconv"
 	"strings"
 	"time"
@@ -69,6 +71,9 @@ func validTitle(t collectionTitle) bool {
 // addTitles puts titles into a collection, skipping ones already in it.
 func addTitles(tx *gorm.DB, collectionID uint, titles []collectionTitle) (created []uint, err error) {
 	now := time.Now()
+	var last int
+	tx.Model(&models.CollectionItem{}).Where("collection_id = ?", collectionID).
+		Select("COALESCE(MAX(position), 0)").Scan(&last)
 	for i, t := range titles {
 		if !validTitle(t) {
 			continue
@@ -81,7 +86,8 @@ func addTitles(tx *gorm.DB, collectionID uint, titles []collectionTitle) (create
 			created = append(created, media.ID)
 		}
 		// Later titles get a later time so a batch keeps its order.
-		item := models.CollectionItem{CollectionID: collectionID, MovieID: media.ID, AddedAt: now.Add(time.Duration(i) * time.Millisecond)}
+		item := models.CollectionItem{CollectionID: collectionID, MovieID: media.ID,
+			AddedAt: now.Add(time.Duration(i) * time.Millisecond), Position: last + i + 1}
 		if err := tx.Clauses(clause.OnConflict{DoNothing: true}).Create(&item).Error; err != nil {
 			return nil, err
 		}
@@ -114,7 +120,7 @@ func collectionSummaries(cols []models.Collection, hasMedia uint) []fiber.Map {
 		database.DB.Model(&models.CollectionItem{}).
 			Joins("JOIN movies ON movies.id = collection_items.movie_id").
 			Where("collection_items.collection_id = ? AND movies.poster_path <> ''", col.ID).
-			Order("collection_items.added_at").Limit(4).
+			Order("collection_items.position, collection_items.added_at").Limit(4).
 			Pluck("movies.poster_path", &posters)
 		row := fiber.Map{
 			"id": col.ID, "name": col.Name, "description": col.Description, "is_public": col.IsPublic,
@@ -297,6 +303,52 @@ func RemoveCollectionItem(c *fiber.Ctx) error {
 	return c.JSON(fiber.Map{"success": true})
 }
 
+// ReorderCollection puts the titles of a collection in the order given as
+// {"order": [{"media_type": "movie", "tmdb_id": 603}, ...]}. Titles left out
+// keep their order after the listed ones.
+func ReorderCollection(c *fiber.Ctx) error {
+	col, ok, err := ownCollection(c)
+	if !ok {
+		return err
+	}
+	var input struct {
+		Order []struct {
+			MediaType string `json:"media_type"`
+			TMDBID    int    `json:"tmdb_id"`
+		} `json:"order"`
+	}
+	if err := c.BodyParser(&input); err != nil || len(input.Order) > maxCollectionItems {
+		return c.Status(400).JSON(fiber.Map{"error": "Invalid order"})
+	}
+	var items []models.CollectionItem
+	database.DB.Preload("Movie").Where("collection_id = ?", col.ID).Order("position, added_at").Find(&items)
+
+	rank := map[string]int{}
+	for i, t := range input.Order {
+		rank[fmt.Sprintf("%s:%d", t.MediaType, t.TMDBID)] = i
+	}
+	sort.SliceStable(items, func(a, b int) bool {
+		ra, okA := rank[fmt.Sprintf("%s:%d", items[a].Movie.MediaType, items[a].Movie.TMDBID)]
+		rb, okB := rank[fmt.Sprintf("%s:%d", items[b].Movie.MediaType, items[b].Movie.TMDBID)]
+		if okA != okB {
+			return okA
+		}
+		return okA && ra < rb
+	})
+	err = database.DB.Transaction(func(tx *gorm.DB) error {
+		for i, it := range items {
+			if err := tx.Model(&models.CollectionItem{}).Where("id = ?", it.ID).Update("position", i+1).Error; err != nil {
+				return err
+			}
+		}
+		return tx.Model(&col).Update("updated_at", time.Now()).Error
+	})
+	if err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": "Could not save the order"})
+	}
+	return c.JSON(fiber.Map{"success": true})
+}
+
 // GetCollection shows a public collection, or a private one to its owner.
 func GetCollection(c *fiber.Ctx) error {
 	id, _ := strconv.Atoi(c.Params("id"))
@@ -311,7 +363,7 @@ func GetCollection(c *fiber.Ctx) error {
 		return c.Status(404).JSON(fiber.Map{"error": "Collection not found"})
 	}
 	var items []models.CollectionItem
-	database.DB.Preload("Movie").Where("collection_id = ?", col.ID).Order("added_at").Find(&items)
+	database.DB.Preload("Movie").Where("collection_id = ?", col.ID).Order("position, added_at").Find(&items)
 
 	titles := make([]fiber.Map, 0, len(items))
 	for _, it := range items {

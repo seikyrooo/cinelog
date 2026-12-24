@@ -10,6 +10,7 @@ import (
 	"cinelog-api/models"
 
 	"github.com/gofiber/fiber/v2"
+	"gorm.io/gorm/clause"
 )
 
 const (
@@ -87,7 +88,13 @@ func GetRecommendations(c *fiber.Ctx) error {
 	var entries []models.UserMediaEntry
 	database.DB.Preload("Movie").Where("user_id = ?", userID).Order("updated_at desc").Find(&entries)
 
+	// Titles in the library and titles the user dismissed are never suggested.
 	owned := map[string]bool{}
+	var dismissed []models.Dismissal
+	database.DB.Where("user_id = ?", userID).Find(&dismissed)
+	for _, d := range dismissed {
+		owned[fmt.Sprintf("%s:%d", d.MediaType, d.TMDBID)] = true
+	}
 	var seeds []models.Media
 	for _, e := range entries {
 		owned[fmt.Sprintf("%s:%d", e.Movie.MediaType, e.Movie.TMDBID)] = true
@@ -115,4 +122,24 @@ func GetRecommendations(c *fiber.Ctx) error {
 		names[i] = s.Title
 	}
 	return c.JSON(fiber.Map{"success": true, "data": rankRecommendations(seeds, lists, owned), "seeds": names})
+}
+
+// DismissRecommendation keeps a title out of the user's recommendations.
+func DismissRecommendation(c *fiber.Ctx) error {
+	userID, err := GetContextUserID(c)
+	if err != nil {
+		return err
+	}
+	var input struct {
+		TMDBID    int    `json:"tmdb_id"`
+		MediaType string `json:"media_type"`
+	}
+	if err := c.BodyParser(&input); err != nil || input.TMDBID <= 0 || (input.MediaType != "movie" && input.MediaType != "tv") {
+		return c.Status(400).JSON(fiber.Map{"error": "A title needs tmdb_id and media_type"})
+	}
+	row := models.Dismissal{UserID: userID, TMDBID: input.TMDBID, MediaType: input.MediaType}
+	if err := database.DB.Clauses(clause.OnConflict{DoNothing: true}).Create(&row).Error; err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": "Could not save that"})
+	}
+	return c.JSON(fiber.Map{"success": true})
 }

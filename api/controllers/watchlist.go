@@ -705,6 +705,7 @@ func DeleteWatchlistItem(c *fiber.Ctx) error {
 	}
 	database.DB.Where("user_media_entry_id = ?", id).Delete(&models.UserTVProgress{})
 	database.DB.Where("user_media_entry_id = ?", id).Delete(&models.EpisodeWatch{})
+	database.DB.Where("user_media_entry_id = ?", id).Delete(&models.Rewatch{})
 
 	return c.JSON(fiber.Map{
 		"message": "Item deleted from watchlist successfully",

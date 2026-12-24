@@ -141,6 +141,26 @@ func (EpisodeWatch) TableName() string {
 	return "episode_watches"
 }
 
+// Rewatch is one more viewing of a title already marked watched.
+type Rewatch struct {
+	ID               uint      `gorm:"primaryKey" json:"id"`
+	UserMediaEntryID uint      `gorm:"not null;index" json:"user_media_entry_id"`
+	WatchedAt        time.Time `gorm:"not null;index" json:"watched_at"`
+}
+
+func (Rewatch) TableName() string {
+	return "rewatches"
+}
+
+// Dismissal is a title the user does not want recommended.
+type Dismissal struct {
+	ID        uint      `gorm:"primaryKey" json:"id"`
+	UserID    uint      `gorm:"not null;uniqueIndex:idx_dismissal" json:"user_id"`
+	TMDBID    int       `gorm:"column:tmdb_id;not null;uniqueIndex:idx_dismissal" json:"tmdb_id"`
+	MediaType string    `gorm:"type:varchar(10);not null;uniqueIndex:idx_dismissal" json:"media_type"`
+	CreatedAt time.Time `json:"created_at"`
+}
+
 // Collection is a named list of titles made by a user, apart from the library.
 type Collection struct {
 	ID          uint      `gorm:"primaryKey" json:"id"`
@@ -161,6 +181,8 @@ type CollectionItem struct {
 	CollectionID uint      `gorm:"not null;uniqueIndex:idx_collection_media" json:"collection_id"`
 	MovieID      uint      `gorm:"not null;uniqueIndex:idx_collection_media" json:"movie_id"`
 	AddedAt      time.Time `gorm:"not null" json:"added_at"`
+	// Position orders the items; rows with the same position fall back to AddedAt.
+	Position int `gorm:"not null;default:0" json:"position"`
 
 	Movie Movie `gorm:"foreignKey:MovieID" json:"movie"`
 }
