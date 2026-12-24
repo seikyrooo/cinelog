@@ -45,6 +45,22 @@ export type CommunityUser = {
   created_at: string
 }
 
+export type UserStats = {
+  total_entries: number
+  by_status: Record<string, number>
+  movies_completed: number
+  series_completed: number
+  episodes_watched: number
+  watch_minutes: number
+  watch_hours: number
+  rated_count: number
+  average_rating: number
+  top_genres: { name: string; count: number }[]
+  rating_distribution: number[]
+  completed_by_month: { month: string; count: number }[]
+  movies_missing_runtime: number
+}
+
 export const useApi = () => {
   const auth = useAuthStore()
 
@@ -160,6 +176,10 @@ export const useApi = () => {
     })
   }
 
+  const getStats = () => $fetch<{ success: boolean; data: UserStats }>(useApiUrl('/api/me/stats'), {
+    headers: authHeaders()
+  })
+
   const getRadar = () => $fetch<{ success: boolean; data: any[] }>(useApiUrl('/api/me/radar'), {
     headers: authHeaders()
   })
@@ -212,6 +232,7 @@ export const useApi = () => {
     getMe,
     updateMe,
     uploadAvatar,
+    getStats,
     getRadar,
     syncRadar,
     getLibrary,
