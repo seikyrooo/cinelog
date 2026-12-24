@@ -38,7 +38,7 @@ func TestYearStatsCountOnlyTitlesFinishedThatYear(t *testing.T) {
 		{Status: "completed", Rating: 8, CompletedAt: at(2026, 2), Movie: movie},
 		{Status: "watching", EpisodesWatched: 30, Movie: series},
 	}
-	st := computeYearStats(entries, 2025, time.UTC)
+	st := computeYearStats(entries, nil, 2025, time.UTC)
 	if st.Year != 2025 || st.MoviesCompleted != 1 || st.SeriesCompleted != 1 || st.EpisodesWatched != 10 {
 		t.Fatalf("2025: %+v", st)
 	}
@@ -50,5 +50,37 @@ func TestYearStatsCountOnlyTitlesFinishedThatYear(t *testing.T) {
 	}
 	if got := finishedYears(entries, time.UTC); len(got) != 2 || got[0] != 2026 || got[1] != 2025 {
 		t.Errorf("finished years = %v, want [2026 2025]", got)
+	}
+}
+
+func TestYearStatsUseEpisodeHistory(t *testing.T) {
+	at := func(y int, m time.Month) time.Time { return time.Date(y, m, 10, 0, 0, 0, 0, time.UTC) }
+	done := at(2026, 3)
+	series := models.Movie{MediaType: "tv", Runtime: 30}
+	entries := []models.UserList{
+		// Started in 2025, finished in March 2026: 4 episodes in 2025, 2 in 2026.
+		{ID: 1, Status: "completed", CompletedAt: &done, EpisodesWatched: 6, TotalEpisodes: 6, Movie: series},
+		// Still running, 3 episodes in 2026.
+		{ID: 2, Status: "watching", EpisodesWatched: 3, Movie: series},
+	}
+	var watches []models.EpisodeWatch
+	for i := 1; i <= 6; i++ {
+		when := at(2025, 11)
+		if i > 4 {
+			when = at(2026, 2)
+		}
+		watches = append(watches, models.EpisodeWatch{UserMediaEntryID: 1, EpisodeIndex: i, WatchedAt: when})
+	}
+	for i := 1; i <= 3; i++ {
+		watches = append(watches, models.EpisodeWatch{UserMediaEntryID: 2, EpisodeIndex: i, WatchedAt: at(2026, 5)})
+	}
+
+	st := computeYearStats(entries, watches, 2026, time.UTC)
+	if st.EpisodesWatched != 5 || st.SeriesCompleted != 1 || st.WatchMinutes != 5*30 {
+		t.Errorf("2026: episodes=%d series=%d minutes=%d, want 5, 1, 150", st.EpisodesWatched, st.SeriesCompleted, st.WatchMinutes)
+	}
+	st = computeYearStats(entries, watches, 2025, time.UTC)
+	if st.EpisodesWatched != 4 || st.SeriesCompleted != 0 {
+		t.Errorf("2025: episodes=%d series=%d, want 4 and 0", st.EpisodesWatched, st.SeriesCompleted)
 	}
 }

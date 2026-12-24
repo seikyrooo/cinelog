@@ -127,6 +127,20 @@ func (UserTVProgress) TableName() string {
 	return "user_tv_progress"
 }
 
+// EpisodeWatch records when one episode of a library entry was marked watched.
+// Episodes are numbered across seasons (1 is the first episode of the series),
+// the same way user_lists.episodes_watched counts them.
+type EpisodeWatch struct {
+	ID               uint      `gorm:"primaryKey" json:"id"`
+	UserMediaEntryID uint      `gorm:"not null;uniqueIndex:idx_entry_episode" json:"user_media_entry_id"`
+	EpisodeIndex     int       `gorm:"not null;uniqueIndex:idx_entry_episode" json:"episode_index"`
+	WatchedAt        time.Time `gorm:"not null;index" json:"watched_at"`
+}
+
+func (EpisodeWatch) TableName() string {
+	return "episode_watches"
+}
+
 type UserFollow struct {
 	ID              uint      `gorm:"primaryKey" json:"id"`
 	FollowerUserID  uint      `gorm:"not null;uniqueIndex:idx_user_follows" json:"follower_user_id"`

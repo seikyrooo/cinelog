@@ -73,7 +73,11 @@ func GetUserStats(c *fiber.Ctx) error {
 		if y < 1900 || y > now.Year() {
 			return c.Status(400).JSON(fiber.Map{"error": "Unknown year"})
 		}
-		stats = computeYearStats(entries, y, now.Location())
+		var watches []models.EpisodeWatch
+		database.DB.Where("user_media_entry_id IN (?)",
+			database.DB.Model(&models.UserList{}).Select("id").Where("user_id = ?", userID)).
+			Find(&watches)
+		stats = computeYearStats(entries, watches, y, now.Location())
 	} else {
 		stats = computeStats(entries, now)
 	}
@@ -185,16 +189,47 @@ func computeStats(entries []models.UserList, now time.Time) userStats {
 	return stats
 }
 
-// computeYearStats covers the titles finished in one year. Episodes of series that
-// are still running have no date of their own, so they are not counted here.
-func computeYearStats(entries []models.UserList, year int, loc *time.Location) userStats {
-	var finished []models.UserList
-	for _, e := range entries {
-		if e.Status == "completed" && e.CompletedAt != nil && e.CompletedAt.In(loc).Year() == year {
-			finished = append(finished, e)
+// computeYearStats covers one calendar year: movies finished in it, and series
+// episodes dated in it by episode_watches. A series with no episode history at
+// all (progress logged before history existed) counts in full in the year it
+// was completed.
+func computeYearStats(entries []models.UserList, watches []models.EpisodeWatch, year int, loc *time.Location) userStats {
+	inYear := map[uint]int{}
+	tracked := map[uint]bool{}
+	for _, w := range watches {
+		tracked[w.UserMediaEntryID] = true
+		if w.WatchedAt.In(loc).Year() == year {
+			inYear[w.UserMediaEntryID]++
 		}
 	}
-	stats := computeStats(finished, time.Date(year, time.December, 1, 0, 0, 0, 0, loc))
+
+	var picked []models.UserList
+	for _, e := range entries {
+		finished := e.Status == "completed" && e.CompletedAt != nil && e.CompletedAt.In(loc).Year() == year
+		if e.Movie.MediaType != "tv" {
+			if finished {
+				picked = append(picked, e)
+			}
+			continue
+		}
+		if !tracked[e.ID] {
+			if finished {
+				picked = append(picked, e)
+			}
+			continue
+		}
+		if inYear[e.ID] == 0 && !finished {
+			continue
+		}
+		e.EpisodesWatched = inYear[e.ID]
+		e.TotalEpisodes = 0
+		if !finished {
+			e.Status = "watching"
+		}
+		picked = append(picked, e)
+	}
+
+	stats := computeStats(picked, time.Date(year, time.December, 1, 0, 0, 0, 0, loc))
 	stats.Year = year
 	return stats
 }

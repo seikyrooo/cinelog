@@ -58,6 +58,7 @@ func ConnectDB() {
 		&models.MediaEpisode{},
 		&models.UserMediaEntry{},
 		&models.UserTVProgress{},
+		&models.EpisodeWatch{},
 		&models.UserFollow{},
 		&models.ActivityLike{},
 		&models.ActivityComment{},

@@ -137,3 +137,42 @@ func TestFollowNotifiesOnceUntilRead(t *testing.T) {
 		t.Fatalf("follow notifications = %+v, want one from alice", notes)
 	}
 }
+
+func TestEpisodeHistoryFollowsProgress(t *testing.T) {
+	app := newTestApp(t)
+	alice := registerAndLogin(t, app, "alice")
+
+	status, body := call(t, app, http.MethodPost, "/api/me/library", alice.Token, map[string]any{
+		"tmdb_id": 1399, "media_type": "tv", "title": "Game of Thrones", "status": "watching",
+		"episodes_watched": 2, "total_episodes": 73,
+	})
+	if status != http.StatusOK && status != http.StatusCreated {
+		t.Fatalf("add: %d %v", status, body)
+	}
+	var entry models.UserMediaEntry
+	database.DB.Where("user_id = ?", alice.ID).First(&entry)
+
+	history := func() []int {
+		var idx []int
+		database.DB.Model(&models.EpisodeWatch{}).Where("user_media_entry_id = ?", entry.ID).Order("episode_index").Pluck("episode_index", &idx)
+		return idx
+	}
+	setTo := func(n int) {
+		path := fmt.Sprintf("/api/me/library/%d/set-progress", entry.ID)
+		if status, body := call(t, app, http.MethodPut, path, alice.Token, map[string]int{"episodes_watched": n}); status != http.StatusOK {
+			t.Fatalf("set progress %d: %d %v", n, status, body)
+		}
+	}
+
+	if got := history(); len(got) != 0 {
+		t.Fatalf("episodes logged when the title was added have no date, got %v", got)
+	}
+	setTo(5)
+	if got := history(); fmt.Sprint(got) != "[3 4 5]" {
+		t.Fatalf("after 2 -> 5: %v, want [3 4 5]", got)
+	}
+	setTo(3)
+	if got := history(); fmt.Sprint(got) != "[3]" {
+		t.Fatalf("after 5 -> 3: %v, want [3]", got)
+	}
+}

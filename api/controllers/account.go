@@ -136,6 +136,7 @@ func DeleteAccount(c *fiber.Ctx) error {
 		entries := tx.Model(&models.UserMediaEntry{}).Select("id").Where("user_id = ?", userID)
 		steps := []*gorm.DB{
 			tx.Where("user_media_entry_id IN (?)", entries).Delete(&models.UserTVProgress{}),
+			tx.Where("user_media_entry_id IN (?)", entries).Delete(&models.EpisodeWatch{}),
 			tx.Where("user_id = ? OR user_media_entry_id IN (?)", userID, entries).Delete(&models.ActivityLike{}),
 			tx.Where("user_id = ? OR user_media_entry_id IN (?)", userID, entries).Delete(&models.ActivityComment{}),
 			tx.Where("recipient_user_id = ? OR actor_user_id = ?", userID, userID).Delete(&models.Notification{}),

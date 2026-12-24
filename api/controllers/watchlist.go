@@ -126,9 +126,12 @@ func syncTVProgress(userList *models.UserList) {
 
 	var existing models.UserTVProgress
 	if err := database.DB.Where("user_media_entry_id = ?", userList.ID).First(&existing).Error; err != nil {
+		// The first progress row is the starting point; when those episodes were
+		// watched is unknown, so they get no history.
 		database.DB.Create(&progress)
 		return
 	}
+	recordEpisodeWatches(userList.ID, existing.EpisodesWatched, userList.EpisodesWatched, now)
 
 	existing.CurrentSeason = progress.CurrentSeason
 	existing.CurrentEpisode = progress.CurrentEpisode
@@ -136,6 +139,22 @@ func syncTVProgress(userList *models.UserList) {
 	existing.LastWatchedAt = progress.LastWatchedAt
 	existing.UpdatedAt = now
 	database.DB.Save(&existing)
+}
+
+// recordEpisodeWatches keeps episode_watches in step with a progress change from
+// `from` to `to` episodes: new episodes are dated now, unmarked ones are removed.
+func recordEpisodeWatches(entryID uint, from, to int, now time.Time) {
+	if to < from {
+		database.DB.Where("user_media_entry_id = ? AND episode_index > ?", entryID, to).Delete(&models.EpisodeWatch{})
+		return
+	}
+	rows := make([]models.EpisodeWatch, 0, to-from)
+	for i := from + 1; i <= to; i++ {
+		rows = append(rows, models.EpisodeWatch{UserMediaEntryID: entryID, EpisodeIndex: i, WatchedAt: now})
+	}
+	if len(rows) > 0 {
+		database.DB.Clauses(clause.OnConflict{DoNothing: true}).CreateInBatches(rows, 200)
+	}
 }
 
 // AddToWatchlist creates or updates a movie/tv item in DB & user's list
@@ -650,6 +669,7 @@ func DeleteWatchlistItem(c *fiber.Ctx) error {
 		return c.Status(404).JSON(fiber.Map{"error": "Watchlist item not found"})
 	}
 	database.DB.Where("user_media_entry_id = ?", id).Delete(&models.UserTVProgress{})
+	database.DB.Where("user_media_entry_id = ?", id).Delete(&models.EpisodeWatch{})
 
 	return c.JSON(fiber.Map{
 		"message": "Item deleted from watchlist successfully",
