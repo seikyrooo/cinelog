@@ -16,15 +16,17 @@
     </div>
 
     <div v-if="(tab === 'tv' || tab === 'movie') && ofType.length" class="list-tools">
-      <input
-        v-model="filterText"
-        type="search"
-        class="list-filter"
-        :placeholder="tab === 'tv' ? 'Filter shows by title' : 'Filter movies by title'"
-        aria-label="Filter by title"
-      />
-      <label class="list-sort">
-        <span>Sort</span>
+      <label class="list-filter glass">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8" /><line x1="21" y1="21" x2="16.65" y2="16.65" /></svg>
+        <input
+          v-model="filterText"
+          type="search"
+          placeholder="Filter by title"
+          aria-label="Filter by title"
+        />
+      </label>
+      <label class="list-sort glass">
+        <span class="visually-hidden">Sort by</span>
         <select v-model="sortBy">
           <option value="recent">Last watched</option>
           <option value="added">Recently added</option>
@@ -190,6 +192,13 @@ const list = computed({
 })
 const current = computed(() => sections.value.find((s) => s.key === list.value) || sections.value[0])
 
+// The first title in the open list lights the page behind the glass.
+const setAmbient = useAmbient()
+watchEffect(() => {
+  const lit = (tab.value === 'tv' || tab.value === 'movie') && current.value?.items.find((e: any) => e.movie?.backdrop_path)
+  setAmbient(lit ? `https://image.tmdb.org/t/p/w300${lit.movie.backdrop_path}` : '')
+})
+
 const upcomingCount = computed(() => {
   const now = new Date().toISOString().slice(0, 10)
   return watchlist.value.filter((e) => {
@@ -331,37 +340,86 @@ onMounted(() => {
 .list-filter {
   flex: 1;
   min-width: 0;
-  padding: 9px 12px;
-  border-radius: 8px;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 16px;
+  border-radius: var(--radius-control);
+  color: var(--text-muted);
+}
+
+.list-filter svg {
+  width: 16px;
+  height: 16px;
+  flex-shrink: 0;
+}
+
+.list-filter input {
+  flex: 1;
+  min-width: 0;
+  padding: 10px 0;
+  border: none;
+  background: transparent;
   color: var(--text-primary);
   font: inherit;
   font-size: 0.88rem;
 }
 
-.list-filter:focus,
+.list-filter input:focus,
 .list-sort select:focus {
   outline: none;
-  border-color: var(--accent);
+  box-shadow: none !important;
+}
+
+.list-filter:focus-within,
+.list-sort:focus-within {
+  box-shadow: var(--glass-rim), 0 0 0 2px var(--accent), var(--glass-drop);
 }
 
 .list-sort {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  color: var(--text-muted);
-  font-size: 0.8rem;
+  position: relative;
+  flex-shrink: 0;
+  border-radius: var(--radius-control);
+}
+
+/* A chevron drawn over the native arrow, which the appearance reset hides. */
+.list-sort::before {
+  content: '';
+  position: absolute;
+  top: 50%;
+  right: 16px;
+  width: 7px;
+  height: 7px;
+  border-right: 2px solid var(--text-secondary);
+  border-bottom: 2px solid var(--text-secondary);
+  transform: translateY(-70%) rotate(45deg);
+  pointer-events: none;
 }
 
 .list-sort select {
-  padding: 8px 10px;
-  border-radius: 8px;
-  border: 1px solid var(--border-subtle);
-  background: var(--bg-surface);
+  appearance: none;
+  padding: 10px 38px 10px 16px;
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
   color: var(--text-primary);
   font: inherit;
-  font-size: 0.85rem;
+  font-size: 0.86rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.list-sort option {
+  background: var(--bg-surface);
+}
+
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
 }
 
 .list-chips {
