@@ -6,55 +6,66 @@
       <div class="hero-backdrop-banner" :style="{ backgroundImage: `url(${backdropUrl})` }">
         <div class="hero-backdrop-gradient">
           <div class="hero-media-info">
-            <div class="banner-badges">
-              <span :class="['badge', isTv ? 'badge-tv' : 'badge-movie']">{{ isTv ? 'TV Show' : 'Movie' }}</span>
-              <span v-if="voteAverage" class="hero-rating-badge">
-                <svg class="icon-star-gold" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                </svg>
-                {{ voteAverage.toFixed(1) }} / 10 TMDB
-              </span>
-              <span v-if="userRating && userRating > 0" class="hero-rating-badge user-rating-hero-badge">{{ userRating }} / 10 yours</span>
-            </div>
             <h2 class="hero-media-title">{{ title }}</h2>
-            <p class="hero-media-subtitle">
-              {{ year }}<span v-if="status"> • {{ status }}</span>
+            <p v-if="detail?.tagline" class="hero-tagline">{{ detail.tagline }}</p>
+            <p class="hero-meta">
+              <span v-for="(part, n) in metaParts" :key="n" :class="part.cls">{{ part.text }}</span>
             </p>
+            <a
+              v-if="detail?.trailer?.key"
+              class="trailer-btn"
+              :href="`https://www.youtube.com/watch?v=${detail.trailer.key}`"
+              target="_blank"
+              rel="noopener"
+            >
+              <svg viewBox="0 0 24 24" fill="currentColor" aria-hidden="true"><polygon points="6 4 20 12 6 20 6 4" /></svg>
+              Watch trailer
+            </a>
           </div>
         </div>
       </div>
-
       <div class="detail-body wide-grid">
         <div class="detail-left-col">
           <img :src="posterUrl" :alt="title" class="detail-poster-img" @error="onImageError" />
 
           <slot v-if="!wide" name="actions" />
 
-          <div v-if="loadingMeta" class="loading-state">
-            <div class="spinner"></div>
-            <span>Loading cast...</span>
-          </div>
-          <div v-else-if="director || cast || isTv" class="meta-info-box surface">
-            <p v-if="director">
-              <strong>Director / Creator:</strong> <br>
-              <span class="highlight-text">{{ director }}</span>
-            </p>
-            <p v-if="cast">
-              <strong>Main Cast:</strong> <br>
-              {{ cast }}
-            </p>
-            <p v-if="isTv">
-              <strong>Total Episodes:</strong> {{ totalEpisodes || 'TBA' }} eps ({{ seasonsCount }} season{{ seasonsCount > 1 ? 's' : '' }})
-            </p>
-          </div>
+          <p v-if="director" class="made-by">
+            <span>{{ isTv ? 'Created by' : 'Directed by' }}</span>
+            {{ director }}
+          </p>
         </div>
 
         <div class="detail-right-col">
           <div v-if="wide" class="actions-top">
             <slot name="actions" />
           </div>
-          <h4 class="section-subtitle">Overview</h4>
           <p class="overview-text">{{ overview || 'No overview yet.' }}</p>
+
+          <section v-if="castList.length" class="detail-section" aria-label="Cast">
+            <h4 class="section-subtitle">Cast</h4>
+            <ul class="cast-row">
+              <li v-for="person in castList" :key="person.name + person.character">
+                <img v-if="person.profile_path" :src="`https://image.tmdb.org/t/p/w185${person.profile_path}`" alt="" loading="lazy" />
+                <span v-else class="cast-initials" aria-hidden="true">{{ initials(person.name) }}</span>
+                <strong>{{ person.name }}</strong>
+                <span>{{ person.character }}</span>
+              </li>
+            </ul>
+          </section>
+
+          <section v-if="series && series.parts.length > 1" class="detail-section" aria-label="Film series">
+            <h4 class="section-subtitle">{{ series.name }}</h4>
+            <ul class="series-row">
+              <li v-for="(part, n) in series.parts" :key="part.id">
+                <button :class="{ current: part.id === media?.id }" :disabled="part.id === media?.id" @click="emit('open-title', { ...part, media_type: 'movie' })">
+                  <img :src="getPosterUrl(part)" alt="" loading="lazy" @error="onImageError" />
+                  <span class="series-name">{{ n + 1 }}. {{ part.title }}</span>
+                  <span class="series-year">{{ formatYear(part.release_date) || 'Not dated yet' }}</span>
+                </button>
+              </li>
+            </ul>
+          </section>
 
           <div v-if="isTv" class="seasons-section">
             <div class="section-header-row">
@@ -64,12 +75,13 @@
 
             <div class="season-chips">
               <button
-                v-for="s in seasonsCount"
-                :key="s"
-                :class="['season-chip', { active: selectedSeason === s }]"
-                @click="emit('select-season', s)"
+                v-for="s in seasonList"
+                :key="s.number"
+                :class="['season-chip', { active: selectedSeason === s.number }]"
+                @click="emit('select-season', s.number)"
               >
-                Season {{ s }}
+                <strong>Season {{ s.number }}</strong>
+                <span v-if="s.episodes || s.year">{{ [s.episodes && `${s.episodes} eps`, s.year].filter(Boolean).join(' · ') }}</span>
               </button>
             </div>
 
@@ -141,26 +153,20 @@ const props = withDefaults(defineProps<{
   status?: string
   isTv: boolean
   voteAverage?: number
-  userRating?: number
   director?: string
-  cast?: string
-  totalEpisodes?: number
-  loadingMeta?: boolean
   seasonsCount: number
   selectedSeason: number
   episodes: any[]
   loadingEpisodes: boolean
   watchedCount?: number | null
   isEpisodeWatched: (episodeNumber: number) => boolean
+  detail?: any
+  series?: { name: string; parts: any[] } | null
 }>(), {
   overview: '',
   status: '',
   voteAverage: 0,
-  userRating: 0,
   director: '',
-  cast: '',
-  totalEpisodes: 0,
-  loadingMeta: false,
   watchedCount: null
 })
 
@@ -168,6 +174,7 @@ const emit = defineEmits<{
   close: []
   'select-season': [season: number]
   'toggle-episode': [episodeNumber: number]
+  'open-title': [item: any]
 }>()
 
 const { getPosterUrl, getBackdropUrl, onImageError, formatYear } = useFormatters()
@@ -175,6 +182,38 @@ const { getPosterUrl, getBackdropUrl, onImageError, formatYear } = useFormatters
 const posterUrl = computed(() => getPosterUrl(props.media))
 const backdropUrl = computed(() => getBackdropUrl(props.media))
 const year = computed(() => formatYear(props.media?.release_date || props.media?.first_air_date))
+
+const castList = computed(() => props.detail?.cast_list || [])
+const initials = (name: string) => name.split(' ').map((w) => w[0]).slice(0, 2).join('')
+
+const runtimeText = computed(() => {
+  const m = props.detail?.runtime || 0
+  if (!m) return ''
+  if (props.isTv) return `${m}m per episode`
+  return m >= 60 ? `${Math.floor(m / 60)}h ${m % 60 ? `${m % 60}m` : ''}`.trim() : `${m}m`
+})
+
+// One line under the title: type, year, length, age rating, genres, TMDB score.
+const metaParts = computed(() => {
+  const d = props.detail || {}
+  const parts: { text: string; cls?: string }[] = [{ text: props.isTv ? 'Series' : 'Movie' }]
+  if (year.value) parts.push({ text: year.value })
+  if (props.isTv && props.seasonsCount) parts.push({ text: `${props.seasonsCount} ${props.seasonsCount === 1 ? 'season' : 'seasons'}` })
+  if (runtimeText.value) parts.push({ text: runtimeText.value })
+  if (d.certification) parts.push({ text: d.certification_country && d.certification_country !== 'ID' ? `${d.certification} (${d.certification_country})` : d.certification, cls: 'cert' })
+  if (d.genres?.length) parts.push({ text: d.genres.slice(0, 3).join(', ') })
+  if (props.voteAverage) parts.push({ text: `★ ${props.voteAverage.toFixed(1)} TMDB`, cls: 'score' })
+  if (props.status && props.isTv) parts.push({ text: props.status })
+  return parts
+})
+
+const seasonList = computed(() => {
+  const seasons = props.detail?.seasons || []
+  if (seasons.length) {
+    return seasons.map((s: any) => ({ number: s.season_number, episodes: s.episode_count, year: s.air_date ? formatYear(s.air_date) : '' }))
+  }
+  return Array.from({ length: props.seasonsCount }, (_, i) => ({ number: i + 1, episodes: 0, year: '' }))
+})
 
 const stillUrl = (path?: string) => {
   if (!path || path === 'null' || path === 'undefined') return '/poster-placeholder.svg'
@@ -213,23 +252,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   display: flex;
   flex-direction: column;
   min-width: 0;
-}
-
-.meta-info-box {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border-subtle);
-  padding: 12px;
-  border-radius: 8px;
-  font-size: 0.82rem;
-  color: var(--text-secondary);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.highlight-text {
-  color: #ffffff;
-  font-weight: 600;
 }
 
 .overview-text {
@@ -276,16 +298,26 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 }
 
 .season-chip {
+  display: inline-flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 1px;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--border-subtle);
   color: var(--text-secondary);
-  padding: 6px 14px;
+  padding: 6px 12px;
   border-radius: 6px;
   font-size: 0.82rem;
   font-weight: 600;
   cursor: pointer;
   white-space: nowrap;
   transition: all 0.15s;
+}
+
+.season-chip span {
+  font-size: 0.7rem;
+  font-weight: 500;
+  opacity: 0.8;
 }
 
 .season-chip.active {
@@ -433,21 +465,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   height: 18px;
 }
 
-.icon-star-gold {
-  width: 13px;
-  height: 13px;
-  color: var(--accent-star);
-}
-
-.hero-rating-badge {
-  color: #ffffff;
-  font-weight: 700;
-  font-size: 0.84rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
 .detail-modal-content.wide-modal {
   position: relative;
   width: 92vw;
@@ -488,26 +505,20 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 }
 
 .hero-backdrop-banner {
-  height: 240px;
+  display: flex;
+  min-height: 260px;
   background-size: cover;
   background-position: center;
   position: relative;
 }
 
 .hero-backdrop-gradient {
-  position: absolute;
-  inset: 0;
+  flex: 1;
+  padding-top: 110px !important;
   background: linear-gradient(180deg, rgba(14, 16, 21, 0.15) 0%, rgba(14, 16, 21, 0.95) 90%, var(--bg-surface) 100%);
   display: flex;
   align-items: flex-end;
   padding: 24px 28px;
-}
-
-.banner-badges {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
 }
 
 .hero-media-info {
@@ -517,26 +528,12 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   max-width: calc(100% - 48px);
 }
 
-.hero-rating-badge {
-  color: #ffffff;
-  font-weight: 700;
-  font-size: 0.84rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
 .hero-media-title {
   font-size: 1.8rem;
   font-weight: 900;
   color: #ffffff;
   line-height: 1.15;
   word-break: break-word;
-}
-
-.hero-media-subtitle {
-  font-size: 0.85rem;
-  color: var(--text-muted);
 }
 
 .detail-body.wide-grid {
@@ -578,10 +575,6 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 @media (max-width: 768px) {
   .detail-poster-img {
     max-width: 140px;
-  }
-
-  .meta-info-box {
-    width: 100%;
   }
 
   .episode-item {
@@ -637,7 +630,7 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
   }
 
   .hero-backdrop-banner {
-    height: 180px;
+    min-height: 200px;
   }
 
   .hero-backdrop-gradient {
@@ -665,5 +658,196 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
 
 .actions-top {
   margin-bottom: 20px;
+}
+
+.hero-tagline {
+  margin-top: 4px;
+  color: var(--text-secondary);
+  font-size: 0.95rem;
+}
+
+.hero-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 4px 0;
+  margin-top: 8px;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.hero-meta span + span::before {
+  content: '·';
+  margin: 0 8px;
+  color: var(--text-muted);
+}
+
+.hero-meta .cert {
+  padding: 0 6px;
+  border: 1px solid var(--border-medium);
+  border-radius: 4px;
+  font-size: 0.75rem;
+  font-weight: 700;
+}
+
+.hero-meta .cert::before {
+  display: none;
+}
+
+.hero-meta .cert + span::before,
+.hero-meta span + .cert {
+  margin-left: 8px;
+}
+
+.hero-meta .score {
+  color: var(--accent-star);
+  font-weight: 700;
+}
+
+.trailer-btn {
+  align-self: flex-start;
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  margin-top: 12px;
+  padding: 8px 14px;
+  border-radius: 8px;
+  background: rgba(244, 239, 230, 0.12);
+  border: 1px solid rgba(244, 239, 230, 0.22);
+  color: var(--text-primary);
+  font-size: 0.85rem;
+  font-weight: 700;
+  text-decoration: none;
+}
+
+.trailer-btn:hover {
+  background: var(--accent);
+  border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.trailer-btn svg {
+  width: 14px;
+  height: 14px;
+}
+
+.made-by {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  font-weight: 600;
+}
+
+.made-by span {
+  color: var(--text-muted);
+  font-size: 0.72rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+}
+
+.detail-section {
+  margin-bottom: 20px;
+}
+
+.cast-row,
+.series-row {
+  display: flex;
+  gap: 12px;
+  overflow-x: auto;
+  padding-bottom: 6px;
+  list-style: none;
+  scrollbar-width: thin;
+}
+
+.cast-row li {
+  flex: 0 0 84px;
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  font-size: 0.75rem;
+}
+
+.cast-row img,
+.cast-initials {
+  width: 84px;
+  height: 104px;
+  margin-bottom: 4px;
+  border-radius: 8px;
+  object-fit: cover;
+  background: var(--bg-secondary);
+}
+
+.cast-initials {
+  display: grid;
+  place-items: center;
+  color: var(--text-muted);
+  font-size: 1.2rem;
+  font-weight: 800;
+}
+
+.cast-row strong {
+  color: var(--text-primary);
+  line-height: 1.25;
+}
+
+.cast-row span {
+  color: var(--text-muted);
+  line-height: 1.25;
+  display: -webkit-box;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.series-row li {
+  flex: 0 0 104px;
+}
+
+.series-row button {
+  display: flex;
+  flex-direction: column;
+  gap: 2px;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.75rem;
+  text-align: left;
+  cursor: pointer;
+}
+
+.series-row img {
+  width: 100%;
+  aspect-ratio: 2 / 3;
+  margin-bottom: 4px;
+  border-radius: 8px;
+  border: 2px solid transparent;
+  object-fit: cover;
+}
+
+.series-row button:hover img {
+  border-color: var(--border-medium);
+}
+
+.series-row button.current {
+  cursor: default;
+}
+
+.series-row button.current img {
+  border-color: var(--accent);
+}
+
+.series-name {
+  font-weight: 700;
+  line-height: 1.25;
+}
+
+.series-year {
+  color: var(--text-muted);
 }
 </style>

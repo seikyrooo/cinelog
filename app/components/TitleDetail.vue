@@ -6,18 +6,17 @@
     :status="detailedInfo?.media_status"
     :is-tv="isTv"
     :vote-average="activeItem?.vote_average"
-    :user-rating="entry?.rating"
     :director="detailedInfo?.director"
-    :cast="detailedInfo?.cast"
-    :total-episodes="detailedInfo?.total_episodes"
-    :loading-meta="isFetchingDetail"
     :seasons-count="seasonsCount"
     :selected-season="selectedSeason"
     :episodes="episodesList"
     :loading-episodes="isLoadingEpisodes"
     :watched-count="entry ? entry.episodes_watched : null"
     :is-episode-watched="isEpisodeWatched"
+    :detail="detailedInfo"
+    :series="filmSeries"
     @close="emit('close')"
+    @open-title="emit('open', $event)"
     @select-season="fetchSeasonEpisodes"
     @toggle-episode="toggleEpisodeWatched"
   >
@@ -142,6 +141,7 @@ const emit = defineEmits<{
   saved: [entry: any]
   removed: [title: { id: number; media_type: string }]
   toast: [message: string]
+  open: [item: any]
 }>()
 
 const authStore = useAuthStore()
@@ -150,12 +150,12 @@ const { getMyCollections, createCollection, addToCollection, removeFromCollectio
 
 const activeItem = ref<any>({ ...props.item })
 const isSaving = ref(false)
-const isFetchingDetail = ref(true)
 const detailedInfo = ref<any>(null)
 const selectedSeason = ref(1)
 const episodesList = ref<any[]>([])
 const isLoadingEpisodes = ref(false)
 const entry = ref<any>(null)
+const filmSeries = ref<{ name: string; parts: any[] } | null>(null)
 const providers = ref<any>(null)
 
 const tmdbId = computed(() => Number(props.item.id || props.item.tmdb_id))
@@ -457,6 +457,12 @@ onMounted(async () => {
     if (detailRes.data) {
       detailedInfo.value = detailRes.data
       activeItem.value = { ...activeItem.value, ...detailRes.data }
+      const seriesId = detailRes.data.collection?.id
+      if (seriesId) {
+        $fetch<any>(useApiUrl('/api/movie/collection'), { params: { id: seriesId } })
+          .then((res) => { filmSeries.value = res.data })
+          .catch(() => null)
+      }
     }
     if (authStore.isAuth) {
       const check: any = await $fetch(useApiUrl(`/api/me/library/check/${tmdbId.value}`), {
@@ -469,8 +475,8 @@ onMounted(async () => {
       }
     }
     if (isTv.value) await fetchSeasonEpisodes(selectedSeason.value)
-  } finally {
-    isFetchingDetail.value = false
+  } catch {
+    // The parts that loaded still show; the rest stays empty.
   }
 })
 </script>
