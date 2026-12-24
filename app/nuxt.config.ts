@@ -2,7 +2,7 @@
 export default defineNuxtConfig({
   ssr: false,
   compatibilityDate: '2024-11-01',
-  devtools: { enabled: true },
+  devtools: { enabled: process.env.NODE_ENV !== 'production' },
   modules: ['@pinia/nuxt'],
   css: ['~/assets/css/main.css'],
   runtimeConfig: {
@@ -12,7 +12,7 @@ export default defineNuxtConfig({
   },
   app: {
     head: {
-      title: 'Cinelog - Ultimate Movie & Series Tracker',
+      title: 'Cinelog',
       meta: [
         { name: 'description', content: 'Lacak film, serial TV, daftar tontonan, dan beri rating pribadi dengan mudah.' }
       ],
