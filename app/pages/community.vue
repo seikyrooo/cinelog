@@ -1,257 +1,144 @@
 <template>
   <div class="community-page">
-    <header class="community-hero surface">
-      <div class="hero-header-top">
-        <div class="hero-text">
-          <div class="hero-badge">
-            <svg class="icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-              <circle cx="9" cy="7" r="4"></circle>
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-            </svg>
-            <span>People</span>
-          </div>
-          <h1>Community</h1>
-          <p class="subtitle">What the people you follow have watched and rated, and others worth following.</p>
-        </div>
-
-        <div class="community-tab-bar">
-          <button 
-            @click="activeTab = 'activity'; if (activities.length === 0) loadActivityFeed();" 
-            :class="['community-tab-btn', { active: activeTab === 'activity' }]"
-          >
-            <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-            </svg>
-            <span>Following</span>
-          </button>
-
-          <button 
-            @click="activeTab = 'discover'; if (users.length === 0) loadUsers();" 
-            :class="['community-tab-btn', { active: activeTab === 'discover' }]"
-          >
-            <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-              <path d="M17 21v-2a4 4 0 0 0-4-4H5a4 4 0 0 0-4 4v2"></path>
-              <circle cx="9" cy="7" r="4"></circle>
-              <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
-              <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
-            </svg>
-            <span>Discover people</span>
-          </button>
-        </div>
+    <header class="community-head">
+      <div>
+        <h1>Community</h1>
+        <p class="subtitle">
+          {{ activeTab === 'activity' ? 'What you and the people you follow rated lately.' : 'Your friends on Cinelog. Follow them to see their ratings in the feed.' }}
+        </p>
       </div>
-
-      <div v-if="activeTab === 'discover'" class="search-box-wrapper animate-fade-in">
-        <div class="search-input-group">
-          <svg class="search-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-          <input
-            v-model="searchQuery"
-            type="text"
-            placeholder="Search by username or bio"
-            class="search-input"
-            @input="onSearchInput"
-          />
-          <button v-if="searchQuery" class="clear-search-btn" @click="clearSearch" title="Clear search">✕</button>
-        </div>
+      <div v-lens class="segmented glass" role="tablist" aria-label="Community">
+        <button role="tab" :aria-selected="activeTab === 'activity'" :class="{ active: activeTab === 'activity' }" @click="showFeed">Feed</button>
+        <button role="tab" :aria-selected="activeTab === 'discover'" :class="{ active: activeTab === 'discover' }" @click="showPeople">People</button>
       </div>
     </header>
 
-        <section v-if="activeTab === 'activity'" class="activity-section animate-fade-in">
-      <div v-if="isLoadingActivities" class="community-state surface">
-        <div class="spinner"></div>
-        <p>Loading activity...</p>
-      </div>
-
-      <div v-else-if="activities.length === 0" class="community-state surface">
-        <div class="empty-icon-circle">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
-          </svg>
+    <section v-if="activeTab === 'activity'" class="feed" aria-label="Feed">
+      <div v-if="isLoadingActivities" class="feed-list" aria-busy="true">
+        <div v-for="n in 2" :key="n" class="post post-skeleton" aria-hidden="true">
+          <div class="sk sk-line short"></div>
+          <div class="post-body">
+            <div class="sk sk-poster"></div>
+            <div class="sk-col">
+              <div class="sk sk-line"></div>
+              <div class="sk sk-line short"></div>
+              <div class="sk sk-line"></div>
+            </div>
+          </div>
         </div>
-        <h3>Nothing here yet</h3>
-        <p>Follow people from the <strong>Discover people</strong> tab and their ratings will show up here.</p>
-        <button @click="activeTab = 'discover'" class="btn-primary" style="margin-top: 10px;">
-          Find people to follow →
-        </button>
       </div>
 
-      <div v-else class="activity-stream-list">
-        <article 
-          v-for="act in activities" 
-          :key="'act-' + act.id" 
-          class="activity-card surface"
-        >
-          <div class="activity-card-header">
-            <NuxtLink :to="`/users/${encodeURIComponent(act.user?.username || '')}`" class="activity-user-link">
-              <div class="activity-avatar">
-                <img 
-                  v-if="act.user?.avatar_url" 
-                  :src="getAvatarUrl(act.user.avatar_url)" 
-                  :alt="act.user?.username" 
-                  @error="onAvatarError" 
-                  loading="lazy" 
-                />
-                <span v-else>{{ (act.user?.username || 'CL').slice(0, 2).toUpperCase() }}</span>
-              </div>
+      <div v-else-if="activities.length === 0" class="empty-note">
+        <h2>Nothing rated yet</h2>
+        <p>Rate a title in your library and it shows up here, next to what your friends rate.</p>
+        <div class="empty-actions">
+          <NuxtLink to="/watchlist" class="btn-primary">Open your library</NuxtLink>
+          <button class="btn-secondary" @click="showPeople">Find friends</button>
+        </div>
+      </div>
+
+      <div v-else class="feed-list">
+        <article v-for="act in activities" :key="'act-' + act.id" :class="['post', { quiet: !(act.review || act.notes) }]">
+          <img
+            v-if="act.movie"
+            class="post-ambient"
+            :src="ambientUrl(act.movie)"
+            alt=""
+            aria-hidden="true"
+            loading="lazy"
+            decoding="async"
+          />
+
+          <header class="post-who">
+            <NuxtLink :to="profileLink(act.user)" class="avatar" :aria-label="`@${act.user?.username}`">
+              <img v-if="act.user?.avatar_url" :src="getAvatarUrl(act.user.avatar_url)" alt="" loading="lazy" @error="onAvatarError" />
+              <span v-else>{{ (act.user?.username || 'CL').slice(0, 2).toUpperCase() }}</span>
             </NuxtLink>
+            <p>
+              <NuxtLink :to="profileLink(act.user)" class="who-name">@{{ act.user?.username }}</NuxtLink>
+              {{ getActivityActionLabel(act) }}
+              <span class="who-time">· {{ formatRelativeTime(act.updated_at || act.created_at) }}<template v-if="act.is_edited"> · edited</template></span>
+            </p>
+          </header>
 
-            <div class="activity-user-meta">
-              <div class="activity-headline">
-                <NuxtLink :to="`/users/${encodeURIComponent(act.user?.username || '')}`" class="activity-username">
-                  @{{ act.user?.username }}
-                </NuxtLink>
-                <span class="activity-action-label">{{ getActivityActionLabel(act) }}</span>
+          <div class="post-body">
+            <button class="post-poster" :aria-label="`Open ${act.movie?.title}`" @click="openTitle(act)">
+              <img :src="getPosterUrl(act.movie)" :alt="act.movie?.title || 'Poster'" loading="lazy" @error="onImageError" />
+            </button>
+
+            <div class="post-head">
+              <div class="post-title">
+                <h3><button class="title-link" @click="openTitle(act)">{{ act.movie?.title }}</button></h3>
+                <p class="post-meta">
+                  {{ formatYear(act.movie?.release_date || act.movie?.first_air_date) }} · {{ act.movie?.media_type === 'tv' ? 'Series' : 'Movie' }}
+                </p>
               </div>
-              <span class="activity-time">
-                {{ formatRelativeTime(act.updated_at || act.created_at) }}
-                <span v-if="act.is_edited" class="edited-tag">• edited</span>
+              <p v-if="act.rating > 0" class="post-rating" :aria-label="`Rated ${act.rating} out of 10`">
+                <strong>{{ act.rating }}</strong><span>/10</span>
+              </p>
+            </div>
+
+            <blockquote v-if="act.review || act.notes" class="post-review">{{ act.review || act.notes }}</blockquote>
+
+            <p class="post-tags">
+              <span :class="['tag', act.status]">
+                {{ getStatusLabel(act.status) }}<template v-if="act.movie?.media_type === 'tv' && act.episodes_watched > 0"> · episode {{ act.episodes_watched }}</template>
               </span>
-            </div>
-
-            <div v-if="act.rating > 0" class="activity-rating-badge">
-              <span class="star-gold">★</span>
-              <strong>{{ act.rating }}</strong>
-              <small>/ 10</small>
-            </div>
+              <span v-if="act.favorite" class="tag fav">Favorite</span>
+            </p>
           </div>
 
-          <div class="activity-media-body">
-            <div class="activity-poster-wrap">
-              <img 
-                :src="getPosterUrl(act.movie)" 
-                :alt="act.movie?.title || 'Media poster'" 
-                class="activity-poster-img"
-                @error="onImageError"
-              />
-            </div>
-
-            <div class="activity-media-info">
-              <div class="activity-media-title-row">
-                <h3 class="activity-media-title">{{ act.movie?.title }}</h3>
-                <span class="activity-media-badge">{{ act.movie?.media_type === 'tv' ? 'TV' : 'Movie' }}</span>
-              </div>
-              <p class="activity-media-year">{{ formatYear(act.movie?.release_date || act.movie?.first_air_date) }}</p>
-
-              <div v-if="act.review || act.notes" class="activity-review-quote">
-                <svg class="quote-icon" viewBox="0 0 24 24" fill="currentColor">
-                  <path d="M14.017 21v-7.391c0-5.704 3.731-9.57 8.983-10.609l.995 2.151c-2.432.917-3.995 3.638-3.995 5.849h4v10h-9.983zm-14.017 0v-7.391c0-5.704 3.748-9.57 9-10.609l.996 2.151c-2.433.917-3.996 3.638-3.996 5.849h3.983v10h-9.983z"/>
-                </svg>
-                <p>{{ act.review || act.notes }}</p>
-              </div>
-
-              <div class="activity-status-row">
-                <span :class="['activity-status-tag', act.status]">
-                  {{ getStatusLabel(act.status) }}
-                  <template v-if="act.movie?.media_type === 'tv' && act.episodes_watched > 0">
-                    • Ep {{ act.episodes_watched }}
-                  </template>
-                </span>
-                <span v-if="act.favorite" class="activity-fav-tag">★ Favorite</span>
-              </div>
-            </div>
-          </div>
-
-          <div class="activity-interaction-bar">
-            <button 
-              @click="toggleLike(act)" 
-              :class="['btn-interaction-chip', 'like-chip', { active: act.is_liked }]"
-              :title="act.is_liked ? 'Unlike this post' : 'Like this post'"
+          <footer class="post-actions">
+            <button
+              :class="['act-btn', { liked: act.is_liked }]"
+              :aria-pressed="!!act.is_liked"
+              :aria-label="act.is_liked ? 'Unlike' : 'Like'"
+              @click="toggleLike(act)"
             >
-              <svg class="interaction-icon" viewBox="0 0 24 24" :fill="act.is_liked ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2">
-                <path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"></path>
-              </svg>
+              <svg viewBox="0 0 24 24" :fill="act.is_liked ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1 8.2 3.4 4.5 7 4.5c2 0 3.6 1.1 5 2.9 1.4-1.8 3-2.9 5-2.9 3.6 0 6 3.7 4.5 7.3C19.5 16.4 12 21 12 21z"/></svg>
               <span>{{ act.likes_count || 0 }}</span>
-              <span class="action-label-text">{{ act.likes_count === 1 ? 'Like' : 'Likes' }}</span>
             </button>
-
-            <button 
-              @click="toggleComments(act)" 
-              :class="['btn-interaction-chip', 'comment-chip', { active: expandedComments[act.id] }]"
-              title="View comments"
+            <button
+              :class="['act-btn', { on: expandedComments[act.id] }]"
+              :aria-expanded="!!expandedComments[act.id]"
+              aria-label="Comments"
+              @click="toggleComments(act)"
             >
-              <svg class="interaction-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                <path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"></path>
-              </svg>
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
               <span>{{ act.comments_count || 0 }}</span>
-              <span class="action-label-text">{{ act.comments_count === 1 ? 'Comment' : 'Comments' }}</span>
             </button>
-          </div>
+          </footer>
 
-          <div v-if="expandedComments[act.id]" class="activity-comments-section animate-fade-in">
-            <div v-if="loadingComments[act.id]" class="comments-loading">
-              <div class="spinner-mini"></div>
-              <span>Loading comments...</span>
-            </div>
-
-            <div v-else class="comments-list">
-              <div v-if="!commentsData[act.id] || commentsData[act.id].length === 0" class="no-comments-yet">
-                <span>No comments yet.</span>
-              </div>
-              <div 
-                v-for="comm in commentsData[act.id]" 
-                :key="'comm-' + comm.id"
-                class="comment-row"
-              >
-                <NuxtLink :to="`/users/${encodeURIComponent(comm.user?.username || '')}`" class="comment-avatar-link">
-                  <div class="comment-avatar">
-                    <img 
-                      v-if="comm.user?.avatar_url" 
-                      :src="getAvatarUrl(comm.user.avatar_url)" 
-                      :alt="comm.user?.username" 
-                      @error="onAvatarError"
-                    />
-                    <span v-else>{{ (comm.user?.username || 'C').slice(0, 1).toUpperCase() }}</span>
-                  </div>
+          <div v-if="expandedComments[act.id]" class="comments">
+            <p v-if="loadingComments[act.id]" class="comments-note">Loading comments…</p>
+            <template v-else>
+              <p v-if="!commentsData[act.id]?.length" class="comments-note">No comments yet.</p>
+              <div v-for="comm in commentsData[act.id]" :key="'comm-' + comm.id" class="comment">
+                <NuxtLink :to="profileLink(comm.user)" class="avatar small" :aria-label="`@${comm.user?.username}`">
+                  <img v-if="comm.user?.avatar_url" :src="getAvatarUrl(comm.user.avatar_url)" alt="" @error="onAvatarError" />
+                  <span v-else>{{ (comm.user?.username || 'C').slice(0, 1).toUpperCase() }}</span>
                 </NuxtLink>
-
-                <div class="comment-content-box">
-                  <div class="comment-header-row">
-                    <NuxtLink :to="`/users/${encodeURIComponent(comm.user?.username || '')}`" class="comment-author">
-                      @{{ comm.user?.username }}
-                    </NuxtLink>
-                    <span class="comment-time">{{ formatRelativeTime(comm.created_at) }}</span>
-                    <button 
-                      v-if="authStore.userId === comm.user_id" 
-                      @click="deleteComment(act, comm.id)"
-                      class="btn-delete-comment"
-                      title="Delete comment"
-                    >
-                      ✕
-                    </button>
-                  </div>
+                <div class="comment-body">
+                  <p class="comment-meta">
+                    <NuxtLink :to="profileLink(comm.user)" class="who-name">@{{ comm.user?.username }}</NuxtLink>
+                    <span class="who-time">{{ formatRelativeTime(comm.created_at) }}</span>
+                    <button v-if="authStore.userId === comm.user_id" class="comment-delete" aria-label="Delete comment" @click="deleteComment(act, comm.id)">Delete</button>
+                  </p>
                   <p class="comment-text">{{ comm.content }}</p>
                 </div>
               </div>
-            </div>
+            </template>
 
-            <form @submit.prevent="submitComment(act)" class="comment-form">
-              <div class="comment-form-avatar">
-                <img 
-                  v-if="authStore.user?.avatar_url" 
-                  :src="getAvatarUrl(authStore.user.avatar_url)" 
-                  :alt="authStore.user?.username" 
-                  @error="onAvatarError"
-                />
-                <span v-else>{{ userInitials }}</span>
-              </div>
-              <input 
-                v-model="commentInputs[act.id]" 
-                type="text" 
-                placeholder="Write a comment..."
-                class="comment-input-field"
+            <form class="comment-form glass" @submit.prevent="submitComment(act)">
+              <input
+                v-model="commentInputs[act.id]"
+                type="text"
+                placeholder="Write a comment"
+                aria-label="Write a comment"
                 :disabled="submittingComment[act.id]"
               />
-              <button 
-                type="submit" 
-                :disabled="!commentInputs[act.id] || !commentInputs[act.id].trim() || submittingComment[act.id]"
-                class="btn-submit-comment"
-              >
-                <span v-if="submittingComment[act.id]">...</span>
-                <span v-else>Post</span>
+              <button type="submit" :disabled="!commentInputs[act.id]?.trim() || submittingComment[act.id]">
+                {{ submittingComment[act.id] ? 'Posting…' : 'Post' }}
               </button>
             </form>
           </div>
@@ -259,101 +146,71 @@
 
         <div class="feed-more">
           <button v-if="hasMoreActivities" class="btn-secondary" :disabled="isLoadingMore" @click="loadMoreActivities">
-            {{ isLoadingMore ? 'Loading...' : 'Load older activity' }}
+            {{ isLoadingMore ? 'Loading…' : 'Load older ratings' }}
           </button>
           <p v-else class="feed-end">That is everything so far.</p>
         </div>
       </div>
     </section>
 
-        <section v-else class="discover-section animate-fade-in">
-      <div v-if="isLoadingUsers" class="community-state surface">
-        <div class="spinner"></div>
-        <p>Loading people...</p>
+    <section v-else class="people" aria-label="People">
+      <div class="people-tools">
+        <label class="people-search glass">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true"><circle cx="11" cy="11" r="8"></circle><line x1="21" y1="21" x2="16.65" y2="16.65"></line></svg>
+          <input v-model="searchQuery" type="search" placeholder="Search by username" aria-label="Search people" @input="onSearchInput" />
+        </label>
+        <button class="btn-secondary" @click="copyInvite">Copy invite link</button>
       </div>
 
-      <div v-else-if="users.length === 0" class="community-state surface">
-        <div class="empty-icon-circle">
-          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-            <circle cx="11" cy="11" r="8"></circle>
-            <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
-          </svg>
-        </div>
-        <h3>No one found</h3>
-        <p v-if="searchQuery">No one matches "<strong>{{ searchQuery }}</strong>".</p>
-        <p v-else>No public profiles yet.</p>
-        <button v-if="searchQuery" @click="clearSearch" class="btn-secondary" style="margin-top: 10px;">Clear search</button>
+      <p v-if="isLoadingUsers" class="people-note">Loading people…</p>
+
+      <div v-else-if="users.length === 0" class="empty-note">
+        <h2>{{ searchQuery ? 'No one found' : 'No one else here yet' }}</h2>
+        <p v-if="searchQuery">No one matches “{{ searchQuery }}”.</p>
+        <p v-else>Send your friends the invite link. Once they sign up, they show up here.</p>
+        <button v-if="searchQuery" class="btn-secondary" @click="clearSearch">Clear search</button>
       </div>
 
-      <div v-else class="community-grid">
-        <article v-for="user in users" :key="user.id" class="user-card surface">
-          <div class="user-card-header">
-            <NuxtLink :to="`/users/${encodeURIComponent(user.username)}`" class="user-avatar-link" :title="`View @${user.username}`">
-              <div class="user-avatar">
-                <img v-if="user.avatar_url" :src="getAvatarUrl(user.avatar_url)" :alt="user.username" @error="onAvatarError" loading="lazy" decoding="async" />
-                <span v-else>{{ user.username.slice(0, 2).toUpperCase() }}</span>
-              </div>
-            </NuxtLink>
-
-            <div class="user-meta-info">
-              <NuxtLink :to="`/users/${encodeURIComponent(user.username)}`" class="user-name-link">
-                <h3>@{{ user.username }}</h3>
-              </NuxtLink>
-              <span class="user-joined">Member since {{ formatYear(user.created_at) }}</span>
-            </div>
-
-            <div class="user-action-col">
-              <span v-if="user.is_self" class="self-badge">You</span>
-              <button
-                v-else-if="authStore.isAuth"
-                @click="toggleFollow(user)"
-                :class="['btn-follow-chip', { following: user.is_following }]"
-                :disabled="togglingMap[user.id]"
-              >
-                <span v-if="togglingMap[user.id]">...</span>
-                <span v-else-if="user.is_following">Following ✓</span>
-                <span v-else>+ Follow</span>
-              </button>
-              <NuxtLink v-else to="/login" class="btn-follow-chip">
-                + Follow
-              </NuxtLink>
-            </div>
-          </div>
-
-          <p class="user-bio" :class="{ 'empty-bio': !user.bio }">
-            {{ user.bio || 'Film lover tracking cinema on CineLog.' }}
-          </p>
-
-          <div class="user-stats-grid">
-            <div class="stat-pill">
-              <strong>{{ user.watched_count }}</strong>
-              <span>Logged</span>
-            </div>
-            <div class="stat-pill">
-              <strong>{{ user.followers_count }}</strong>
-              <span>Followers</span>
-            </div>
-            <div class="stat-pill">
-              <strong>{{ user.following_count }}</strong>
-              <span>Following</span>
-            </div>
-          </div>
-
-          <NuxtLink :to="`/users/${encodeURIComponent(user.username)}`" class="btn-view-profile">
-            <span>View Public Profile</span>
-            <svg class="arrow-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-              <polyline points="12 5 19 12 12 19"></polyline>
-            </svg>
+      <ul v-else class="people-list">
+        <li v-for="user in users" :key="user.id" class="person">
+          <NuxtLink :to="profileLink(user)" class="avatar large" :aria-label="`@${user.username}`">
+            <img v-if="user.avatar_url" :src="getAvatarUrl(user.avatar_url)" alt="" loading="lazy" decoding="async" @error="onAvatarError" />
+            <span v-else>{{ user.username.slice(0, 2).toUpperCase() }}</span>
           </NuxtLink>
-        </article>
-      </div>
+          <div class="person-text">
+            <NuxtLink :to="profileLink(user)" class="person-name">@{{ user.username }}</NuxtLink>
+            <p v-if="user.bio" class="person-bio">{{ user.bio }}</p>
+            <p class="person-counts">
+              {{ user.watched_count }} logged · {{ user.followers_count }} {{ user.followers_count === 1 ? 'follower' : 'followers' }} · {{ user.following_count }} following
+            </p>
+          </div>
+          <span v-if="user.is_self" class="you">You</span>
+          <button
+            v-else
+            :class="['follow-btn', user.is_following ? 'btn-secondary' : 'btn-primary']"
+            :disabled="togglingMap[user.id]"
+            @click="toggleFollow(user)"
+          >
+            {{ user.is_following ? 'Following' : 'Follow' }}
+          </button>
+        </li>
+      </ul>
     </section>
+
+    <TitleDetail
+      v-if="detailItem"
+      :key="`${detailItem.media_type}-${detailItem.id}`"
+      :item="detailItem"
+      @open="detailItem = $event"
+      @close="detailItem = null"
+      @toast="showToast"
+    />
+    <div v-if="toast" class="toast" role="status">{{ toast }}</div>
   </div>
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, reactive } from 'vue'
+import { ref, onMounted, reactive } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import type { CommunityUser } from '~/composables/useApi'
 
@@ -436,16 +293,49 @@ const loadUsers = async (q?: string) => {
 }
 
 const getActivityActionLabel = (act: any): string => {
-  if (act.review || act.notes) {
-    return 'rated & reviewed'
-  }
-  if (act.rating > 0) {
-    return 'rated'
-  }
-  if (act.favorite) {
-    return 'added to favorites'
-  }
+  if (act.review || act.notes) return 'reviewed'
+  if (act.rating > 0) return 'rated'
+  if (act.favorite) return 'added a favorite'
   return 'logged'
+}
+
+const showFeed = () => {
+  activeTab.value = 'activity'
+  if (activities.value.length === 0) loadActivityFeed()
+}
+
+const showPeople = () => {
+  activeTab.value = 'discover'
+  if (users.value.length === 0) loadUsers()
+}
+
+const profileLink = (user: any) => `/users/${encodeURIComponent(user?.username || '')}`
+
+// The blurred glow behind a post uses the smallest poster TMDB serves.
+const ambientUrl = (movie: any) => getPosterUrl(movie).replace('/t/p/w500/', '/t/p/w92/')
+
+const detailItem = ref<any>(null)
+const openTitle = (act: any) => {
+  if (!act.movie?.tmdb_id) return
+  detailItem.value = { ...act.movie, id: act.movie.tmdb_id, name: act.movie.title }
+}
+
+const toast = ref('')
+let toastTimer: ReturnType<typeof setTimeout> | undefined
+const showToast = (message: string) => {
+  toast.value = message
+  clearTimeout(toastTimer)
+  toastTimer = setTimeout(() => { toast.value = '' }, 3500)
+}
+
+const copyInvite = async () => {
+  const link = `${window.location.origin}/register`
+  try {
+    await navigator.clipboard.writeText(link)
+    showToast('Invite link copied. Send it to a friend.')
+  } catch {
+    showToast(`Invite link: ${link}`)
+  }
 }
 
 const onSearchInput = () => {
@@ -481,8 +371,8 @@ const toggleFollow = async (user: CommunityUser) => {
     }
   } catch (err) {
     console.error('Failed to toggle follow status:', err)
-    // Put the like back as it was if the request failed
     user.is_following = currentlyFollowing
+    user.followers_count = Math.max(0, user.followers_count + (currentlyFollowing ? 1 : -1))
   } finally {
     togglingMap[user.id] = false
   }
@@ -494,11 +384,6 @@ const commentsData = reactive<Record<number, any[]>>({})
 const loadingComments = reactive<Record<number, boolean>>({})
 const commentInputs = reactive<Record<number, string>>({})
 const submittingComment = reactive<Record<number, boolean>>({})
-
-const userInitials = computed(() => {
-  const name = authStore.user?.username || ''
-  return name ? name.slice(0, 2).toUpperCase() : 'CL'
-})
 
 const toggleLike = async (act: any) => {
   if (!authStore.isAuth) {
@@ -589,988 +474,707 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
 .community-page {
   display: flex;
   flex-direction: column;
-  gap: 28px;
-  max-width: 1200px;
+  gap: 26px;
+  max-width: 760px;
   margin: 0 auto;
-  padding: 0 4px;
+  width: 100%;
 }
 
-.community-hero {
-  padding: 28px 28px 20px 28px;
-  border-radius: 8px;
-  display: flex;
-  flex-direction: column;
-  gap: 20px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-}
-
-.hero-header-top {
+.community-head {
   display: flex;
   align-items: flex-end;
   justify-content: space-between;
-  gap: 24px;
+  gap: 20px;
   flex-wrap: wrap;
+  padding-top: 8px;
 }
 
-.hero-text {
-  flex: 1;
-  min-width: 280px;
-}
-
-.hero-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: rgba(240, 169, 59, 0.15);
-  border: 1px solid var(--border-accent);
-  color: var(--accent);
-  font-size: 0.72rem;
-  font-weight: 800;
-  padding: 3px 10px;
-  border-radius: 3px;
-  letter-spacing: 0.06em;
-  text-transform: uppercase;
-  margin-bottom: 10px;
-}
-
-.icon-svg {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-}
-
-.hero-text h1 {
-  font-size: 1.85rem;
-  font-weight: 800;
-  color: #ffffff;
-  margin: 0 0 6px 0;
+.community-head h1 {
+  font-size: clamp(2rem, 5vw, 2.8rem);
   letter-spacing: -0.03em;
+  line-height: 1;
 }
 
 .subtitle {
+  margin-top: 10px;
+  max-width: 46ch;
   color: var(--text-secondary);
-  font-size: 0.92rem;
-  margin: 0;
-  max-width: 680px;
-}
-
-/* Tabs */
-.community-tab-bar {
-  display: inline-flex;
-  align-items: center;
-  background: rgba(0, 0, 0, 0.4);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  padding: 4px;
-  border-radius: 8px;
-  gap: 4px;
-}
-
-.community-tab-btn {
-  display: inline-flex;
-  align-items: center;
-  gap: 8px;
-  padding: 9px 18px;
-  border-radius: 6px;
-  border: none;
-  background: transparent;
-  color: var(--text-secondary);
-  font-size: 0.86rem;
-  font-weight: 700;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  white-space: nowrap;
-}
-
-.community-tab-btn .tab-icon {
-  width: 16px;
-  height: 16px;
-  flex-shrink: 0;
-}
-
-.community-tab-btn:hover {
-  color: #ffffff;
-  background: rgba(255, 255, 255, 0.05);
-}
-
-.community-tab-btn.active {
-  background: var(--accent);
-  color: var(--accent-ink);
-  box-shadow: 0 4px 14px rgba(240, 169, 59, 0.45);
-}
-
-/* Search */
-.search-box-wrapper {
-  max-width: 600px;
-}
-
-.search-input-group {
-  position: relative;
-  display: flex;
-  align-items: center;
-}
-
-.search-icon {
-  position: absolute;
-  left: 16px;
-  width: 18px;
-  height: 18px;
-  color: var(--text-muted);
-  pointer-events: none;
-  flex-shrink: 0;
-}
-
-.search-input {
-  width: 100%;
-  padding: 12px 44px;
-  background: rgba(255, 255, 255, 0.06);
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
-  color: var(--text-primary);
-  font-size: 0.9rem;
-  transition: all 0.2s ease;
-}
-
-.search-input:focus {
-  background: rgba(255, 255, 255, 0.08);
-  border-color: var(--accent);
-  outline: none;
-}
-
-.clear-search-btn {
-  position: absolute;
-  right: 14px;
-  background: transparent;
-  border: none;
-  color: var(--text-muted);
-  font-size: 1rem;
-  cursor: pointer;
-}
-
-.clear-search-btn:hover {
-  color: #ffffff;
-}
-
-/* Activity feed */
-.activity-stream-list {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-  max-width: 820px;
-  margin: 0 auto;
-  width: 100%;
-}
-
-.activity-card {
-  padding: 18px 20px;
-  border-radius: 8px;
-  background: rgba(22, 22, 22, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  backdrop-filter: blur(14px);
-  -webkit-backdrop-filter: blur(14px);
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-  transition: all 0.25s ease;
-}
-
-.activity-card:hover {
-  border-color: rgba(240, 169, 59, 0.35);
-  box-shadow: 0 8px 25px rgba(0, 0, 0, 0.5), 0 0 15px rgba(240, 169, 59, 0.06);
-}
-
-.activity-card-header {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-}
-
-.activity-user-link {
-  text-decoration: none;
-  flex-shrink: 0;
-}
-
-.activity-avatar {
-  width: 44px;
-  height: 44px;
-  border-radius: 50%;
-  background: rgba(240, 169, 59, 0.15);
-  border: 2px solid rgba(240, 169, 59, 0.4);
-  color: var(--accent);
-  display: grid;
-  place-items: center;
-  font-weight: 800;
-  font-size: 1rem;
-  overflow: hidden;
-  transition: transform 0.2s;
-  flex-shrink: 0;
-}
-
-.activity-card:hover .activity-avatar {
-  transform: scale(1.05);
-  border-color: var(--accent);
-}
-
-.activity-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.activity-user-meta {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.activity-headline {
-  display: flex;
-  align-items: center;
-  gap: 6px;
-  flex-wrap: wrap;
-}
-
-.activity-username {
-  text-decoration: none;
-  color: #ffffff;
-  font-weight: 800;
-  font-size: 0.94rem;
-  transition: color 0.15s;
-}
-
-.activity-username:hover {
-  color: var(--accent);
-}
-
-.activity-action-label {
-  color: var(--text-secondary);
-  font-size: 0.84rem;
-  font-weight: 500;
-}
-
-.activity-time {
-  font-size: 0.72rem;
-  color: var(--text-muted);
-}
-
-.edited-tag {
-  font-size: 0.68rem;
-  color: var(--text-muted);
-  font-style: italic;
-  opacity: 0.8;
-}
-
-.activity-rating-badge {
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-  background: rgba(245, 158, 11, 0.15);
-  border: 1px solid rgba(245, 158, 11, 0.4);
-  color: var(--accent);
-  padding: 4px 10px;
-  border-radius: 6px;
-  font-size: 0.85rem;
-  font-weight: 800;
-  flex-shrink: 0;
-}
-
-.star-gold {
-  color: var(--accent);
   font-size: 0.95rem;
+  line-height: 1.5;
 }
 
-.activity-rating-badge small {
-  font-size: 0.68rem;
-  color: var(--text-muted);
-}
-
-.activity-media-body {
+.segmented {
   display: flex;
-  gap: 16px;
-  background: rgba(0, 0, 0, 0.3);
-  padding: 12px;
-  border-radius: 6px;
-  border: 1px solid rgba(255, 255, 255, 0.05);
+  gap: 2px;
+  padding: 4px;
+  border-radius: var(--radius-control);
 }
 
-.activity-poster-wrap {
-  width: 65px;
-  height: 96px;
-  border-radius: 4px;
-  overflow: hidden;
-  flex-shrink: 0;
-  background: #111;
-  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.6);
+.segmented button {
+  min-width: 96px;
+  padding: 9px 18px;
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.9rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: color 0.2s ease;
 }
 
-.activity-poster-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
+.segmented button.active,
+.segmented button:hover {
+  color: var(--text-primary);
 }
 
-.activity-media-info {
-  flex: 1;
-  min-width: 0;
+/* Feed */
+.feed-list {
   display: flex;
   flex-direction: column;
-  gap: 6px;
-  justify-content: center;
+  gap: 18px;
 }
 
-.activity-media-title-row {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.activity-media-title {
-  font-size: 1.05rem;
-  font-weight: 800;
-  color: #ffffff;
-  margin: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-.activity-media-badge {
-  font-size: 0.62rem;
-  font-weight: 800;
-  padding: 2px 6px;
-  border-radius: 3px;
-  text-transform: uppercase;
-  background: rgba(255, 255, 255, 0.1);
-  color: #e5e5e5;
-  letter-spacing: 0.04em;
-  flex-shrink: 0;
-}
-
-.activity-media-year {
-  font-size: 0.76rem;
-  color: var(--text-muted);
-  margin: 0;
-}
-
-.activity-review-quote {
+.post {
   position: relative;
-  margin-top: 4px;
-  padding: 8px 12px 8px 30px;
-  background: rgba(255, 255, 255, 0.04);
-  border-left: 3px solid var(--accent);
-  border-radius: 0 4px 4px 0;
-}
-
-.quote-icon {
-  position: absolute;
-  top: 8px;
-  left: 8px;
-  width: 14px;
-  height: 14px;
-  color: var(--accent);
-  opacity: 0.7;
-  flex-shrink: 0;
-}
-
-.activity-review-quote p {
-  margin: 0;
-  font-size: 0.84rem;
-  font-style: italic;
-  color: #e5e5e5;
-  line-height: 1.45;
-}
-
-.activity-status-row {
+  isolation: isolate;
+  overflow: hidden;
   display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 2px;
-  flex-wrap: wrap;
+  flex-direction: column;
+  gap: 16px;
+  padding: 18px 20px 14px;
+  border-radius: 22px;
+  background: var(--bg-card);
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
 }
 
-.activity-status-tag {
-  font-size: 0.68rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding: 2px 8px;
-  border-radius: 4px;
-  background: rgba(14, 165, 233, 0.2);
-  color: #38bdf8;
-  border: 1px solid rgba(14, 165, 233, 0.4);
+/* The poster's own colors glow behind the post. */
+.post-ambient {
+  position: absolute;
+  z-index: -1;
+  inset: -40% -10% auto -10%;
+  width: 120%;
+  height: 140%;
+  object-fit: cover;
+  filter: blur(56px) saturate(1.6);
+  opacity: 0.26;
+  pointer-events: none;
 }
 
-.activity-status-tag.completed {
-  background: rgba(16, 185, 129, 0.2);
-  color: #34d399;
-  border-color: rgba(16, 185, 129, 0.4);
+.post::after {
+  content: '';
+  position: absolute;
+  z-index: -1;
+  inset: 0;
+  background: linear-gradient(180deg, rgba(20, 23, 29, 0.2), rgba(20, 23, 29, 0.85) 75%);
+  pointer-events: none;
 }
 
-.activity-fav-tag {
-  font-size: 0.68rem;
-  font-weight: 800;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-  padding: 2px 8px;
-  border-radius: 4px;
-  background: rgba(240, 169, 59, 0.2);
-  color: #ff6b6b;
-  border: 1px solid rgba(240, 169, 59, 0.4);
-}
-/* Likes and comments */
-.activity-interaction-bar {
+.post-who {
   display: flex;
   align-items: center;
   gap: 10px;
-  padding-top: 10px;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
 }
 
-.btn-interaction-chip {
-  display: inline-flex;
-  align-items: center;
-  gap: 6px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
+.post-who p {
+  min-width: 0;
   color: var(--text-secondary);
-  font-size: 0.8rem;
+  font-size: 0.86rem;
+  line-height: 1.35;
+}
+
+.who-name {
+  color: var(--text-primary);
   font-weight: 700;
-  padding: 6px 12px;
-  border-radius: 20px;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  text-decoration: none;
 }
 
-.interaction-icon {
-  width: 14px;
-  height: 14px;
-  flex-shrink: 0;
-  transition: transform 0.2s cubic-bezier(0.175, 0.885, 0.32, 1.275);
+.who-name:hover {
+  text-decoration: underline;
 }
 
-.action-label-text {
-  font-weight: 500;
-  font-size: 0.74rem;
+.who-time {
   color: var(--text-muted);
 }
 
-.btn-interaction-chip:hover {
-  background: rgba(255, 255, 255, 0.08);
-  color: #ffffff;
+.avatar {
+  flex-shrink: 0;
+  display: grid;
+  place-items: center;
+  width: 34px;
+  height: 34px;
+  overflow: hidden;
+  border-radius: 50%;
+  background: rgba(240, 169, 59, 0.16);
+  color: var(--accent);
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-decoration: none;
 }
 
-.btn-interaction-chip:hover .interaction-icon {
-  transform: scale(1.15);
+.avatar img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
 }
 
-.like-chip.active {
-  background: rgba(240, 169, 59, 0.15);
-  border-color: rgba(240, 169, 59, 0.45);
-  color: #ff4b55;
+.avatar.small {
+  width: 28px;
+  height: 28px;
+  font-size: 0.66rem;
 }
 
-.like-chip.active .action-label-text {
-  color: #ff6b6b;
+.avatar.large {
+  width: 48px;
+  height: 48px;
+  font-size: 0.85rem;
 }
 
-.comment-chip.active {
-  background: rgba(255, 255, 255, 0.12);
-  border-color: rgba(255, 255, 255, 0.25);
-  color: #ffffff;
+.post-body {
+  display: grid;
+  grid-template-columns: 128px minmax(0, 1fr);
+  grid-template-areas:
+    'poster head'
+    'poster review'
+    'poster tags';
+  grid-template-rows: auto 1fr auto;
+  column-gap: 20px;
+  row-gap: 12px;
+}
+
+/* A rating without words takes less room than a review. */
+.post.quiet .post-body {
+  grid-template-columns: 84px minmax(0, 1fr);
+  grid-template-areas:
+    'poster head'
+    'poster tags';
+  grid-template-rows: auto 1fr;
+}
+
+.post.quiet .post-tags {
+  align-self: end;
+}
+
+.post-poster {
+  grid-area: poster;
+  align-self: start;
+  padding: 0;
+  border: none;
+  border-radius: 12px;
+  overflow: hidden;
+  background: var(--bg-surface);
+  aspect-ratio: 2 / 3;
+  cursor: pointer;
+  box-shadow: 0 14px 30px rgba(0, 0, 0, 0.45);
+  transition: transform 0.35s var(--ease-out);
+}
+
+.post-poster:hover {
+  transform: translateY(-3px) scale(1.02);
+}
+
+.post-poster img {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+}
+
+.post-head {
+  grid-area: head;
+  display: flex;
+  align-items: flex-start;
+  justify-content: space-between;
+  gap: 16px;
+}
+
+.post-title h3 {
+  font-size: 1.35rem;
+  line-height: 1.15;
+  letter-spacing: -0.02em;
+  text-wrap: balance;
+}
+
+.title-link {
+  padding: 0;
+  border: none;
+  background: none;
+  color: var(--text-primary);
+  font: inherit;
+  text-align: left;
+  cursor: pointer;
+}
+
+.title-link:hover {
+  color: var(--accent);
+}
+
+.post-meta {
+  margin-top: 4px;
+  color: var(--text-muted);
+  font-size: 0.82rem;
+}
+
+.post-rating {
+  flex-shrink: 0;
+  display: flex;
+  align-items: baseline;
+  gap: 2px;
+  font-family: var(--font-heading);
+  line-height: 0.9;
+}
+
+.post-rating strong {
+  color: var(--accent);
+  font-size: 2.6rem;
+  font-weight: 800;
+  letter-spacing: -0.04em;
+  font-variant-numeric: tabular-nums;
+}
+
+.post-rating span {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+  font-weight: 600;
+}
+
+.post-review {
+  grid-area: review;
+  max-width: 62ch;
+  color: var(--text-primary);
+  font-size: 1.02rem;
+  line-height: 1.6;
+  white-space: pre-line;
+  overflow-wrap: anywhere;
+}
+
+.post-review::before {
+  content: '“';
+  margin-right: 1px;
+  color: var(--accent);
+  font-family: var(--font-heading);
+  font-weight: 800;
+}
+
+.post-review::after {
+  content: '”';
+  color: var(--accent);
+  font-family: var(--font-heading);
+  font-weight: 800;
+}
+
+.post-tags {
+  grid-area: tags;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 6px;
+}
+
+.tag {
+  padding: 4px 10px;
+  border-radius: var(--radius-control);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-secondary);
+  font-size: 0.74rem;
+  font-weight: 700;
+}
+
+.tag.completed {
+  color: var(--accent-success);
+}
+
+.tag.watching {
+  color: var(--accent);
+}
+
+.tag.fav {
+  background: rgba(240, 169, 59, 0.14);
+  color: var(--accent);
+}
+
+.post-actions {
+  display: flex;
+  gap: 4px;
+  margin-left: -8px;
+}
+
+.act-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 7px 10px;
+  border: none;
+  border-radius: var(--radius-control);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 700;
+  font-variant-numeric: tabular-nums;
+  cursor: pointer;
+  transition: background 0.2s ease, color 0.2s ease;
+}
+
+.act-btn svg {
+  width: 18px;
+  height: 18px;
+  transition: transform 0.3s var(--ease-out);
+}
+
+.act-btn:hover,
+.act-btn.on {
+  background: rgba(255, 255, 255, 0.07);
+  color: var(--text-primary);
+}
+
+.act-btn.liked {
+  color: #f07a6a;
+}
+
+.act-btn.liked svg {
+  transform: scale(1.12);
 }
 
 /* Comments */
-.activity-comments-section {
+.comments {
   display: flex;
   flex-direction: column;
   gap: 12px;
-  padding-top: 12px;
-  border-top: 1px solid rgba(255, 255, 255, 0.05);
-  background: rgba(0, 0, 0, 0.2);
-  margin: 0 -20px -18px -20px;
-  padding: 14px 20px 18px 20px;
-  border-bottom-left-radius: 8px;
-  border-bottom-right-radius: 8px;
+  padding-top: 14px;
+  border-top: 1px solid var(--border-subtle);
 }
 
-.comments-loading {
-  padding: 14px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
+.comments-note {
   color: var(--text-muted);
-  font-size: 0.8rem;
+  font-size: 0.85rem;
 }
 
-.comments-list {
+.comment {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
-  max-height: 280px;
-  overflow-y: auto;
-}
-
-.no-comments-yet {
-  padding: 10px;
-  text-align: center;
-  color: var(--text-muted);
-  font-size: 0.78rem;
-  font-style: italic;
-}
-
-.comment-row {
-  display: flex;
-  align-items: flex-start;
   gap: 10px;
 }
 
-.comment-avatar-link {
-  text-decoration: none;
-  flex-shrink: 0;
-}
-
-.comment-avatar {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: rgba(240, 169, 59, 0.15);
-  color: var(--accent);
-  display: grid;
-  place-items: center;
-  font-size: 0.7rem;
-  font-weight: 800;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-}
-
-.comment-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.comment-content-box {
-  flex: 1;
+.comment-body {
   min-width: 0;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  border-radius: 6px;
-  padding: 8px 12px;
 }
 
-.comment-header-row {
+.comment-meta {
   display: flex;
-  align-items: center;
-  justify-content: space-between;
+  align-items: baseline;
   gap: 8px;
-  margin-bottom: 3px;
+  font-size: 0.82rem;
 }
 
-.comment-author {
-  text-decoration: none;
-  font-size: 0.8rem;
-  font-weight: 800;
-  color: #ffffff;
-}
-
-.comment-author:hover {
-  color: var(--accent);
-}
-
-.comment-time {
-  font-size: 0.68rem;
-  color: var(--text-muted);
+.comment-delete {
   margin-left: auto;
-}
-
-.btn-delete-comment {
-  background: transparent;
+  padding: 0;
   border: none;
+  background: none;
   color: var(--text-muted);
-  font-size: 0.72rem;
+  font: inherit;
+  font-size: 0.76rem;
   cursor: pointer;
-  padding: 0 4px;
 }
 
-.btn-delete-comment:hover {
-  color: var(--accent);
+.comment-delete:hover {
+  color: #f0a08a;
 }
 
 .comment-text {
-  margin: 0;
-  font-size: 0.82rem;
-  color: #e5e5e5;
-  line-height: 1.35;
-  word-break: break-word;
+  margin-top: 2px;
+  color: var(--text-primary);
+  font-size: 0.9rem;
+  line-height: 1.5;
+  overflow-wrap: anywhere;
 }
 
 .comment-form {
   display: flex;
-  align-items: center;
-  gap: 8px;
-  margin-top: 4px;
+  gap: 6px;
+  padding: 4px 4px 4px 16px;
+  border-radius: var(--radius-control);
 }
 
-.comment-form-avatar {
-  width: 28px;
-  height: 28px;
-  border-radius: 50%;
-  background: rgba(240, 169, 59, 0.15);
-  color: var(--accent);
-  display: grid;
-  place-items: center;
-  font-size: 0.7rem;
-  font-weight: 800;
-  overflow: hidden;
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  flex-shrink: 0;
-}
-
-.comment-form-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.comment-input-field {
+.comment-form input {
   flex: 1;
-  padding: 8px 12px;
-  background: rgba(255, 255, 255, 0.05);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 6px;
-  color: #ffffff;
-  font-size: 0.82rem;
+  min-width: 0;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.9rem;
 }
 
-.comment-input-field:focus {
-  outline: none;
-  border-color: var(--accent);
-  background: rgba(255, 255, 255, 0.08);
+.comment-form input:focus {
+  box-shadow: none !important;
 }
 
-.btn-submit-comment {
-  padding: 8px 14px;
+.comment-form button {
+  padding: 8px 16px;
+  border: none;
+  border-radius: var(--radius-control);
   background: var(--accent);
   color: var(--accent-ink);
-  border: none;
-  border-radius: 6px;
-  font-size: 0.78rem;
-  font-weight: 700;
+  font: inherit;
+  font-size: 0.84rem;
+  font-weight: 800;
   cursor: pointer;
-  transition: background 0.15s ease;
 }
 
-.btn-submit-comment:disabled {
-  opacity: 0.4;
-  cursor: not-allowed;
+.comment-form button:disabled {
+  background: rgba(255, 255, 255, 0.08);
+  color: var(--text-muted);
+  cursor: default;
 }
 
-.btn-submit-comment:hover:not(:disabled) {
-  background: #b80710;
+.feed-more {
+  display: flex;
+  justify-content: center;
+  padding: 8px 0 4px;
 }
 
-/* Discover people */
-.community-grid {
-  display: grid;
-  grid-template-columns: repeat(auto-fill, minmax(320px, 1fr));
+.feed-end {
+  color: var(--text-muted);
+  font-size: 0.85rem;
+}
+
+/* Loading */
+.post-skeleton {
+  gap: 14px;
+}
+
+.sk {
+  border-radius: 8px;
+  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.04));
+  background-size: 200% 100%;
+  animation: shimmer 1.4s ease-in-out infinite;
+}
+
+.sk-poster {
+  grid-row: span 3;
+  aspect-ratio: 2 / 3;
+  border-radius: 12px;
+}
+
+.sk-col {
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+}
+
+.sk-line {
+  height: 14px;
+}
+
+.sk-line.short {
+  width: 40%;
+}
+
+@keyframes shimmer {
+  from { background-position: 100% 0; }
+  to { background-position: -100% 0; }
+}
+
+/* Empty */
+.empty-note {
+  display: flex;
+  flex-direction: column;
+  align-items: flex-start;
+  gap: 10px;
+  padding: 32px 0 8px;
+}
+
+.empty-note h2 {
+  font-size: 1.5rem;
+  letter-spacing: -0.02em;
+}
+
+.empty-note p {
+  max-width: 48ch;
+  color: var(--text-secondary);
+  line-height: 1.55;
+}
+
+.empty-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-top: 6px;
+}
+
+/* People */
+.people {
+  display: flex;
+  flex-direction: column;
   gap: 18px;
 }
 
-.user-card {
-  padding: 20px;
-  border-radius: 10px;
+.people-tools {
+  display: flex;
+  gap: 10px;
+}
+
+.people-search {
+  flex: 1;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 18px;
+  border-radius: var(--radius-control);
+  color: var(--text-muted);
+}
+
+.people-search svg {
+  width: 17px;
+  height: 17px;
+  flex-shrink: 0;
+}
+
+.people-search input {
+  flex: 1;
+  min-width: 0;
+  padding: 11px 0;
+  border: none;
+  background: transparent;
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.92rem;
+}
+
+.people-search input:focus {
+  box-shadow: none !important;
+}
+
+.people-search:focus-within {
+  box-shadow: var(--glass-rim), 0 0 0 2px var(--accent), var(--glass-drop);
+}
+
+.people-note {
+  color: var(--text-muted);
+  font-size: 0.9rem;
+}
+
+.people-list {
+  list-style: none;
   display: flex;
   flex-direction: column;
-  gap: 14px;
-  background: rgba(22, 22, 22, 0.75);
-  border: 1px solid rgba(255, 255, 255, 0.07);
-  backdrop-filter: blur(12px);
-  -webkit-backdrop-filter: blur(12px);
-  transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-  position: relative;
-  overflow: hidden;
-  box-sizing: border-box;
 }
 
-.user-card:hover {
-  transform: translateY(-3px);
-  border-color: rgba(240, 169, 59, 0.4);
-  box-shadow: 0 12px 30px rgba(0, 0, 0, 0.5), 0 0 15px rgba(240, 169, 59, 0.08);
-}
-
-.user-card-header {
+.person {
   display: flex;
   align-items: center;
   gap: 14px;
+  padding: 14px 4px;
+  border-bottom: 1px solid var(--border-subtle);
 }
 
-.user-avatar-link {
-  text-decoration: none;
-  flex-shrink: 0;
+.person:last-child {
+  border-bottom: none;
 }
 
-.user-avatar {
-  width: 52px;
-  height: 52px;
-  border-radius: 50%;
-  background: rgba(240, 169, 59, 0.15);
-  border: 2px solid rgba(240, 169, 59, 0.3);
-  color: var(--accent);
-  display: grid;
-  place-items: center;
-  font-weight: 800;
-  font-size: 1.15rem;
-  overflow: hidden;
-  transition: border-color 0.2s ease, transform 0.2s ease;
-  flex-shrink: 0;
-}
-
-.user-card:hover .user-avatar {
-  border-color: var(--accent);
-  transform: scale(1.04);
-}
-
-.user-avatar img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.user-meta-info {
+.person-text {
   flex: 1;
   min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
 }
 
-.user-name-link {
-  text-decoration: none;
-  color: #ffffff;
-}
-
-.user-name-link h3 {
-  font-size: 1.05rem;
+.person-name {
+  color: var(--text-primary);
   font-weight: 800;
-  margin: 0;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  letter-spacing: -0.02em;
-  transition: color 0.2s ease;
+  text-decoration: none;
 }
 
-.user-name-link:hover h3 {
+.person-name:hover {
   color: var(--accent);
 }
 
-.user-joined {
-  font-size: 0.74rem;
-  color: var(--text-muted);
-}
-
-.user-action-col {
-  flex-shrink: 0;
-}
-
-.self-badge {
-  font-size: 0.72rem;
-  font-weight: 800;
-  padding: 4px 10px;
-  border-radius: 12px;
-  background: rgba(255, 255, 255, 0.08);
-  color: var(--text-muted);
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
-}
-
-.btn-follow-chip {
-  background: var(--accent);
-  border: 1px solid var(--accent);
-  color: var(--accent-ink);
-  font-size: 0.78rem;
-  font-weight: 700;
-  padding: 6px 14px;
-  border-radius: 20px;
-  cursor: pointer;
-  text-decoration: none;
-  display: inline-block;
-  transition: all 0.2s ease;
-}
-
-.btn-follow-chip:hover:not(:disabled) {
-  background: #b80710;
-  border-color: #b80710;
-  transform: scale(1.03);
-}
-
-.btn-follow-chip.following {
-  background: rgba(34, 197, 94, 0.15);
-  border: 1px solid rgba(34, 197, 94, 0.4);
-  color: #4ade80;
-}
-
-.user-bio {
-  font-size: 0.86rem;
+.person-bio {
+  margin-top: 2px;
   color: var(--text-secondary);
-  line-height: 1.5;
-  margin: 0;
-  min-height: 2.6em;
+  font-size: 0.88rem;
+  line-height: 1.45;
   display: -webkit-box;
   -webkit-line-clamp: 2;
   -webkit-box-orient: vertical;
   overflow: hidden;
 }
 
-.user-bio.empty-bio {
+.person-counts {
+  margin-top: 3px;
   color: var(--text-muted);
-  font-style: italic;
+  font-size: 0.8rem;
+  font-variant-numeric: tabular-nums;
 }
 
-.user-stats-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 8px;
-  padding: 10px 0;
-  border-top: 1px solid rgba(255, 255, 255, 0.06);
-  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.stat-pill {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid rgba(255, 255, 255, 0.05);
-  border-radius: 6px;
-  padding: 6px 4px;
-  text-align: center;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.stat-pill strong {
-  font-size: 0.96rem;
-  font-weight: 800;
-  color: #ffffff;
-}
-
-.stat-pill span {
-  font-size: 0.65rem;
-  font-weight: 700;
-  text-transform: uppercase;
-  letter-spacing: 0.05em;
-  color: var(--text-muted);
-}
-
-.btn-view-profile {
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 8px;
-  width: 100%;
-  padding: 9px 14px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid rgba(255, 255, 255, 0.08);
-  border-radius: 6px;
-  color: #e5e5e5;
-  font-size: 0.82rem;
-  font-weight: 700;
-  text-decoration: none;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  box-sizing: border-box;
-}
-
-.arrow-svg-icon {
-  width: 14px;
-  height: 14px;
-  transition: transform 0.2s ease;
+.follow-btn {
   flex-shrink: 0;
+  min-width: 104px;
+  padding: 8px 16px;
+  font-size: 0.84rem;
 }
 
-.btn-view-profile:hover {
-  background: rgba(240, 169, 59, 0.12);
-  border-color: rgba(240, 169, 59, 0.4);
-  color: #ffffff;
-}
-
-.btn-view-profile:hover .arrow-svg-icon {
-  transform: translateX(3px);
-  color: var(--accent);
-}
-
-/* Loading and empty states */
-.community-state {
-  padding: 60px 24px;
-  text-align: center;
-  border-radius: 12px;
-  display: flex;
-  flex-direction: column;
-  align-items: center;
-  gap: 12px;
-}
-
-.empty-icon-circle {
-  width: 56px;
-  height: 56px;
-  border-radius: 50%;
-  background: rgba(255, 255, 255, 0.04);
-  display: grid;
-  place-items: center;
-  color: var(--text-muted);
-}
-
-.empty-icon-circle svg {
-  width: 24px;
-  height: 24px;
+.you {
+  flex-shrink: 0;
+  padding: 6px 12px;
+  border-radius: var(--radius-control);
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--text-secondary);
+  font-size: 0.78rem;
+  font-weight: 700;
 }
 
 @media (max-width: 640px) {
-  .community-hero {
-    padding: 22px 18px;
-  }
-
-  .hero-header-top {
-    flex-direction: column;
+  .community-head {
     align-items: stretch;
-    gap: 16px;
+    flex-direction: column;
   }
 
-  .community-tab-bar {
-    width: 100%;
-    justify-content: center;
-  }
-
-  .community-tab-btn {
+  .segmented button {
     flex: 1;
-    min-width: 0;
-    justify-content: center;
-    padding: 8px 12px;
-    font-size: 0.8rem;
   }
 
-  .community-grid {
-    grid-template-columns: 1fr;
+  .post {
+    padding: 16px 16px 12px;
+    border-radius: 20px;
   }
 
-  .activity-card {
-    padding: 14px;
+  .post.quiet .post-body {
+    grid-template-columns: 72px minmax(0, 1fr);
   }
 
-  .activity-poster-wrap {
-    width: 54px;
-    height: 80px;
+  .post-body {
+    grid-template-columns: 92px minmax(0, 1fr);
+    grid-template-areas:
+      'poster head'
+      'poster tags'
+      'review review';
+    grid-template-rows: 1fr auto auto;
+    column-gap: 14px;
   }
-}
-.feed-more {
-  display: flex;
-  justify-content: center;
-  padding: 8px 0 24px;
-}
 
-.feed-end {
-  font-size: 0.82rem;
-  color: var(--text-muted);
+  .post-head {
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .post-title h3 {
+    font-size: 1.15rem;
+  }
+
+  .post-rating strong {
+    font-size: 2rem;
+  }
+
+  .post-review {
+    font-size: 0.96rem;
+  }
+
+  .people-tools {
+    flex-direction: column;
+  }
+
+  .people-search input {
+    padding: 12px 0;
+  }
 }
 </style>
