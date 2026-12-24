@@ -43,41 +43,40 @@
 
     <div v-if="isLoading" class="state">Loading your library…</div>
 
-    <template v-else-if="tab === 'tv'">
-      <section v-for="section in showSections" :key="section.title" class="section">
-        <h2 :class="['section-title', { lead: section.lead }]">{{ section.title }}</h2>
-        <p v-if="section.hint" class="section-hint">{{ section.hint }}</p>
-        <div class="show-stack">
+    <template v-else-if="tab === 'tv' || tab === 'movie'">
+      <div v-if="sections.length" class="list-chips" role="tablist" aria-label="Status">
+        <button
+          v-for="section in sections"
+          :key="section.key"
+          role="tab"
+          :aria-selected="current?.key === section.key"
+          :class="['list-chip', { active: current?.key === section.key }]"
+          @click="list = section.key"
+        >
+          {{ section.title }} <span>{{ section.items.length }}</span>
+        </button>
+      </div>
+
+      <template v-if="current">
+        <p v-if="current.hint" class="section-hint">{{ current.hint }}</p>
+        <div v-if="tab === 'tv'" class="show-stack">
           <ShowCard
-            v-for="entry in section.items"
+            v-for="entry in current.items"
             :key="entry.id"
             :entry="entry"
             :next="nextEpisode.next(entry)"
-            :checkable="section.checkable"
-            :swipeable="section.lead"
+            :checkable="current.key !== 'finished'"
+            :swipeable="current.key === 'next'"
             @open="openDetail(entry)"
             @watched="markNextEpisode(entry)"
           />
         </div>
-      </section>
-      <div v-if="!showSections.length" class="state">
-        <template v-if="filterText">No show matches "{{ filterText }}".</template>
-        <template v-else>
-          No shows yet. Add one from Explore and its next episode shows up here.
-          <NuxtLink to="/" class="btn-primary">Browse shows</NuxtLink>
-        </template>
-      </div>
-    </template>
-
-    <template v-else-if="tab === 'movie'">
-      <section v-for="section in movieSections" :key="section.title" class="section">
-        <h2 :class="['section-title', { lead: section.lead }]">{{ section.title }}</h2>
-        <div class="poster-grid">
+        <div v-else class="poster-grid">
           <PosterCard
-            v-for="entry in section.items"
+            v-for="entry in current.items"
             :key="entry.id"
             :item="asTitle(entry)"
-            :entry="section.showStatus ? entry : null"
+            :entry="current.key === 'paused' ? entry : null"
             @open="openDetail(entry)"
           >
             <template #meta>
@@ -85,13 +84,15 @@
             </template>
           </PosterCard>
         </div>
-      </section>
-      <div v-if="!movieSections.length" class="state">
-        <template v-if="filterText">No movie matches "{{ filterText }}".</template>
-        <template v-else>
-          No movies yet.
-          <NuxtLink to="/" class="btn-primary">Browse movies</NuxtLink>
-        </template>
+        <p v-if="!current.items.length" class="state">
+          <template v-if="filterText">Nothing here matches "{{ filterText }}".</template>
+          <template v-else>{{ current.empty }}</template>
+        </p>
+      </template>
+
+      <div v-if="!ofType.length" class="state">
+        {{ tab === 'tv' ? 'No shows yet. Add one from Explore and its next episode shows up here.' : 'No movies yet.' }}
+        <NuxtLink to="/" class="btn-primary">{{ tab === 'tv' ? 'Browse shows' : 'Browse movies' }}</NuxtLink>
       </div>
     </template>
 
@@ -101,7 +102,9 @@
 
     <TitleDetail
       v-if="detailItem"
+      :key="`${detailItem.media_type}-${detailItem.id}`"
       :item="detailItem"
+      @open="detailItem = $event"
       @close="detailItem = null"
       @saved="onSaved"
       @removed="onRemoved"
@@ -168,23 +171,32 @@ const shown = computed(() => {
 
 const paused = (e: any) => e.status === 'on_hold' || e.status === 'dropped'
 
-const showSections = computed(() => [
-  {
-    title: 'Watch next',
-    lead: true,
-    checkable: true,
-    hint: 'Tick the episode or swipe a card right when you have seen it.',
-    items: shown.value.filter((e) => !nextEpisode.isFinished(e) && !paused(e))
-  },
-  { title: 'On hold or dropped', checkable: true, items: shown.value.filter((e) => !nextEpisode.isFinished(e) && paused(e)) },
-  { title: 'Finished', items: shown.value.filter((e) => nextEpisode.isFinished(e)) }
-].filter((s) => s.items.length))
+type Section = { key: string; title: string; hint?: string; empty: string; items: any[] }
 
-const movieSections = computed(() => [
-  { title: 'Want to watch', lead: true, items: shown.value.filter((e) => !e.status || e.status === 'plan_to_watch' || e.status === 'watching') },
-  { title: 'On hold or dropped', showStatus: true, items: shown.value.filter(paused) },
-  { title: 'Watched', items: shown.value.filter((e) => e.status === 'completed') }
-].filter((s) => s.items.length))
+// Each tab splits its titles by status; one list shows at a time, picked with
+// the chips and kept in the URL (?list=done).
+const sections = computed<Section[]>(() => {
+  if (!ofType.value.length) return []
+  const items = shown.value
+  if (tab.value === 'tv') {
+    return [
+      { key: 'next', title: 'Watch next', hint: 'Tick the episode or swipe a card right when you have seen it.', empty: 'Nothing in progress. Start a show from Want to watch or Explore.', items: items.filter((e) => !nextEpisode.isFinished(e) && !paused(e)) },
+      { key: 'done', title: 'Finished', empty: 'No finished shows yet.', items: items.filter((e) => nextEpisode.isFinished(e)) },
+      { key: 'paused', title: 'On hold or dropped', empty: 'Nothing on hold.', items: items.filter((e) => !nextEpisode.isFinished(e) && paused(e)) }
+    ]
+  }
+  return [
+    { key: 'next', title: 'Want to watch', empty: 'Nothing queued. Save movies from Explore.', items: items.filter((e) => !e.status || e.status === 'plan_to_watch' || e.status === 'watching') },
+    { key: 'done', title: 'Watched', empty: 'No watched movies yet.', items: items.filter((e) => e.status === 'completed') },
+    { key: 'paused', title: 'On hold or dropped', empty: 'Nothing on hold.', items: items.filter(paused) }
+  ]
+})
+
+const list = computed({
+  get: () => (route.query.list as string) || 'next',
+  set: (value) => router.replace({ query: { ...route.query, list: value === 'next' ? undefined : value } })
+})
+const current = computed(() => sections.value.find((s) => s.key === list.value) || sections.value[0])
 
 const upcomingCount = computed(() => {
   const now = new Date().toISOString().slice(0, 10)
@@ -379,27 +391,43 @@ onMounted(() => {
   font-size: 0.85rem;
 }
 
-.section {
+.list-chips {
   display: flex;
-  flex-direction: column;
-  gap: 10px;
+  gap: 8px;
+  overflow-x: auto;
+  scrollbar-width: none;
 }
 
-.section-title {
-  align-self: flex-start;
+.list-chip {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 6px 12px;
+  border-radius: 999px;
+  border: 1px solid var(--border-medium);
+  background: transparent;
   color: var(--text-secondary);
-  font-family: var(--font-body);
-  font-size: 0.75rem;
-  font-weight: 800;
-  letter-spacing: 0.05em;
-  text-transform: uppercase;
+  font: inherit;
+  font-size: 0.82rem;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
 }
 
-.section-title.lead {
-  padding: 3px 10px;
-  border-radius: 6px;
-  background: var(--accent);
-  color: var(--accent-ink);
+.list-chip span {
+  color: var(--text-muted);
+  font-weight: 600;
+}
+
+.list-chip.active {
+  border-color: var(--text-primary);
+  background: var(--text-primary);
+  color: var(--bg-primary);
+}
+
+.list-chip.active span {
+  color: inherit;
+  opacity: 0.7;
 }
 
 .section-hint {
@@ -437,9 +465,10 @@ onMounted(() => {
   }
 
   .toast-notification {
+    top: auto;
     left: 16px;
     right: 16px;
-    top: 70px;
+    bottom: 20px;
   }
 
   .poster-grid {
