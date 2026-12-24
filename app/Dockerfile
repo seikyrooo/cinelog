@@ -1,12 +1,11 @@
 # Stage 1: Build the Nuxt application
-FROM node:22-alpine AS builder
+FROM node:24-alpine AS builder
 
 WORKDIR /app
 
 # Copy dependency definitions
 COPY package*.json ./
 
-# Install all dependencies with retry and clean install
 RUN npm ci --prefer-offline --no-audit
 
 # Copy source code
@@ -18,7 +17,7 @@ ENV NUXT_TELEMETRY_DISABLED=1
 RUN npm run build
 
 # Stage 2: Minimal production runtime
-FROM node:22-alpine AS runner
+FROM node:24-alpine AS runner
 
 WORKDIR /app
 
@@ -27,7 +26,9 @@ ENV PORT=3000
 ENV HOST=0.0.0.0
 
 # Copy Nitro server output from builder
-COPY --from=builder /app/.output ./.output
+COPY --from=builder --chown=node:node /app/.output ./.output
+
+USER node
 
 EXPOSE 3000
 
