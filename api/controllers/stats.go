@@ -49,6 +49,10 @@ type userStats struct {
 	CompletedByMonth []monthCount `json:"completed_by_month"`
 	// Finished movies with no known runtime; left out of watch_minutes.
 	MoviesMissingRuntime int `json:"movies_missing_runtime"`
+	// Year is set when the figures cover only the titles finished that year.
+	Year int `json:"year,omitempty"`
+	// Years that have at least one finished title, newest first.
+	AvailableYears []int `json:"available_years"`
 }
 
 // GetUserStats returns viewing statistics for the signed-in user.
@@ -63,7 +67,17 @@ func GetUserStats(c *fiber.Ctx) error {
 		return c.Status(500).JSON(fiber.Map{"error": "Failed to load library"})
 	}
 
-	stats := computeStats(entries, time.Now())
+	now := time.Now()
+	var stats userStats
+	if y := c.QueryInt("year"); y != 0 {
+		if y < 1900 || y > now.Year() {
+			return c.Status(400).JSON(fiber.Map{"error": "Unknown year"})
+		}
+		stats = computeYearStats(entries, y, now.Location())
+	} else {
+		stats = computeStats(entries, now)
+	}
+	stats.AvailableYears = finishedYears(entries, now.Location())
 
 	queued := 0
 	for _, e := range entries {
@@ -169,4 +183,33 @@ func computeStats(entries []models.UserList, now time.Time) userStats {
 		stats.TopGenres = stats.TopGenres[:3]
 	}
 	return stats
+}
+
+// computeYearStats covers the titles finished in one year. Episodes of series that
+// are still running have no date of their own, so they are not counted here.
+func computeYearStats(entries []models.UserList, year int, loc *time.Location) userStats {
+	var finished []models.UserList
+	for _, e := range entries {
+		if e.Status == "completed" && e.CompletedAt != nil && e.CompletedAt.In(loc).Year() == year {
+			finished = append(finished, e)
+		}
+	}
+	stats := computeStats(finished, time.Date(year, time.December, 1, 0, 0, 0, 0, loc))
+	stats.Year = year
+	return stats
+}
+
+func finishedYears(entries []models.UserList, loc *time.Location) []int {
+	seen := map[int]bool{}
+	years := []int{}
+	for _, e := range entries {
+		if e.Status == "completed" && e.CompletedAt != nil {
+			if y := e.CompletedAt.In(loc).Year(); !seen[y] {
+				seen[y] = true
+				years = append(years, y)
+			}
+		}
+	}
+	sort.Sort(sort.Reverse(sort.IntSlice(years)))
+	return years
 }
