@@ -155,6 +155,7 @@ func registerAppRoutes(r fiber.Router, authLimiter fiber.Handler) {
 	meGroup.Get("/library", controllers.GetWatchlist)
 	meGroup.Post("/library", controllers.AddToWatchlist)
 	meGroup.Get("/library/check/:tmdbId", controllers.CheckLibraryItem)
+	meGroup.Get("/recommendations", controllers.GetRecommendations)
 	meGroup.Get("/collections", controllers.GetMyCollections)
 	meGroup.Post("/collections", controllers.CreateCollection)
 	meGroup.Patch("/collections/:id", controllers.UpdateCollection)
