@@ -3207,6 +3207,18 @@ const confirmDeleteItem = async () => {
   height: 18px;
 }
 
+.badge-premiere {
+  display: inline-block;
+  padding: 2px 6px;
+  border-radius: 3px;
+  background: var(--accent-subtle);
+  border: 1px solid var(--border-accent);
+  color: var(--accent);
+  font-size: 0.62rem;
+  font-weight: 800;
+  letter-spacing: 0.06em;
+}
+
 /* Rate button */
 .card-log-action-row {
   margin-top: 4px;
@@ -3744,6 +3756,14 @@ const confirmDeleteItem = async () => {
   align-items: center !important;
   justify-content: center !important;
   padding: 20px !important;
+}
+
+@media (max-width: 480px) {
+  /* On phones the still shrinks so the title and synopsis keep most of the row. */
+  .tvtime-thumb-frame {
+    width: 112px;
+    min-height: 72px;
+  }
 }
 
 @media (max-width: 768px) {

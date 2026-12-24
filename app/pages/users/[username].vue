@@ -705,10 +705,30 @@ const { getPosterUrl, getAvatarUrl, onAvatarError, onImageError, formatYear, get
 
   .public-stats {
     width: 100%;
+    display: grid;
+    grid-template-columns: repeat(4, minmax(0, 1fr));
+    gap: 6px;
   }
 
   .public-stats div {
-    flex: 1;
+    min-width: 0;
+    padding: 8px 4px;
+  }
+
+  .public-stats span {
+    font-size: 0.6rem;
+    letter-spacing: 0.02em;
+  }
+
+  /* The four tabs scroll sideways instead of wrapping into tall buttons. */
+  .tabs {
+    overflow-x: auto;
+    scrollbar-width: none;
+  }
+
+  .tab-btn {
+    white-space: nowrap;
+    flex-shrink: 0;
   }
 }
 </style>

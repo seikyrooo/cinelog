@@ -26,7 +26,7 @@
             <svg class="tab-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
               <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
             </svg>
-            <span>Following Activity</span>
+            <span>Following</span>
           </button>
 
           <button 
@@ -39,7 +39,7 @@
               <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
               <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
             </svg>
-            <span>Discover Cinephiles</span>
+            <span>Discover people</span>
           </button>
         </div>
       </div>
@@ -357,7 +357,7 @@
             </div>
             <div class="stat-pill">
               <strong>{{ user.following_count }}</strong>
-              <span>Following Activity</span>
+              <span>Following</span>
             </div>
           </div>
 
@@ -1547,6 +1547,7 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
 
   .community-tab-btn {
     flex: 1;
+    min-width: 0;
     justify-content: center;
     padding: 8px 12px;
     font-size: 0.8rem;
