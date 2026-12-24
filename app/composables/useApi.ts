@@ -324,6 +324,12 @@ export const useApi = () => {
     headers: authHeaders()
   })
 
+  const reorderCollection = (id: number, items: { id: number; media_type: string }[]) => $fetch(useApiUrl(`/api/me/collections/${id}/order`), {
+    method: 'PUT',
+    headers: authHeaders(),
+    body: { order: items.map((i) => ({ media_type: i.media_type, tmdb_id: i.id })) }
+  })
+
   const getRewatches = (entryId: number) => $fetch<{ success: boolean; data: { id: number; watched_at: string }[] }>(useApiUrl(`/api/me/library/${entryId}/rewatches`), {
     headers: authHeaders()
   })
@@ -354,6 +360,7 @@ export const useApi = () => {
     deleteCollection,
     addToCollection,
     removeFromCollection,
+    reorderCollection,
     getRewatches,
     addRewatch,
     deleteRewatch,

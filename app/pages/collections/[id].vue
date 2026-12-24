@@ -39,7 +39,7 @@
       </div>
       <div v-else class="poster-grid">
         <PosterCard
-          v-for="item in col.items"
+          v-for="(item, index) in col.items"
           :key="`${item.media_type}-${item.id}`"
           :item="item"
           :entry="library.statusOf(item)"
@@ -54,6 +54,10 @@
           >
             ×
           </button>
+          <div v-if="col.is_owner && col.items.length > 1" class="order-bar">
+            <button :disabled="index === 0" :aria-label="`Move ${item.title} earlier`" title="Move earlier" @click.stop="move(index, -1)">←</button>
+            <button :disabled="index === col.items.length - 1" :aria-label="`Move ${item.title} later`" title="Move later" @click.stop="move(index, 1)">→</button>
+          </div>
         </PosterCard>
       </div>
     </template>
@@ -77,7 +81,7 @@ import type { CollectionDetail } from '~/composables/useApi'
 const route = useRoute()
 const authStore = useAuthStore()
 const library = useLibraryStatus()
-const { getCollection, updateCollection, deleteCollection, removeFromCollection } = useApi()
+const { getCollection, updateCollection, deleteCollection, removeFromCollection, reorderCollection } = useApi()
 
 const col = ref<CollectionDetail | null>(null)
 const loading = ref(true)
@@ -127,6 +131,21 @@ const removeItem = async (item: any) => {
   if (!col.value) return
   await removeFromCollection(col.value.id, item)
   col.value.items = col.value.items.filter((i) => i !== item)
+}
+
+const move = async (index: number, step: number) => {
+  if (!col.value) return
+  const items = [...col.value.items]
+  const [item] = items.splice(index, 1)
+  items.splice(index + step, 0, item)
+  const before = col.value.items
+  col.value.items = items
+  try {
+    await reorderCollection(col.value.id, items)
+  } catch {
+    col.value.items = before
+    showToast('Could not save the order.')
+  }
 }
 
 // The detail can add or remove this title from this collection, so reload after.
@@ -264,6 +283,33 @@ onMounted(async () => {
   background: var(--accent-warning);
   border-color: var(--accent-warning);
   color: var(--accent-ink);
+}
+
+.order-bar {
+  display: flex;
+  gap: 6px;
+  padding: 0 10px 10px;
+}
+
+.order-bar button {
+  flex: 1;
+  padding: 4px 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  cursor: pointer;
+}
+
+.order-bar button:hover:not(:disabled) {
+  border-color: var(--accent);
+  color: var(--accent);
+}
+
+.order-bar button:disabled {
+  opacity: 0.35;
+  cursor: default;
 }
 
 .state {
