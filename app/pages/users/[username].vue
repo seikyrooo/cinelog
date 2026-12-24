@@ -5,7 +5,7 @@
       <p>Loading profile...</p>
     </div>
     <div v-else-if="error" class="public-state surface" role="alert">
-      <h1>Profile Unavailable</h1>
+      <h1>Profile unavailable</h1>
       <p>{{ error }}</p>
       <NuxtLink to="/" class="btn-primary" style="margin-top: 14px;">Back to Explore</NuxtLink>
     </div>
@@ -23,24 +23,24 @@
               @click="toggleFollow" 
               :class="['btn-follow', { following: isFollowing }]"
             >
-              {{ isFollowing ? 'Following ✓' : '+ Follow' }}
+              {{ isFollowing ? 'Following' : 'Follow' }}
             </button>
             <NuxtLink
               v-else-if="authStore.isAuth && authStore.user?.username === profile.user.username"
               to="/profile"
               class="btn-edit-profile"
             >
-              Edit Profile ↗
+              Edit profile
             </NuxtLink>
             <NuxtLink
               v-else
               to="/login"
               class="btn-follow"
             >
-              + Follow
+              Follow
             </NuxtLink>
           </div>
-          <p class="bio-text">{{ profile.user.bio || 'No bio provided yet.' }}</p>
+          <p v-if="profile.user.bio" class="bio-text">{{ profile.user.bio }}</p>
         </div>
         <div class="public-stats" aria-label="Public statistics">
           <div class="stat-card clickable" @click="activeTab = 'favorites'">
@@ -64,19 +64,19 @@
 
       <div v-lens class="tabs" role="tablist" aria-label="Public profile tabs">
         <button :class="['tab-btn', { active: activeTab === 'favorites' }]" type="button" @click="activeTab = 'favorites'">
-          Public Favorites ({{ favorites.length }})
+          Favorites <span>{{ favorites.length }}</span>
         </button>
         <button :class="['tab-btn', { active: activeTab === 'ratings' }]" type="button" @click="activeTab = 'ratings'">
-          Public Ratings ({{ ratings.length }})
+          Ratings <span>{{ ratings.length }}</span>
         </button>
         <button :class="['tab-btn', { active: activeTab === 'collections' }]" type="button" @click="activeTab = 'collections'">
-          Collections ({{ collections.length }})
+          Collections <span>{{ collections.length }}</span>
         </button>
         <button :class="['tab-btn', { active: activeTab === 'followers' }]" type="button" @click="selectFollowTab('followers')">
-          Followers ({{ profile.followers_count ?? followers.length }})
+          Followers <span>{{ profile.followers_count ?? followers.length }}</span>
         </button>
         <button :class="['tab-btn', { active: activeTab === 'following' }]" type="button" @click="selectFollowTab('following')">
-          Following ({{ profile.following_count ?? following.length }})
+          Following <span>{{ profile.following_count ?? following.length }}</span>
         </button>
       </div>
 
@@ -85,7 +85,16 @@
       </div>
 
       <div v-else-if="activeTab === 'favorites' || activeTab === 'ratings'" class="public-grid">
-        <article v-for="item in activeItems" :key="item.id" class="public-card surface">
+        <article
+          v-for="item in activeItems"
+          :key="item.id"
+          class="public-card surface"
+          role="button"
+          tabindex="0"
+          :aria-label="`Open ${item.movie?.title || 'title'}`"
+          @click="open(item)"
+          @keydown.enter="open(item)"
+        >
           <div class="public-card-poster">
             <img :src="getPosterUrl(item.movie)" :alt="item.movie?.title || 'Media poster'" @error="onImageError" loading="lazy" decoding="async" />
             <span :class="['badge', item.movie?.media_type === 'tv' ? 'badge-tv' : 'badge-movie', 'poster-type-badge']">
@@ -95,6 +104,7 @@
           <div class="public-card-body">
             <h2>{{ item.movie?.title || 'Untitled' }}</h2>
             <p>{{ formatYear(item.movie?.release_date || item.movie?.first_air_date) }} · {{ getStatusLabel(item.status) }}</p>
+            <p v-if="library.statusOf(titleOf(item))" class="yours">Yours: {{ entryLabel(library.statusOf(titleOf(item))) }}</p>
             <div class="card-footer-tags">
               <span v-if="item.rating" class="user-rating-pill">
                 <span class="star-icon">★</span>
@@ -131,7 +141,7 @@
               <NuxtLink :to="`/users/${encodeURIComponent(user.username)}`" class="follower-username">
                 <h4>@{{ user.username }}</h4>
               </NuxtLink>
-              <p class="follower-bio">{{ user.bio || 'Film lover on CineLog.' }}</p>
+              <p v-if="user.bio" class="follower-bio">{{ user.bio }}</p>
             </div>
             <div class="follower-action">
               <span v-if="user.is_self" class="self-badge">You</span>
@@ -140,13 +150,24 @@
                 @click="toggleUserFollow(user)"
                 :class="['btn-follow-chip', { following: user.is_following }]"
               >
-                {{ user.is_following ? 'Following ✓' : '+ Follow' }}
+                {{ user.is_following ? 'Following' : 'Follow' }}
               </button>
             </div>
           </article>
         </div>
       </div>
     </template>
+
+    <TitleDetail
+      v-if="detailItem"
+      :key="`${detailItem.media_type}-${detailItem.id}`"
+      :item="detailItem"
+      @open="detailItem = $event"
+      @close="detailItem = null"
+      @saved="library.remember"
+      @removed="library.forget"
+      @toast="showToast"
+    />
   </section>
 </template>
 
@@ -183,9 +204,19 @@ const activeItems = computed(() => activeTab.value === 'favorites' ? favorites.v
 const currentFollowUsers = computed(() => activeTab.value === 'followers' ? followers.value : following.value)
 
 const router = useRouter()
+const library = useLibraryStatus()
+const { showToast } = useToast()
+const detailItem = ref<any>(null)
+
+// A library entry's title in the shape TitleDetail and statusOf expect.
+const titleOf = (item: any) => ({ ...item.movie, id: item.movie?.tmdb_id, name: item.movie?.title })
+const open = (item: any) => {
+  detailItem.value = titleOf(item)
+}
 
 onMounted(async () => {
   authStore.initAuth()
+  library.load()
   try {
     const [profileRes, favoritesRes, ratingsRes, followersRes, followingRes, collectionsRes] = await Promise.allSettled([
       api.getPublicProfile(username.value),
@@ -226,13 +257,8 @@ onMounted(async () => {
   }
 })
 
-const selectFollowTab = async (tab: 'followers' | 'following') => {
+const selectFollowTab = (tab: 'followers' | 'following') => {
   activeTab.value = tab
-  if (tab === 'followers') {
-    await loadFollowers()
-  } else if (tab === 'following') {
-    await loadFollowing()
-  }
 }
 
 const loadFollowers = async () => {
@@ -242,18 +268,6 @@ const loadFollowers = async () => {
     followers.value = res.data || []
   } catch (err) {
     console.error('Failed to load followers:', err)
-  } finally {
-    isLoadingFollows.value = false
-  }
-}
-
-const loadFollowing = async () => {
-  isLoadingFollows.value = true
-  try {
-    const res = await api.getUserFollowing(username.value)
-    following.value = res.data || []
-  } catch (err) {
-    console.error('Failed to load following:', err)
   } finally {
     isLoadingFollows.value = false
   }
@@ -311,7 +325,7 @@ const toggleUserFollow = async (user: CommunityUser) => {
   }
 }
 
-const { getPosterUrl, getAvatarUrl, onAvatarError, onImageError, formatYear, getStatusLabel } = useFormatters()
+const { getPosterUrl, getAvatarUrl, onAvatarError, onImageError, formatYear, getStatusLabel, entryLabel } = useFormatters()
 </script>
 
 <style scoped>
@@ -751,5 +765,28 @@ const { getPosterUrl, getAvatarUrl, onAvatarError, onImageError, formatYear, get
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(220px, 1fr));
   gap: 16px;
+}
+
+.tab-btn span {
+  margin-left: 2px;
+  color: var(--text-muted);
+  font-weight: 600;
+  font-variant-numeric: tabular-nums;
+}
+
+.public-card {
+  cursor: pointer;
+}
+
+.public-card:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.public-card .yours {
+  margin-top: 4px;
+  color: var(--accent);
+  font-size: 0.76rem;
+  font-weight: 700;
 }
 </style>
