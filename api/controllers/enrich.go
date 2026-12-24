@@ -1,10 +1,8 @@
 package controllers
 
 import (
-	"encoding/json"
 	"fmt"
 	"log"
-	"net/http"
 	"os"
 	"strings"
 	"time"
@@ -50,18 +48,8 @@ func enrichMedia(mediaID uint) error {
 	if media.MediaType == "tv" {
 		kind = "tv"
 	}
-	url := fmt.Sprintf("https://api.themoviedb.org/3/%s/%d?api_key=%s", kind, media.TMDBID, getTMDBApiKey())
-	resp, err := tmdbHttpClient.Get(url)
-	if err != nil {
-		return err
-	}
-	defer resp.Body.Close()
-	if resp.StatusCode != http.StatusOK {
-		return fmt.Errorf("tmdb status %d", resp.StatusCode)
-	}
-
 	var detail models.TMDBDetail
-	if err := json.NewDecoder(resp.Body).Decode(&detail); err != nil {
+	if err := tmdbGet(fmt.Sprintf("/%s/%d", kind, media.TMDBID), nil, &detail); err != nil {
 		return err
 	}
 	return applyDetailMetadata(&media, detail)

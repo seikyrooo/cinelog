@@ -42,6 +42,7 @@ type TMDBNextEpisode struct {
 	EpisodeNumber int    `json:"episode_number"`
 	Name          string `json:"name"`
 	SeasonNumber  int    `json:"season_number"`
+	Runtime       int    `json:"runtime"`
 }
 
 type TMDBSeasonItem struct {
@@ -67,6 +68,7 @@ type TMDBDetail struct {
 	NumberOfSeasons  int              `json:"number_of_seasons"`
 	NumberOfEpisodes int              `json:"number_of_episodes"`
 	NextEpisodeToAir *TMDBNextEpisode `json:"next_episode_to_air"`
+	LastEpisodeToAir *TMDBNextEpisode `json:"last_episode_to_air"`
 	Credits          *TMDBCredits     `json:"credits"`
 	CreatedBy        []struct {
 		Name string `json:"name"`
@@ -94,13 +96,19 @@ func (d TMDBDetail) RuntimeMinutes() int {
 			n++
 		}
 	}
-	if n == 0 {
-		return 0
+	if n > 0 {
+		return total / n
 	}
-	return total / n
+	// Many series leave episode_run_time empty; one aired episode is a fair estimate.
+	for _, ep := range []*TMDBNextEpisode{d.LastEpisodeToAir, d.NextEpisodeToAir} {
+		if ep != nil && ep.Runtime > 0 {
+			return ep.Runtime
+		}
+	}
+	return 0
 }
 
-// GenreList menggabungkan nama genre menjadi "Drama, Crime".
+// GenreList joins the genre names as "Drama, Crime".
 func (d TMDBDetail) GenreList() string {
 	names := make([]string, 0, len(d.Genres))
 	for _, g := range d.Genres {
