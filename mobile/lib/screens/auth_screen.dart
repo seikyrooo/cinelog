@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
 
@@ -71,7 +70,7 @@ class _AuthScreenState extends State<AuthScreen> with AutomaticKeepAliveClientMi
         await _loadUserSession();
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Signed in successfully!')),
+            const SnackBar(content: Text('Signed in.')),
           );
         }
       } else {
@@ -98,7 +97,7 @@ class _AuthScreenState extends State<AuthScreen> with AutomaticKeepAliveClientMi
         setState(() => _isLogin = true);
         if (mounted) {
           ScaffoldMessenger.of(context).showSnackBar(
-            const SnackBar(content: Text('Account created! Please sign in.')),
+            const SnackBar(content: Text('Account created. Sign in to continue.')),
           );
         }
       } else {
@@ -116,17 +115,17 @@ class _AuthScreenState extends State<AuthScreen> with AutomaticKeepAliveClientMi
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.bgSurface,
-        title: const Text('Sign Out', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-        content: const Text('Are you sure you want to sign out of your CineLog account?'),
+        title: const Text('Sign out', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+        content: const Text('Sign out of Cinelog on this device?'),
         actions: [
           TextButton(
             onPressed: () => Navigator.pop(ctx, false),
             child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondary)),
           ),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFEF4444)),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
             onPressed: () => Navigator.pop(ctx, true),
-            child: const Text('Sign Out'),
+            child: const Text('Sign out'),
           ),
         ],
       ),
@@ -148,8 +147,8 @@ class _AuthScreenState extends State<AuthScreen> with AutomaticKeepAliveClientMi
         backgroundColor: AppColors.bgPrimary,
         title: Text(
           _token != null ? 'Profile' : 'Account',
-          style: GoogleFonts.outfit(
-            fontWeight: FontWeight.w900,
+          style: headingFont(
+            fontWeight: FontWeight.w700,
             fontSize: 22,
             letterSpacing: -0.5,
           ),
@@ -178,21 +177,14 @@ class _AuthScreenState extends State<AuthScreen> with AutomaticKeepAliveClientMi
           decoration: BoxDecoration(
             shape: BoxShape.circle,
             color: AppColors.bgSurface,
-            border: Border.all(color: AppColors.accentRed, width: 2),
-            boxShadow: const [
-              BoxShadow(
-                color: Color(0x4DE50914),
-                blurRadius: 16,
-                spreadRadius: 2,
-              ),
-            ],
+            border: Border.all(color: AppColors.accent, width: 2),
           ),
           child: Center(
             child: Text(
               displayName.isNotEmpty ? displayName.substring(0, 1).toUpperCase() : 'C',
-              style: GoogleFonts.outfit(
-                color: Colors.white,
-                fontWeight: FontWeight.w900,
+              style: headingFont(
+                color: AppColors.textPrimary,
+                fontWeight: FontWeight.w700,
                 fontSize: 34,
               ),
             ),
@@ -202,8 +194,8 @@ class _AuthScreenState extends State<AuthScreen> with AutomaticKeepAliveClientMi
 
         Text(
           '@$displayName',
-          style: GoogleFonts.outfit(
-            color: Colors.white,
+          style: headingFont(
+            color: AppColors.textPrimary,
             fontSize: 20,
             fontWeight: FontWeight.w800,
           ),
@@ -223,7 +215,7 @@ class _AuthScreenState extends State<AuthScreen> with AutomaticKeepAliveClientMi
           decoration: BoxDecoration(
             color: AppColors.successGreenSubtle,
             borderRadius: BorderRadius.circular(20),
-            border: Border.all(color: const Color(0x6622C55E)),
+            border: Border.all(color: AppColors.successGreen),
           ),
           child: const Row(
             mainAxisSize: MainAxisSize.min,
@@ -232,7 +224,7 @@ class _AuthScreenState extends State<AuthScreen> with AutomaticKeepAliveClientMi
               SizedBox(width: 6),
               Text(
                 'Account Active & Synced',
-                style: TextStyle(color: Color(0xFF4ADE80), fontWeight: FontWeight.w700, fontSize: 11),
+                style: TextStyle(color: AppColors.successGreen, fontWeight: FontWeight.w700, fontSize: 11),
               ),
             ],
           ),
@@ -245,13 +237,13 @@ class _AuthScreenState extends State<AuthScreen> with AutomaticKeepAliveClientMi
           height: 46,
           child: OutlinedButton.icon(
             style: OutlinedButton.styleFrom(
-              foregroundColor: const Color(0xFFEF4444),
-              side: const BorderSide(color: Color(0x66EF4444)),
+              foregroundColor: AppColors.danger,
+              side: const BorderSide(color: AppColors.danger),
               shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
             ),
             onPressed: _logout,
             icon: const Icon(Icons.logout_rounded, size: 18),
-            label: const Text('Sign Out', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+            label: const Text('Sign out', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
           ),
         ),
       ],
@@ -278,25 +270,23 @@ class _AuthScreenState extends State<AuthScreen> with AutomaticKeepAliveClientMi
                 width: 28,
                 height: 28,
                 decoration: BoxDecoration(
-                  color: AppColors.accentRed,
+                  color: AppColors.accent,
                   borderRadius: BorderRadius.circular(6),
                 ),
                 child: const Center(
                   child: Text(
                     'C',
-                    style: TextStyle(color: Colors.white, fontWeight: FontWeight.w900, fontSize: 18),
+                    style: TextStyle(color: AppColors.accentInk, fontWeight: FontWeight.w900, fontSize: 18),
                   ),
                 ),
               ),
               const SizedBox(width: 10),
-              Text(
-                'CINELOG',
-                style: GoogleFonts.outfit(
-                  color: Colors.white,
-                  fontWeight: FontWeight.w900,
-                  fontSize: 18,
-                  letterSpacing: 1.2,
-                ),
+              Text.rich(
+                TextSpan(children: [
+                  TextSpan(text: 'Cine', style: headingFont(color: AppColors.textPrimary)),
+                  TextSpan(text: 'log', style: headingFont(color: AppColors.accent)),
+                ]),
+                style: headingFont(fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: -0.4),
               ),
             ],
           ),
@@ -304,10 +294,10 @@ class _AuthScreenState extends State<AuthScreen> with AutomaticKeepAliveClientMi
 
           Text(
             _isLogin ? 'Welcome Back' : 'Create an Account',
-            style: GoogleFonts.outfit(
+            style: headingFont(
               fontSize: 22,
               fontWeight: FontWeight.w800,
-              color: Colors.white,
+              color: AppColors.textPrimary,
             ),
           ),
           const SizedBox(height: 4),
@@ -323,7 +313,7 @@ class _AuthScreenState extends State<AuthScreen> with AutomaticKeepAliveClientMi
           if (!_isLogin) ...[
             TextField(
               controller: _usernameController,
-              style: const TextStyle(color: Colors.white, fontSize: 14),
+              style: const TextStyle(color: AppColors.textPrimary, fontSize: 14),
               decoration: const InputDecoration(
                 labelText: 'Username',
                 prefixIcon: Icon(Icons.alternate_email_rounded, color: AppColors.textMuted, size: 18),
@@ -335,9 +325,9 @@ class _AuthScreenState extends State<AuthScreen> with AutomaticKeepAliveClientMi
           TextField(
             controller: _emailController,
             keyboardType: TextInputType.emailAddress,
-            style: const TextStyle(color: Colors.white, fontSize: 14),
+            style: const TextStyle(color: AppColors.textPrimary, fontSize: 14),
             decoration: const InputDecoration(
-              labelText: 'Email Address',
+              labelText: 'Email',
               prefixIcon: Icon(Icons.mail_outline_rounded, color: AppColors.textMuted, size: 18),
             ),
           ),
@@ -346,7 +336,7 @@ class _AuthScreenState extends State<AuthScreen> with AutomaticKeepAliveClientMi
           TextField(
             controller: _passwordController,
             obscureText: true,
-            style: const TextStyle(color: Colors.white, fontSize: 14),
+            style: const TextStyle(color: AppColors.textPrimary, fontSize: 14),
             decoration: const InputDecoration(
               labelText: 'Password',
               prefixIcon: Icon(Icons.lock_outline_rounded, color: AppColors.textMuted, size: 18),
@@ -361,7 +351,7 @@ class _AuthScreenState extends State<AuthScreen> with AutomaticKeepAliveClientMi
             child: ElevatedButton(
               onPressed: _isLoading ? null : _submit,
               child: _isLoading
-                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
+                  ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textPrimary))
                   : Text(_isLogin ? 'Sign In' : 'Create Account', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
             ),
           ),

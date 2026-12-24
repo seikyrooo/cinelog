@@ -1,6 +1,5 @@
 import 'dart:async';
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../models/media_item.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
@@ -125,7 +124,7 @@ class _SearchScreenState extends State<SearchScreen> with AutomaticKeepAliveClie
         top: false,
         child: RefreshIndicator(
           onRefresh: _loadDiscoveryFeeds,
-          color: AppColors.accentRed,
+          color: AppColors.accent,
           backgroundColor: AppColors.bgCard,
           child: CustomScrollView(
             physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
@@ -135,21 +134,21 @@ class _SearchScreenState extends State<SearchScreen> with AutomaticKeepAliveClie
                 floating: true,
                 pinned: false,
                 snap: true,
-                backgroundColor: const Color(0xF2101012),
+                backgroundColor: AppColors.bgGlass,
                 title: Row(
                   children: [
                     Container(
                       width: 24,
                       height: 24,
                       decoration: BoxDecoration(
-                        color: AppColors.accentRed,
+                        color: AppColors.accent,
                         borderRadius: BorderRadius.circular(5),
                       ),
                       child: const Center(
                         child: Text(
                           'C',
                           style: TextStyle(
-                            color: Colors.white,
+                            color: AppColors.textPrimary,
                             fontWeight: FontWeight.w900,
                             fontSize: 16,
                           ),
@@ -157,14 +156,12 @@ class _SearchScreenState extends State<SearchScreen> with AutomaticKeepAliveClie
                       ),
                     ),
                     const SizedBox(width: 8),
-                    Text(
-                      'CINELOG',
-                      style: GoogleFonts.outfit(
-                        fontWeight: FontWeight.w900,
-                        letterSpacing: 1.5,
-                        fontSize: 18,
-                        color: Colors.white,
-                      ),
+                    Text.rich(
+                      TextSpan(children: [
+                        TextSpan(text: 'Cine', style: headingFont(color: AppColors.textPrimary)),
+                        TextSpan(text: 'log', style: headingFont(color: AppColors.accent)),
+                      ]),
+                      style: headingFont(fontSize: 18, fontWeight: FontWeight.w700, letterSpacing: -0.4),
                     ),
                   ],
                 ),
@@ -178,7 +175,7 @@ class _SearchScreenState extends State<SearchScreen> with AutomaticKeepAliveClie
                           _searchResults = [];
                         });
                       },
-                      child: const Text('Cancel', style: TextStyle(color: AppColors.accentRed, fontWeight: FontWeight.bold)),
+                      child: const Text('Cancel', style: TextStyle(color: AppColors.accent, fontWeight: FontWeight.bold)),
                     ),
                 ],
               ),
@@ -198,7 +195,7 @@ class _SearchScreenState extends State<SearchScreen> with AutomaticKeepAliveClie
                         ),
                         child: TextField(
                           controller: _searchController,
-                          style: const TextStyle(color: Colors.white, fontSize: 14),
+                          style: const TextStyle(color: AppColors.textPrimary, fontSize: 14),
                           onChanged: _onSearchChanged,
                           onSubmitted: (val) => _performSearch(val.trim()),
                           decoration: InputDecoration(
@@ -247,7 +244,7 @@ class _SearchScreenState extends State<SearchScreen> with AutomaticKeepAliveClie
               ] else if (_isLoadingShelves) ...[
                 const SliverFillRemaining(
                   child: Center(
-                    child: CircularProgressIndicator(color: AppColors.accentRed),
+                    child: CircularProgressIndicator(color: AppColors.accent),
                   ),
                 ),
               ] else ...[
@@ -261,8 +258,8 @@ class _SearchScreenState extends State<SearchScreen> with AutomaticKeepAliveClie
                 if (_trendingList.isNotEmpty)
                   SliverToBoxAdapter(
                     child: _buildMediaShelf(
-                      title: 'Trending This Week',
-                      subtitle: 'Most watched worldwide',
+                      title: 'Trending this week',
+                      subtitle: 'Movies and series trending on TMDB',
                       items: _trendingList,
                     ),
                   ),
@@ -271,8 +268,8 @@ class _SearchScreenState extends State<SearchScreen> with AutomaticKeepAliveClie
                 if (_popularMovies.isNotEmpty)
                   SliverToBoxAdapter(
                     child: _buildMediaShelf(
-                      title: 'Popular Movies',
-                      subtitle: 'Blockbusters and award winners',
+                      title: 'Popular movies',
+                      subtitle: 'Sorted by TMDB popularity',
                       items: _popularMovies,
                     ),
                   ),
@@ -281,8 +278,8 @@ class _SearchScreenState extends State<SearchScreen> with AutomaticKeepAliveClie
                 if (_topShows.isNotEmpty)
                   SliverToBoxAdapter(
                     child: _buildMediaShelf(
-                      title: 'Top TV Series',
-                      subtitle: 'Binge-worthy shows',
+                      title: 'Popular series',
+                      subtitle: 'Sorted by TMDB popularity',
                       items: _topShows,
                     ),
                   ),
@@ -309,16 +306,16 @@ class _SearchScreenState extends State<SearchScreen> with AutomaticKeepAliveClie
         duration: const Duration(milliseconds: 180),
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.accentRed : AppColors.bgSurface,
+          color: isSelected ? AppColors.accent : AppColors.bgSurface,
           borderRadius: BorderRadius.circular(30),
           border: Border.all(
-            color: isSelected ? AppColors.accentRed : AppColors.borderSubtle,
+            color: isSelected ? AppColors.accent : AppColors.borderSubtle,
           ),
         ),
         child: Text(
           label,
           style: TextStyle(
-            color: isSelected ? Colors.white : AppColors.textSecondary,
+            color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
             fontSize: 12,
             fontWeight: isSelected ? FontWeight.w700 : FontWeight.w500,
           ),
@@ -369,7 +366,7 @@ class _SearchScreenState extends State<SearchScreen> with AutomaticKeepAliveClie
                     colors: [
                       Colors.transparent,
                       Color(0x66000000),
-                      Color(0xF2101012),
+                      AppColors.bgGlass,
                     ],
                   ),
                 ),
@@ -389,13 +386,13 @@ class _SearchScreenState extends State<SearchScreen> with AutomaticKeepAliveClie
                         Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 2),
                           decoration: BoxDecoration(
-                            color: AppColors.accentRed,
+                            color: AppColors.accent,
                             borderRadius: BorderRadius.circular(4),
                           ),
                           child: const Text(
-                            'FEATURED',
+                            'TRENDING',
                             style: TextStyle(
-                              color: Colors.white,
+                              color: AppColors.accentInk,
                               fontSize: 9,
                               fontWeight: FontWeight.w900,
                               letterSpacing: 0.5,
@@ -411,7 +408,7 @@ class _SearchScreenState extends State<SearchScreen> with AutomaticKeepAliveClie
                               Text(
                                 item.voteAverage.toStringAsFixed(1),
                                 style: const TextStyle(
-                                  color: Colors.white,
+                                  color: AppColors.textPrimary,
                                   fontWeight: FontWeight.w800,
                                   fontSize: 12,
                                 ),
@@ -426,8 +423,8 @@ class _SearchScreenState extends State<SearchScreen> with AutomaticKeepAliveClie
                       item.title,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.outfit(
-                        color: Colors.white,
+                      style: headingFont(
+                        color: AppColors.textPrimary,
                         fontSize: 18,
                         fontWeight: FontWeight.w800,
                       ),
@@ -472,15 +469,15 @@ class _SearchScreenState extends State<SearchScreen> with AutomaticKeepAliveClie
                     width: 3,
                     height: 14,
                     decoration: BoxDecoration(
-                      color: AppColors.accentRed,
+                      color: AppColors.accent,
                       borderRadius: BorderRadius.circular(2),
                     ),
                   ),
                   const SizedBox(width: 8),
                   Text(
                     title,
-                    style: GoogleFonts.outfit(
-                      color: Colors.white,
+                    style: headingFont(
+                      color: AppColors.textPrimary,
                       fontSize: 16,
                       fontWeight: FontWeight.w800,
                     ),
@@ -567,7 +564,7 @@ class _SearchScreenState extends State<SearchScreen> with AutomaticKeepAliveClie
                             Text(
                               item.voteAverage.toStringAsFixed(1),
                               style: const TextStyle(
-                                color: Colors.white,
+                                color: AppColors.textPrimary,
                                 fontSize: 9,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -585,7 +582,7 @@ class _SearchScreenState extends State<SearchScreen> with AutomaticKeepAliveClie
               maxLines: 1,
               overflow: TextOverflow.ellipsis,
               style: const TextStyle(
-                color: Colors.white,
+                color: AppColors.textPrimary,
                 fontWeight: FontWeight.w700,
                 fontSize: 12,
               ),
@@ -600,7 +597,7 @@ class _SearchScreenState extends State<SearchScreen> with AutomaticKeepAliveClie
     if (_isLoadingResults) {
       return const SliverFillRemaining(
         child: Center(
-          child: CircularProgressIndicator(color: AppColors.accentRed),
+          child: CircularProgressIndicator(color: AppColors.accent),
         ),
       );
     }
@@ -682,13 +679,13 @@ class _SearchScreenState extends State<SearchScreen> with AutomaticKeepAliveClie
                     child: Container(
                       padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                       decoration: BoxDecoration(
-                        color: item.mediaType == 'tv' ? AppColors.accentRed : Colors.white24,
+                        color: item.mediaType == 'tv' ? AppColors.accent : Colors.white24,
                         borderRadius: BorderRadius.circular(4),
                       ),
                       child: Text(
                         item.mediaType == 'tv' ? 'TV' : 'MOVIE',
                         style: const TextStyle(
-                          color: Colors.white,
+                          color: AppColors.textPrimary,
                           fontSize: 9,
                           fontWeight: FontWeight.w900,
                         ),
@@ -713,7 +710,7 @@ class _SearchScreenState extends State<SearchScreen> with AutomaticKeepAliveClie
                             Text(
                               item.voteAverage.toStringAsFixed(1),
                               style: const TextStyle(
-                                color: Colors.white,
+                                color: AppColors.textPrimary,
                                 fontSize: 10,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -735,7 +732,7 @@ class _SearchScreenState extends State<SearchScreen> with AutomaticKeepAliveClie
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
                     style: const TextStyle(
-                      color: Colors.white,
+                      color: AppColors.textPrimary,
                       fontWeight: FontWeight.w700,
                       fontSize: 12,
                     ),
@@ -753,14 +750,14 @@ class _SearchScreenState extends State<SearchScreen> with AutomaticKeepAliveClie
                         child: Container(
                           padding: const EdgeInsets.symmetric(horizontal: 8, vertical: 3),
                           decoration: BoxDecoration(
-                            color: AppColors.accentRedSubtle,
+                            color: AppColors.accentSubtle,
                             borderRadius: BorderRadius.circular(6),
-                            border: Border.all(color: AppColors.accentRedBorder),
+                            border: Border.all(color: AppColors.accentBorder),
                           ),
                           child: const Text(
                             '+ Log',
                             style: TextStyle(
-                              color: AppColors.accentRed,
+                              color: AppColors.accent,
                               fontSize: 10,
                               fontWeight: FontWeight.w800,
                             ),
@@ -820,7 +817,7 @@ class _QuickSaveSheetState extends State<_QuickSaveSheet> {
           content: Text(
             success ? 'Added to watchlist' : 'Failed to save. Please login first.',
           ),
-          backgroundColor: success ? AppColors.bgElevated : const Color(0xFFEF4444),
+          backgroundColor: success ? AppColors.bgElevated : AppColors.danger,
         ),
       );
     }
@@ -866,8 +863,8 @@ class _QuickSaveSheetState extends State<_QuickSaveSheet> {
                     widget.item.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.outfit(
-                      color: Colors.white,
+                    style: headingFont(
+                      color: AppColors.textPrimary,
                       fontSize: 17,
                       fontWeight: FontWeight.w800,
                     ),
@@ -883,7 +880,7 @@ class _QuickSaveSheetState extends State<_QuickSaveSheet> {
 
             // Status Selector Pills
             const Text(
-              'Watchlist Category',
+              'Status',
               style: TextStyle(color: AppColors.textSecondary, fontSize: 12, fontWeight: FontWeight.w700),
             ),
             const SizedBox(height: 8),
@@ -895,17 +892,17 @@ class _QuickSaveSheetState extends State<_QuickSaveSheet> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
-                        color: _status == 'watching' ? AppColors.accentRed : AppColors.bgCard,
+                        color: _status == 'watching' ? AppColors.accent : AppColors.bgCard,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: _status == 'watching' ? AppColors.accentRed : AppColors.borderSubtle,
+                          color: _status == 'watching' ? AppColors.accent : AppColors.borderSubtle,
                         ),
                       ),
                       child: Center(
                         child: Text(
                           widget.item.mediaType == 'tv' ? 'Watching' : 'Plan to Watch',
                           style: TextStyle(
-                            color: _status == 'watching' ? Colors.white : AppColors.textSecondary,
+                            color: _status == 'watching' ? AppColors.textPrimary : AppColors.textSecondary,
                             fontWeight: FontWeight.w700,
                             fontSize: 12,
                           ),
@@ -921,17 +918,17 @@ class _QuickSaveSheetState extends State<_QuickSaveSheet> {
                     child: Container(
                       padding: const EdgeInsets.symmetric(vertical: 10),
                       decoration: BoxDecoration(
-                        color: _status == 'completed' ? AppColors.accentRed : AppColors.bgCard,
+                        color: _status == 'completed' ? AppColors.accent : AppColors.bgCard,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: _status == 'completed' ? AppColors.accentRed : AppColors.borderSubtle,
+                          color: _status == 'completed' ? AppColors.accent : AppColors.borderSubtle,
                         ),
                       ),
                       child: Center(
                         child: Text(
                           'Completed',
                           style: TextStyle(
-                            color: _status == 'completed' ? Colors.white : AppColors.textSecondary,
+                            color: _status == 'completed' ? AppColors.textPrimary : AppColors.textSecondary,
                             fontWeight: FontWeight.w700,
                             fontSize: 12,
                           ),
@@ -947,9 +944,9 @@ class _QuickSaveSheetState extends State<_QuickSaveSheet> {
             // Toggle Switches
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Add to Favorites', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
+              title: const Text('Add to favorites', style: TextStyle(color: AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.w600)),
               value: _favorite,
-              activeThumbColor: AppColors.accentRed,
+              activeThumbColor: AppColors.accent,
               onChanged: (val) => setState(() => _favorite = val),
             ),
 
@@ -960,8 +957,8 @@ class _QuickSaveSheetState extends State<_QuickSaveSheet> {
               child: ElevatedButton(
                 onPressed: _isSaving ? null : _save,
                 child: _isSaving
-                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                    : const Text('Save to Watchlist', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                    ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textPrimary))
+                    : const Text('Save to watchlist', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
               ),
             ),
           ],

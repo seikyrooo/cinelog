@@ -101,8 +101,8 @@ class _WatchlistScreenState extends State<WatchlistScreen>
         backgroundColor: AppColors.bgPrimary,
         title: Text(
           'Watchlist',
-          style: GoogleFonts.outfit(
-            fontWeight: FontWeight.w900,
+          style: headingFont(
+            fontWeight: FontWeight.w700,
             fontSize: 22,
             letterSpacing: -0.5,
           ),
@@ -151,14 +151,14 @@ class _WatchlistScreenState extends State<WatchlistScreen>
         child: AnimatedContainer(
           duration: const Duration(milliseconds: 180),
           decoration: BoxDecoration(
-            color: isSelected ? AppColors.accentRed : Colors.transparent,
+            color: isSelected ? AppColors.accent : Colors.transparent,
             borderRadius: BorderRadius.circular(8),
           ),
           alignment: Alignment.center,
           child: Text(
             title,
             style: TextStyle(
-              color: isSelected ? Colors.white : AppColors.textMuted,
+              color: isSelected ? AppColors.textPrimary : AppColors.textMuted,
               fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
               fontSize: 13,
             ),
@@ -179,20 +179,20 @@ class _WatchlistScreenState extends State<WatchlistScreen>
           ),
           child: TabBar(
             controller: _tvSubTabController,
-            indicatorColor: AppColors.accentRed,
+            indicatorColor: AppColors.accent,
             indicatorWeight: 2.5,
-            labelColor: Colors.white,
+            labelColor: AppColors.textPrimary,
             unselectedLabelColor: AppColors.textMuted,
             labelStyle: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 12, letterSpacing: 0.5),
             tabs: const [
-              Tab(text: 'WATCH LIST'),
-              Tab(text: 'RADAR / UPCOMING'),
+              Tab(text: 'Watch list'),
+              Tab(text: 'Upcoming'),
             ],
           ),
         ),
         Expanded(
           child: _isLoading
-              ? const Center(child: CircularProgressIndicator(color: AppColors.accentRed))
+              ? const Center(child: CircularProgressIndicator(color: AppColors.accent))
               : TabBarView(
                   controller: _tvSubTabController,
                   children: [
@@ -241,26 +241,26 @@ class _WatchlistScreenState extends State<WatchlistScreen>
 
     return RefreshIndicator(
       onRefresh: _fetchWatchlist,
-      color: AppColors.accentRed,
+      color: AppColors.accent,
       backgroundColor: AppColors.bgCard,
       child: ListView(
         padding: const EdgeInsets.all(16),
         physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         children: [
           if (watchNextItems.isNotEmpty) ...[
-            _sectionPillBadge('WATCH NEXT', AppColors.accentRed, Colors.white),
+            _sectionPillBadge('Watch next', AppColors.accent, AppColors.accentInk),
             const SizedBox(height: 10),
             ...watchNextItems.map((item) => _buildShowCard(item, isCompleted: false)),
             const SizedBox(height: 20),
           ],
           if (onHoldItems.isNotEmpty) ...[
-            _sectionPillBadge('ON HOLD', AppColors.bgElevated, AppColors.textSecondary),
+            _sectionPillBadge('On hold', AppColors.bgElevated, AppColors.textSecondary),
             const SizedBox(height: 10),
             ...onHoldItems.map((item) => _buildShowCard(item, isCompleted: false)),
             const SizedBox(height: 20),
           ],
           if (historyItems.isNotEmpty) ...[
-            _sectionPillBadge('COMPLETED HISTORY', const Color(0xFF1E293B), const Color(0xFF4ADE80)),
+            _sectionPillBadge('Completed', AppColors.bgElevated, AppColors.successGreen),
             const SizedBox(height: 10),
             ...historyItems.map((item) => _buildShowCard(item, isCompleted: true)),
           ],
@@ -280,7 +280,7 @@ class _WatchlistScreenState extends State<WatchlistScreen>
             Icon(Icons.radar_rounded, size: 48, color: AppColors.textMuted),
             SizedBox(height: 12),
             Text(
-              'No upcoming TV series episodes scheduled',
+              'No upcoming episodes yet',
               style: TextStyle(color: AppColors.textSecondary, fontSize: 14),
             ),
           ],
@@ -290,7 +290,7 @@ class _WatchlistScreenState extends State<WatchlistScreen>
 
     return RefreshIndicator(
       onRefresh: _fetchWatchlist,
-      color: AppColors.accentRed,
+      color: AppColors.accent,
       backgroundColor: AppColors.bgCard,
       child: ListView.builder(
         padding: const EdgeInsets.all(16),
@@ -335,7 +335,7 @@ class _WatchlistScreenState extends State<WatchlistScreen>
                                 item.movie.title,
                                 maxLines: 1,
                                 overflow: TextOverflow.ellipsis,
-                                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: Colors.white),
+                                style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: AppColors.textPrimary),
                               ),
                             ),
                             const SizedBox(width: 4),
@@ -349,11 +349,11 @@ class _WatchlistScreenState extends State<WatchlistScreen>
                         decoration: BoxDecoration(
                           color: AppColors.infoBlueSubtle,
                           borderRadius: BorderRadius.circular(6),
-                          border: Border.all(color: const Color(0x4D3B82F6)),
+                          border: Border.all(color: AppColors.infoBlueSubtle),
                         ),
                         child: Text(
                           'Airs: ${item.movie.nextAirDate}',
-                          style: const TextStyle(color: Color(0xFF93C5FD), fontSize: 11, fontWeight: FontWeight.w700),
+                          style: const TextStyle(color: AppColors.infoBlue, fontSize: 11, fontWeight: FontWeight.w700),
                         ),
                       ),
                       if (item.movie.nextEpisodeName.isNotEmpty) ...[
@@ -460,7 +460,7 @@ class _WatchlistScreenState extends State<WatchlistScreen>
                           child: Text(
                             'S${_padZero(item.seasonWatched > 0 ? item.seasonWatched : 1)} | E${_padZero(isCompleted ? (item.episodesWatched > 0 ? item.episodesWatched : totalEps) : nextEpsNum)}',
                             style: const TextStyle(
-                              color: Colors.white,
+                              color: AppColors.textPrimary,
                               fontSize: 10,
                               fontWeight: FontWeight.w800,
                             ),
@@ -490,7 +490,7 @@ class _WatchlistScreenState extends State<WatchlistScreen>
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
                               style: const TextStyle(
-                                color: Colors.white,
+                                color: AppColors.textPrimary,
                                 fontSize: 13.5,
                                 fontWeight: FontWeight.w800,
                               ),
@@ -508,8 +508,8 @@ class _WatchlistScreenState extends State<WatchlistScreen>
                       episodeTitle,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,
-                      style: GoogleFonts.outfit(
-                        color: Colors.white,
+                      style: headingFont(
+                        color: AppColors.textPrimary,
                         fontSize: 13,
                         fontWeight: FontWeight.w700,
                       ),
@@ -527,7 +527,7 @@ class _WatchlistScreenState extends State<WatchlistScreen>
                               color: item.rating > 0 ? AppColors.starGoldSubtle : Colors.transparent,
                               borderRadius: BorderRadius.circular(10),
                               border: Border.all(
-                                color: item.rating > 0 ? const Color(0x66FFB800) : AppColors.borderLight,
+                                color: item.rating > 0 ? AppColors.accentBorder : AppColors.borderLight,
                               ),
                             ),
                             child: Row(
@@ -555,7 +555,7 @@ class _WatchlistScreenState extends State<WatchlistScreen>
                           const SizedBox(width: 6),
                           Text(
                             '$remainingCount eps left',
-                            style: const TextStyle(color: Color(0xFFFF8585), fontSize: 10, fontWeight: FontWeight.w600),
+                            style: const TextStyle(color: AppColors.danger, fontSize: 10, fontWeight: FontWeight.w600),
                           ),
                         ],
                       ],
@@ -660,7 +660,7 @@ class _WatchlistScreenState extends State<WatchlistScreen>
                                 const SizedBox(width: 2),
                                 Text(
                                   item.rating.toStringAsFixed(1),
-                                  style: const TextStyle(color: Colors.white, fontSize: 10, fontWeight: FontWeight.w800),
+                                  style: const TextStyle(color: AppColors.textPrimary, fontSize: 10, fontWeight: FontWeight.w800),
                                 ),
                               ],
                             ),
@@ -681,7 +681,7 @@ class _WatchlistScreenState extends State<WatchlistScreen>
                               item.movie.title,
                               maxLines: 1,
                               overflow: TextOverflow.ellipsis,
-                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: Colors.white),
+                              style: const TextStyle(fontWeight: FontWeight.w700, fontSize: 13, color: AppColors.textPrimary),
                             ),
                           ),
                           const SizedBox(width: 4),
@@ -704,7 +704,7 @@ class _WatchlistScreenState extends State<WatchlistScreen>
                                 color: item.rating > 0 ? AppColors.starGoldSubtle : Colors.transparent,
                                 borderRadius: BorderRadius.circular(8),
                                 border: Border.all(
-                                  color: item.rating > 0 ? const Color(0x66FFB800) : AppColors.borderLight,
+                                  color: item.rating > 0 ? AppColors.accentBorder : AppColors.borderLight,
                                 ),
                               ),
                               child: Row(
@@ -743,7 +743,7 @@ class _WatchlistScreenState extends State<WatchlistScreen>
 
   Widget _buildMoviesExperience() {
     if (_isLoading) {
-      return const Center(child: CircularProgressIndicator(color: AppColors.accentRed));
+      return const Center(child: CircularProgressIndicator(color: AppColors.accent));
     }
 
     if (_items.isEmpty) {
@@ -765,26 +765,26 @@ class _WatchlistScreenState extends State<WatchlistScreen>
 
     return RefreshIndicator(
       onRefresh: _fetchWatchlist,
-      color: AppColors.accentRed,
+      color: AppColors.accent,
       backgroundColor: AppColors.bgCard,
       child: ListView(
         padding: const EdgeInsets.all(16),
         physics: const BouncingScrollPhysics(parent: AlwaysScrollableScrollPhysics()),
         children: [
           if (watchNextItems.isNotEmpty) ...[
-            _sectionPillBadge('WATCH NEXT', AppColors.accentRed, Colors.white),
+            _sectionPillBadge('Watch next', AppColors.accent, AppColors.accentInk),
             const SizedBox(height: 12),
             _buildMovieGrid(watchNextItems),
             const SizedBox(height: 24),
           ],
           if (onHoldItems.isNotEmpty) ...[
-            _sectionPillBadge('ON HOLD', AppColors.bgElevated, AppColors.textSecondary),
+            _sectionPillBadge('On hold', AppColors.bgElevated, AppColors.textSecondary),
             const SizedBox(height: 12),
             _buildMovieGrid(onHoldItems),
             const SizedBox(height: 24),
           ],
           if (completedItems.isNotEmpty) ...[
-            _sectionPillBadge('COMPLETED', const Color(0xFF1E293B), const Color(0xFF4ADE80)),
+            _sectionPillBadge('Completed', AppColors.bgElevated, AppColors.successGreen),
             const SizedBox(height: 12),
             _buildMovieGrid(completedItems),
           ],
@@ -858,12 +858,12 @@ class _WatchlistEditSheetState extends State<_WatchlistEditSheet> {
       context: context,
       builder: (ctx) => AlertDialog(
         backgroundColor: AppColors.bgSurface,
-        title: const Text('Remove from Watchlist', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
-        content: Text('Are you sure you want to remove "${widget.item.movie.title}"?'),
+        title: const Text('Remove from watchlist', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16)),
+        content: Text('Remove "${widget.item.movie.title}" and its progress?'),
         actions: [
           TextButton(onPressed: () => Navigator.pop(ctx, false), child: const Text('Cancel', style: TextStyle(color: AppColors.textSecondary))),
           ElevatedButton(
-            style: ElevatedButton.styleFrom(backgroundColor: const Color(0xFFEF4444)),
+            style: ElevatedButton.styleFrom(backgroundColor: AppColors.danger),
             onPressed: () => Navigator.pop(ctx, true),
             child: const Text('Remove'),
           ),
@@ -941,11 +941,11 @@ class _WatchlistEditSheetState extends State<_WatchlistEditSheet> {
                     widget.item.movie.title,
                     maxLines: 1,
                     overflow: TextOverflow.ellipsis,
-                    style: GoogleFonts.outfit(color: Colors.white, fontSize: 17, fontWeight: FontWeight.w800),
+                    style: headingFont(color: AppColors.textPrimary, fontSize: 17, fontWeight: FontWeight.w800),
                   ),
                 ),
                 IconButton(
-                  icon: const Icon(Icons.delete_outline_rounded, color: Color(0xFFEF4444)),
+                  icon: const Icon(Icons.delete_outline_rounded, color: AppColors.danger),
                   onPressed: _delete,
                 ),
               ],
@@ -988,17 +988,17 @@ class _WatchlistEditSheetState extends State<_WatchlistEditSheet> {
                       width: 36,
                       height: 36,
                       decoration: BoxDecoration(
-                        color: isSelected ? AppColors.accentRed : AppColors.bgCard,
+                        color: isSelected ? AppColors.accent : AppColors.bgCard,
                         borderRadius: BorderRadius.circular(8),
                         border: Border.all(
-                          color: isSelected ? AppColors.accentRed : AppColors.borderSubtle,
+                          color: isSelected ? AppColors.accent : AppColors.borderSubtle,
                         ),
                       ),
                       child: Center(
                         child: Text(
                           '${index + 1}',
                           style: TextStyle(
-                            color: isSelected ? Colors.white : AppColors.textSecondary,
+                            color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
                             fontWeight: FontWeight.w800,
                             fontSize: 13,
                           ),
@@ -1015,7 +1015,7 @@ class _WatchlistEditSheetState extends State<_WatchlistEditSheet> {
             TextField(
               controller: _notesController,
               maxLines: 2,
-              style: const TextStyle(color: Colors.white, fontSize: 13),
+              style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
               decoration: const InputDecoration(
                 hintText: 'Notes or thoughts...',
               ),
@@ -1024,9 +1024,9 @@ class _WatchlistEditSheetState extends State<_WatchlistEditSheet> {
 
             SwitchListTile(
               contentPadding: EdgeInsets.zero,
-              title: const Text('Favorite', style: TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
+              title: const Text('Favorite', style: TextStyle(color: AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.w600)),
               value: _favorite,
-              activeThumbColor: AppColors.accentRed,
+              activeThumbColor: AppColors.accent,
               onChanged: (val) => setState(() => _favorite = val),
             ),
             const SizedBox(height: 16),
@@ -1040,14 +1040,14 @@ class _WatchlistEditSheetState extends State<_WatchlistEditSheet> {
                       height: 46,
                       child: OutlinedButton.icon(
                         style: OutlinedButton.styleFrom(
-                          side: const BorderSide(color: Color(0x55EF4444)),
-                          backgroundColor: const Color(0x1AEF4444),
-                          foregroundColor: const Color(0xFFEF4444),
+                          side: const BorderSide(color: AppColors.danger),
+                          backgroundColor: AppColors.dangerSubtle,
+                          foregroundColor: AppColors.danger,
                           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(10)),
                           padding: const EdgeInsets.symmetric(horizontal: 10),
                         ),
-                        icon: const Icon(Icons.delete_sweep_rounded, size: 16, color: Color(0xFFEF4444)),
-                        label: const Text('Delete Rate', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
+                        icon: const Icon(Icons.delete_sweep_rounded, size: 16, color: AppColors.danger),
+                        label: const Text('Remove rating', style: TextStyle(fontWeight: FontWeight.w700, fontSize: 12)),
                         onPressed: _isSaving ? null : _deleteRate,
                       ),
                     ),
@@ -1061,8 +1061,8 @@ class _WatchlistEditSheetState extends State<_WatchlistEditSheet> {
                     child: ElevatedButton(
                       onPressed: _isSaving ? null : _save,
                       child: _isSaving
-                          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: Colors.white))
-                          : const Text('Save Changes', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                          ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textPrimary))
+                          : const Text('Save changes', style: TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
                     ),
                   ),
                 ),

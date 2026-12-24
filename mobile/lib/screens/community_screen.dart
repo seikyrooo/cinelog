@@ -80,7 +80,7 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
         user.isFollowing = currentlyFollowing;
       });
       ScaffoldMessenger.of(context).showSnackBar(
-        const SnackBar(content: Text('Failed to update follow status')),
+        const SnackBar(content: Text('Could not update the follow. Try again.')),
       );
     }
     if (mounted) {
@@ -98,8 +98,8 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
         backgroundColor: AppColors.bgPrimary,
         title: Text(
           'Community',
-          style: GoogleFonts.outfit(
-            fontWeight: FontWeight.w900,
+          style: headingFont(
+            fontWeight: FontWeight.w700,
             fontSize: 22,
             letterSpacing: -0.5,
           ),
@@ -118,14 +118,14 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
         ],
         bottom: TabBar(
           controller: _tabController,
-          indicatorColor: AppColors.accentRed,
+          indicatorColor: AppColors.accent,
           indicatorWeight: 2.5,
-          labelColor: Colors.white,
+          labelColor: AppColors.textPrimary,
           unselectedLabelColor: AppColors.textMuted,
           labelStyle: GoogleFonts.plusJakartaSans(fontWeight: FontWeight.w800, fontSize: 12, letterSpacing: 0.5),
           tabs: const [
-            Tab(text: 'ACTIVITY FEED'),
-            Tab(text: 'DISCOVER CINEPHILES'),
+            Tab(text: 'Activity'),
+            Tab(text: 'Discover people'),
           ],
         ),
       ),
@@ -141,13 +141,13 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
 
   Widget _buildActivityTab() {
     if (_isLoadingActivities) {
-      return const Center(child: CircularProgressIndicator(color: AppColors.accentRed));
+      return const Center(child: CircularProgressIndicator(color: AppColors.accent));
     }
 
     if (_activities.isEmpty) {
       return RefreshIndicator(
         onRefresh: _loadActivities,
-        color: AppColors.accentRed,
+        color: AppColors.accent,
         backgroundColor: AppColors.bgCard,
         child: ListView(
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 60),
@@ -167,14 +167,14 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
             const SizedBox(height: 16),
             const Center(
               child: Text(
-                'No Activity Yet',
-                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: Colors.white),
+                'Nothing here yet',
+                style: TextStyle(fontWeight: FontWeight.w800, fontSize: 16, color: AppColors.textPrimary),
               ),
             ),
             const SizedBox(height: 6),
             const Center(
               child: Text(
-                'Follow other movie lovers in the Discover tab to see their reviews and scores here.',
+                'Follow people in the Discover tab to see their ratings and reviews here.',
                 textAlign: TextAlign.center,
                 style: TextStyle(color: AppColors.textSecondary, fontSize: 12, height: 1.4),
               ),
@@ -184,7 +184,7 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
               child: ElevatedButton.icon(
                 onPressed: () => _tabController.animateTo(1),
                 icon: const Icon(Icons.search_rounded, size: 16),
-                label: const Text('Find Cinephiles'),
+                label: const Text('Find people'),
               ),
             ),
           ],
@@ -194,7 +194,7 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
 
     return RefreshIndicator(
       onRefresh: _loadActivities,
-      color: AppColors.accentRed,
+      color: AppColors.accent,
       backgroundColor: AppColors.bgCard,
       child: ListView.builder(
         padding: const EdgeInsets.all(14),
@@ -228,7 +228,7 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
             children: [
               CircleAvatar(
                 radius: 17,
-                backgroundColor: AppColors.accentRedSubtle,
+                backgroundColor: AppColors.accentSubtle,
                 backgroundImage: act.user != null && act.user!.avatarUrl.isNotEmpty
                     ? NetworkImage(ApiService.getAvatarUrl(act.user!.avatarUrl))
                     : null,
@@ -237,7 +237,7 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
                         act.user != null && act.user!.username.isNotEmpty
                             ? act.user!.username.substring(0, 1).toUpperCase()
                             : 'C',
-                        style: const TextStyle(color: AppColors.accentRed, fontWeight: FontWeight.w800, fontSize: 12),
+                        style: const TextStyle(color: AppColors.accent, fontWeight: FontWeight.w800, fontSize: 12),
                       )
                     : null,
               ),
@@ -248,7 +248,7 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
                   children: [
                     Text(
                       '@${act.user?.username ?? "cinephile"}',
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Colors.white),
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: AppColors.textPrimary),
                     ),
                     Text(
                       _getActivitySubtitle(act),
@@ -263,7 +263,7 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
                   decoration: BoxDecoration(
                     color: AppColors.starGoldSubtle,
                     borderRadius: BorderRadius.circular(6),
-                    border: Border.all(color: const Color(0x66FFB800)),
+                    border: Border.all(color: AppColors.accentBorder),
                   ),
                   child: Row(
                     mainAxisSize: MainAxisSize.min,
@@ -324,7 +324,7 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
                           act.movie.title,
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
-                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Colors.white),
+                          style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: AppColors.textPrimary),
                         ),
                         const SizedBox(height: 4),
                         Row(
@@ -367,7 +367,7 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
                   topRight: Radius.circular(8),
                   bottomRight: Radius.circular(8),
                 ),
-                border: Border(left: BorderSide(color: AppColors.accentRed, width: 3)),
+                border: Border(left: BorderSide(color: AppColors.accent, width: 3)),
               ),
               child: Text(
                 '"$reviewText"',
@@ -418,7 +418,7 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
             ),
             child: TextField(
               controller: _searchController,
-              style: const TextStyle(color: Colors.white, fontSize: 13),
+              style: const TextStyle(color: AppColors.textPrimary, fontSize: 13),
               decoration: InputDecoration(
                 hintText: 'Search username or bio...',
                 hintStyle: const TextStyle(color: AppColors.textMuted, fontSize: 13),
@@ -447,7 +447,7 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
         // User list
         Expanded(
           child: _isLoadingUsers
-              ? const Center(child: CircularProgressIndicator(color: AppColors.accentRed))
+              ? const Center(child: CircularProgressIndicator(color: AppColors.accent))
               : _users.isEmpty
                   ? Center(
                       child: Text(
@@ -457,7 +457,7 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
                     )
                   : RefreshIndicator(
                       onRefresh: () => _loadUsers(_searchController.text.trim()),
-                      color: AppColors.accentRed,
+                      color: AppColors.accent,
                       backgroundColor: AppColors.bgCard,
                       child: ListView.builder(
                         padding: const EdgeInsets.symmetric(horizontal: 14),
@@ -490,14 +490,14 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
             children: [
               CircleAvatar(
                 radius: 19,
-                backgroundColor: AppColors.accentRedSubtle,
+                backgroundColor: AppColors.accentSubtle,
                 backgroundImage: user.avatarUrl.isNotEmpty
                     ? NetworkImage(ApiService.getAvatarUrl(user.avatarUrl))
                     : null,
                 child: user.avatarUrl.isEmpty
                     ? Text(
                         user.username.isNotEmpty ? user.username.substring(0, 1).toUpperCase() : 'U',
-                        style: const TextStyle(color: AppColors.accentRed, fontWeight: FontWeight.w800),
+                        style: const TextStyle(color: AppColors.accent, fontWeight: FontWeight.w800),
                       )
                     : null,
               ),
@@ -508,7 +508,7 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
                   children: [
                     Text(
                       '@${user.username}',
-                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: Colors.white),
+                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14, color: AppColors.textPrimary),
                     ),
                     if (user.bio.isNotEmpty)
                       Text(
@@ -524,8 +524,8 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
                 ElevatedButton(
                   onPressed: () => _toggleFollow(user),
                   style: ElevatedButton.styleFrom(
-                    backgroundColor: user.isFollowing ? AppColors.bgElevated : AppColors.accentRed,
-                    foregroundColor: user.isFollowing ? AppColors.textSecondary : Colors.white,
+                    backgroundColor: user.isFollowing ? AppColors.bgElevated : AppColors.accent,
+                    foregroundColor: user.isFollowing ? AppColors.textSecondary : AppColors.textPrimary,
                     padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                     minimumSize: const Size(60, 32),
                     shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
@@ -565,7 +565,7 @@ class _CommunityScreenState extends State<CommunityScreen> with SingleTickerProv
       children: [
         Text(
           value,
-          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: Colors.white),
+          style: const TextStyle(fontWeight: FontWeight.w900, fontSize: 13, color: AppColors.textPrimary),
         ),
         Text(
           label.toUpperCase(),

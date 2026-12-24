@@ -17,7 +17,7 @@ class CinelogApp extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
-      title: 'CineLog',
+      title: 'Cinelog',
       debugShowCheckedModeBanner: false,
       theme: AppTheme.darkTheme,
       home: const MainNavigationScreen(),
@@ -54,7 +54,7 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           color: AppColors.bgPrimary,
           border: Border(
             top: BorderSide(
-              color: Color(0x0FFFFFFF),
+              color: AppColors.borderSubtle,
               width: 1,
             ),
           ),
@@ -116,17 +116,17 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
     return InkWell(
       onTap: () => setState(() => _currentIndex = index),
       borderRadius: BorderRadius.circular(12),
-      splashColor: AppColors.accentRedSubtle,
+      splashColor: AppColors.accentSubtle,
       highlightColor: Colors.transparent,
       child: AnimatedContainer(
         duration: const Duration(milliseconds: 220),
         curve: Curves.easeInOut,
         padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 8),
         decoration: BoxDecoration(
-          color: isSelected ? AppColors.accentRedSubtle : Colors.transparent,
+          color: isSelected ? AppColors.accentSubtle : Colors.transparent,
           borderRadius: BorderRadius.circular(12),
           border: Border.all(
-            color: isSelected ? AppColors.accentRedBorder : Colors.transparent,
+            color: isSelected ? AppColors.accentBorder : Colors.transparent,
             width: 1,
           ),
         ),
@@ -135,14 +135,14 @@ class _MainNavigationScreenState extends State<MainNavigationScreen> {
           children: [
             Icon(
               isSelected ? activeIcon : icon,
-              color: isSelected ? AppColors.accentRed : AppColors.textMuted,
+              color: isSelected ? AppColors.accent : AppColors.textMuted,
               size: 20,
             ),
             const SizedBox(height: 4),
             Text(
               label,
               style: GoogleFonts.plusJakartaSans(
-                color: isSelected ? Colors.white : AppColors.textMuted,
+                color: isSelected ? AppColors.textPrimary : AppColors.textMuted,
                 fontSize: 10,
                 fontWeight: isSelected ? FontWeight.w800 : FontWeight.w500,
                 letterSpacing: 0.2,

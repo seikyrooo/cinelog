@@ -1,5 +1,4 @@
 import 'package:flutter/material.dart';
-import 'package:google_fonts/google_fonts.dart';
 import '../models/media_item.dart';
 import '../services/api_service.dart';
 import '../theme/app_theme.dart';
@@ -144,7 +143,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
                     shape: BoxShape.circle,
                     border: Border.all(color: AppColors.borderLight),
                   ),
-                  child: const Icon(Icons.arrow_back_rounded, color: Colors.white, size: 20),
+                  child: const Icon(Icons.arrow_back_rounded, color: AppColors.textPrimary, size: 20),
                 ),
               ),
             ),
@@ -206,9 +205,9 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
                           children: [
                             Text(
                               widget.item.title,
-                              style: GoogleFonts.outfit(
-                                color: Colors.white,
-                                fontWeight: FontWeight.w900,
+                              style: headingFont(
+                                color: AppColors.textPrimary,
+                                fontWeight: FontWeight.w700,
                                 fontSize: 18,
                                 height: 1.2,
                               ),
@@ -221,12 +220,12 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
                                 Container(
                                   padding: const EdgeInsets.symmetric(horizontal: 6, vertical: 2),
                                   decoration: BoxDecoration(
-                                    color: AppColors.accentRed,
+                                    color: AppColors.accent,
                                     borderRadius: BorderRadius.circular(4),
                                   ),
                                   child: Text(
                                     widget.item.mediaType == 'tv' ? 'TV SERIES' : 'MOVIE',
-                                    style: const TextStyle(color: Colors.white, fontSize: 9, fontWeight: FontWeight.w900),
+                                    style: const TextStyle(color: AppColors.accentInk, fontSize: 9, fontWeight: FontWeight.w900),
                                   ),
                                 ),
                                 const SizedBox(width: 8),
@@ -235,7 +234,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
                                   const SizedBox(width: 2),
                                   Text(
                                     '${widget.item.voteAverage.toStringAsFixed(1)} / 10',
-                                    style: const TextStyle(color: Colors.white, fontWeight: FontWeight.w800, fontSize: 12),
+                                    style: const TextStyle(color: AppColors.textPrimary, fontWeight: FontWeight.w800, fontSize: 12),
                                   ),
                                 ],
                               ],
@@ -261,7 +260,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
 
                   // Metadata Box
                   if (_isLoadingDetail)
-                    const Center(child: CircularProgressIndicator(color: AppColors.accentRed))
+                    const Center(child: CircularProgressIndicator(color: AppColors.accent))
                   else if (_detailData != null)
                     Container(
                       width: double.infinity,
@@ -277,7 +276,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
                           if ((_detailData!['director'] ?? '').isNotEmpty) ...[
                             const Text('DIRECTOR / CREATOR', style: TextStyle(color: AppColors.textMuted, fontWeight: FontWeight.w800, fontSize: 10)),
                             const SizedBox(height: 2),
-                            Text(_detailData!['director'], style: const TextStyle(color: Colors.white, fontSize: 13, fontWeight: FontWeight.w600)),
+                            Text(_detailData!['director'], style: const TextStyle(color: AppColors.textPrimary, fontSize: 13, fontWeight: FontWeight.w600)),
                             const SizedBox(height: 10),
                           ],
                           if ((_detailData!['cast'] ?? '').isNotEmpty) ...[
@@ -293,7 +292,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
                   // Synopsis
                   Text(
                     'SYNOPSIS',
-                    style: GoogleFonts.outfit(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800),
+                    style: headingFont(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w800),
                   ),
                   const SizedBox(height: 6),
                   Text(
@@ -306,7 +305,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
                     const SizedBox(height: 28),
                     Text(
                       'SEASONS & EPISODES',
-                      style: GoogleFonts.outfit(color: Colors.white, fontSize: 14, fontWeight: FontWeight.w800),
+                      style: headingFont(color: AppColors.textPrimary, fontSize: 14, fontWeight: FontWeight.w800),
                     ),
                     const SizedBox(height: 10),
 
@@ -324,14 +323,14 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
                                 margin: const EdgeInsets.only(right: 8),
                                 padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 6),
                                 decoration: BoxDecoration(
-                                  color: isSelected ? AppColors.accentRed : AppColors.bgSurface,
+                                  color: isSelected ? AppColors.accent : AppColors.bgSurface,
                                   borderRadius: BorderRadius.circular(20),
-                                  border: Border.all(color: isSelected ? AppColors.accentRed : AppColors.borderSubtle),
+                                  border: Border.all(color: isSelected ? AppColors.accent : AppColors.borderSubtle),
                                 ),
                                 child: Text(
                                   'Season $seasonNum',
                                   style: TextStyle(
-                                    color: isSelected ? Colors.white : AppColors.textSecondary,
+                                    color: isSelected ? AppColors.textPrimary : AppColors.textSecondary,
                                     fontSize: 12,
                                     fontWeight: isSelected ? FontWeight.w800 : FontWeight.w600,
                                   ),
@@ -345,7 +344,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
 
                     // Episode List
                     if (_isLoadingEpisodes)
-                      const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator(color: AppColors.accentRed)))
+                      const Center(child: Padding(padding: EdgeInsets.all(20), child: CircularProgressIndicator(color: AppColors.accent)))
                     else if (_episodes.isEmpty)
                       const Text('No episodes listed for this season.', style: TextStyle(color: AppColors.textMuted, fontSize: 12))
                     else
@@ -361,9 +360,9 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
                           margin: const EdgeInsets.only(bottom: 12),
                           padding: const EdgeInsets.all(12),
                           decoration: BoxDecoration(
-                            color: isWatched ? const Color(0x1422C55E) : AppColors.bgSurface,
+                            color: isWatched ? AppColors.successGreenSubtle : AppColors.bgSurface,
                             borderRadius: BorderRadius.circular(12),
-                            border: Border.all(color: isWatched ? const Color(0x3322C55E) : AppColors.borderSubtle),
+                            border: Border.all(color: isWatched ? AppColors.successGreenSubtle : AppColors.borderSubtle),
                           ),
                           child: Row(
                             crossAxisAlignment: CrossAxisAlignment.start,
@@ -395,7 +394,7 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
                                       'E$epsNum • $epsName',
                                       maxLines: 1,
                                       overflow: TextOverflow.ellipsis,
-                                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: Colors.white),
+                                      style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 13, color: AppColors.textPrimary),
                                     ),
                                     if (airDate.isNotEmpty)
                                       Text(airDate, style: const TextStyle(color: AppColors.textMuted, fontSize: 10)),
@@ -421,13 +420,13 @@ class _MediaDetailScreenState extends State<MediaDetailScreen> {
                                   width: 32,
                                   height: 32,
                                   decoration: BoxDecoration(
-                                    color: isWatched ? AppColors.accentRed : AppColors.bgCard,
+                                    color: isWatched ? AppColors.accent : AppColors.bgCard,
                                     shape: BoxShape.circle,
-                                    border: Border.all(color: isWatched ? AppColors.accentRed : AppColors.borderLight),
+                                    border: Border.all(color: isWatched ? AppColors.accent : AppColors.borderLight),
                                   ),
                                   child: Icon(
                                     Icons.check_rounded,
-                                    color: isWatched ? Colors.white : AppColors.textMuted,
+                                    color: isWatched ? AppColors.textPrimary : AppColors.textMuted,
                                     size: 18,
                                   ),
                                 ),

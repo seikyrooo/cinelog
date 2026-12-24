@@ -1,37 +1,49 @@
 import 'package:flutter/material.dart';
 import 'package:google_fonts/google_fonts.dart';
 
+// Same values as the web app's CSS variables (app/assets/css/main.css).
 class AppColors {
-  // Cinema Dark Luxury Palette (matching CineLog Web App)
-  static const Color bgPrimary = Color(0xFF101012);
-  static const Color bgSurface = Color(0xFF161619);
-  static const Color bgCard = Color(0xFF1C1C22);
-  static const Color bgElevated = Color(0xFF23232A);
-  static const Color bgGlass = Color(0xE6161619);
+  static const Color bgPrimary = Color(0xFF0E1015);
+  static const Color bgSurface = Color(0xFF191D24);
+  static const Color bgCard = Color(0xFF14171D);
+  static const Color bgElevated = Color(0xFF20252D);
+  static const Color bgGlass = Color(0xF20E1015);
 
-  // Accent Colors
-  static const Color accentRed = Color(0xFFE50914);
-  static const Color accentRedHover = Color(0xFFB80710);
-  static const Color accentRedSubtle = Color(0x24E50914);
-  static const Color accentRedBorder = Color(0x59E50914);
+  static const Color accent = Color(0xFFF0A93B);
+  static const Color accentHover = Color(0xFFF7BD5E);
+  static const Color accentInk = Color(0xFF1A1306);
+  static const Color accentSubtle = Color(0x1FF0A93B);
+  static const Color accentBorder = Color(0x73F0A93B);
 
-  static const Color starGold = Color(0xFFFFB800);
-  static const Color starGoldSubtle = Color(0x26FFB800);
+  static const Color starGold = accent;
+  static const Color starGoldSubtle = accentSubtle;
 
-  static const Color successGreen = Color(0xFF22C55E);
-  static const Color successGreenSubtle = Color(0x2622C55E);
+  static const Color successGreen = Color(0xFF7FBF8E);
+  static const Color successGreenSubtle = Color(0x247FBF8E);
 
-  static const Color infoBlue = Color(0xFF3B82F6);
-  static const Color infoBlueSubtle = Color(0x263B82F6);
+  static const Color infoBlue = Color(0xFF8FB3D9);
+  static const Color infoBlueSubtle = Color(0x248FB3D9);
 
-  // Text Colors
-  static const Color textPrimary = Color(0xFFFFFFFF);
-  static const Color textSecondary = Color(0xFFA1A1AA);
-  static const Color textMuted = Color(0xFF71717A);
+  static const Color danger = Color(0xFFE8835A);
+  static const Color dangerSubtle = Color(0x1FE8835A);
 
-  // Borders
-  static const Color borderSubtle = Color(0x14FFFFFF);
-  static const Color borderLight = Color(0x24FFFFFF);
+  static const Color textPrimary = Color(0xFFF4EFE6);
+  static const Color textSecondary = Color(0xFFAAA59B);
+  static const Color textMuted = Color(0xFF78746C);
+
+  static const Color borderSubtle = Color(0x14F4EFE6);
+  static const Color borderLight = Color(0x29F4EFE6);
+}
+
+// Headings use Bricolage Grotesque, body text Plus Jakarta Sans, as on the web.
+TextStyle headingFont({Color? color, double? fontSize, FontWeight? fontWeight, double? letterSpacing, double? height}) {
+  return GoogleFonts.bricolageGrotesque(
+    color: color,
+    fontSize: fontSize,
+    fontWeight: fontWeight,
+    letterSpacing: letterSpacing,
+    height: height,
+  );
 }
 
 class AppTheme {
@@ -40,14 +52,15 @@ class AppTheme {
       useMaterial3: true,
       brightness: Brightness.dark,
       scaffoldBackgroundColor: AppColors.bgPrimary,
-      primaryColor: AppColors.accentRed,
+      primaryColor: AppColors.accent,
       colorScheme: const ColorScheme.dark(
-        primary: AppColors.accentRed,
-        secondary: AppColors.accentRed,
+        primary: AppColors.accent,
+        secondary: AppColors.accent,
         surface: AppColors.bgSurface,
         surfaceContainerHighest: AppColors.bgCard,
-        error: Color(0xFFEF4444),
-        onPrimary: Colors.white,
+        error: AppColors.danger,
+        onPrimary: AppColors.accentInk,
+        onSecondary: AppColors.accentInk,
         onSurface: AppColors.textPrimary,
       ),
       appBarTheme: AppBarTheme(
@@ -55,11 +68,11 @@ class AppTheme {
         elevation: 0,
         scrolledUnderElevation: 0,
         centerTitle: false,
-        titleTextStyle: GoogleFonts.outfit(
+        titleTextStyle: headingFont(
           color: AppColors.textPrimary,
-          fontSize: 20,
-          fontWeight: FontWeight.w800,
-          letterSpacing: -0.3,
+          fontSize: 22,
+          fontWeight: FontWeight.w700,
+          letterSpacing: -0.4,
         ),
         iconTheme: const IconThemeData(color: AppColors.textPrimary),
       ),
@@ -93,17 +106,17 @@ class AppTheme {
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: AppColors.accentRed, width: 1.5),
+          borderSide: const BorderSide(color: AppColors.accent, width: 1.5),
         ),
         errorBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(10),
-          borderSide: const BorderSide(color: Color(0xFFEF4444)),
+          borderSide: const BorderSide(color: AppColors.danger),
         ),
       ),
       elevatedButtonTheme: ElevatedButtonThemeData(
         style: ElevatedButton.styleFrom(
-          backgroundColor: AppColors.accentRed,
-          foregroundColor: Colors.white,
+          backgroundColor: AppColors.accent,
+          foregroundColor: AppColors.accentInk,
           elevation: 0,
           shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
           textStyle: GoogleFonts.plusJakartaSans(
@@ -113,10 +126,11 @@ class AppTheme {
           padding: const EdgeInsets.symmetric(horizontal: 18, vertical: 12),
         ),
       ),
+      progressIndicatorTheme: const ProgressIndicatorThemeData(color: AppColors.accent),
       snackBarTheme: SnackBarThemeData(
         backgroundColor: AppColors.bgElevated,
         contentTextStyle: GoogleFonts.plusJakartaSans(
-          color: Colors.white,
+          color: AppColors.textPrimary,
           fontWeight: FontWeight.w600,
           fontSize: 13,
         ),
