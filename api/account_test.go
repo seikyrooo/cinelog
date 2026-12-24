@@ -1,0 +1,121 @@
+package main
+
+import (
+	"fmt"
+	"net/http"
+	"testing"
+
+	"cinelog-api/database"
+	"cinelog-api/models"
+)
+
+func TestChangePasswordEndsOtherSessions(t *testing.T) {
+	app := newTestApp(t)
+	alice := registerAndLogin(t, app, "alice")
+	phone := alice.Token
+
+	change := func(token, current, next string) (int, map[string]any) {
+		return call(t, app, http.MethodPut, "/api/me/password", token, map[string]string{"current_password": current, "new_password": next})
+	}
+	if status, _ := change(alice.Token, "wrong-password", "a-new-password"); status != http.StatusForbidden {
+		t.Fatalf("wrong current password: got %d, want 403", status)
+	}
+	if status, _ := change(alice.Token, "password-alice", "short"); status != http.StatusBadRequest {
+		t.Fatalf("short new password: got %d, want 400", status)
+	}
+	status, body := change(alice.Token, "password-alice", "a-new-password")
+	if status != http.StatusOK {
+		t.Fatalf("change password: %d %v", status, body)
+	}
+	fresh := body["token"].(string)
+
+	if status, _ := call(t, app, http.MethodGet, "/api/me", phone, nil); status != http.StatusUnauthorized {
+		t.Errorf("token from before the change: got %d, want 401", status)
+	}
+	if status, _ := call(t, app, http.MethodGet, "/api/me", fresh, nil); status != http.StatusOK {
+		t.Errorf("token returned by the change: got %d, want 200", status)
+	}
+	login := func(password string) int {
+		status, _ := call(t, app, http.MethodPost, "/api/auth/login", "", map[string]string{"email": "alice@example.com", "password": password})
+		return status
+	}
+	if got := login("password-alice"); got != http.StatusUnauthorized {
+		t.Errorf("login with the old password: got %d, want 401", got)
+	}
+	if got := login("a-new-password"); got != http.StatusOK {
+		t.Errorf("login with the new password: got %d, want 200", got)
+	}
+}
+
+func TestRefreshGivesAWorkingToken(t *testing.T) {
+	app := newTestApp(t)
+	alice := registerAndLogin(t, app, "alice")
+	status, body := call(t, app, http.MethodPost, "/api/auth/refresh", alice.Token, nil)
+	if status != http.StatusOK {
+		t.Fatalf("refresh: %d %v", status, body)
+	}
+	if status, _ := call(t, app, http.MethodGet, "/api/me", body["token"].(string), nil); status != http.StatusOK {
+		t.Errorf("refreshed token: got %d, want 200", status)
+	}
+	if status, _ := call(t, app, http.MethodPost, "/api/auth/refresh", "", nil); status != http.StatusUnauthorized {
+		t.Errorf("refresh without a token: got %d, want 401", status)
+	}
+}
+
+func TestDeleteAccountRemovesEverythingTiedToIt(t *testing.T) {
+	app := newTestApp(t)
+	alice := registerAndLogin(t, app, "alice")
+	bob := registerAndLogin(t, app, "bob")
+
+	aliceEntry := addEntry(t, alice.ID, 700, "tv", "watching")
+	bobEntry := addEntry(t, bob.ID, 701, "movie", "completed")
+	database.DB.Create(&models.UserTVProgress{UserMediaEntryID: aliceEntry.ID, EpisodesWatched: 3})
+
+	post := func(u testUser, path string, body any) {
+		if status, out := call(t, app, http.MethodPost, path, u.Token, body); status >= 300 {
+			t.Fatalf("POST %s: %d %v", path, status, out)
+		}
+	}
+	post(bob, fmt.Sprintf("/api/me/follow/%d", alice.ID), nil)
+	post(alice, fmt.Sprintf("/api/me/follow/%d", bob.ID), nil)
+	post(bob, fmt.Sprintf("/api/me/activity/%d/like", aliceEntry.ID), nil)
+	post(bob, fmt.Sprintf("/api/me/activity/%d/comments", aliceEntry.ID), map[string]string{"content": "good one"})
+	post(alice, fmt.Sprintf("/api/me/activity/%d/like", bobEntry.ID), nil)
+	post(alice, fmt.Sprintf("/api/me/activity/%d/comments", bobEntry.ID), map[string]string{"content": "agreed"})
+
+	if status, _ := call(t, app, http.MethodDelete, "/api/me", alice.Token, map[string]string{"password": "nope"}); status != http.StatusForbidden {
+		t.Fatalf("delete with the wrong password: got %d, want 403", status)
+	}
+	if status, body := call(t, app, http.MethodDelete, "/api/me", alice.Token, map[string]string{"password": "password-alice"}); status != http.StatusOK {
+		t.Fatalf("delete account: %d %v", status, body)
+	}
+
+	count := func(model any, where string, args ...any) int64 {
+		var n int64
+		database.DB.Model(model).Where(where, args...).Count(&n)
+		return n
+	}
+	checks := []struct {
+		name string
+		n    int64
+	}{
+		{"user", count(&models.User{}, "id = ?", alice.ID)},
+		{"entries", count(&models.UserMediaEntry{}, "user_id = ?", alice.ID)},
+		{"tv progress", count(&models.UserTVProgress{}, "user_media_entry_id = ?", aliceEntry.ID)},
+		{"follows", count(&models.UserFollow{}, "follower_user_id = ? OR following_user_id = ?", alice.ID, alice.ID)},
+		{"likes", count(&models.ActivityLike{}, "user_id = ? OR user_media_entry_id = ?", alice.ID, aliceEntry.ID)},
+		{"comments", count(&models.ActivityComment{}, "user_id = ? OR user_media_entry_id = ?", alice.ID, aliceEntry.ID)},
+		{"notifications", count(&models.Notification{}, "recipient_user_id = ? OR actor_user_id = ?", alice.ID, alice.ID)},
+	}
+	for _, c := range checks {
+		if c.n != 0 {
+			t.Errorf("%s left after delete: %d", c.name, c.n)
+		}
+	}
+	if n := count(&models.UserMediaEntry{}, "user_id = ?", bob.ID); n != 1 {
+		t.Errorf("bob's entries: got %d, want 1", n)
+	}
+	if status, _ := call(t, app, http.MethodGet, "/api/me", alice.Token, nil); status != http.StatusUnauthorized {
+		t.Errorf("token of the deleted account: got %d, want 401", status)
+	}
+}

@@ -3,15 +3,17 @@ package models
 import "time"
 
 type User struct {
-	ID        uint      `gorm:"primaryKey" json:"id"`
-	Username  string    `gorm:"unique;not null" json:"username"`
-	Email     string    `gorm:"unique;not null" json:"email"`
-	Password  string    `gorm:"not null" json:"-"`
-	Bio       string    `gorm:"type:text" json:"bio"`
-	AvatarURL string    `json:"avatar_url"`
-	IsPublic  bool      `gorm:"default:true" json:"is_public"`
-	CreatedAt time.Time `json:"created_at"`
-	UpdatedAt time.Time `json:"updated_at"`
+	ID        uint   `gorm:"primaryKey" json:"id"`
+	Username  string `gorm:"unique;not null" json:"username"`
+	Email     string `gorm:"unique;not null" json:"email"`
+	Password  string `gorm:"not null" json:"-"`
+	Bio       string `gorm:"type:text" json:"bio"`
+	AvatarURL string `json:"avatar_url"`
+	IsPublic  bool   `gorm:"default:true" json:"is_public"`
+	// TokenVersion goes into every token; raising it signs out all sessions.
+	TokenVersion int       `gorm:"not null;default:0" json:"-"`
+	CreatedAt    time.Time `json:"created_at"`
+	UpdatedAt    time.Time `json:"updated_at"`
 }
 
 // Media caches movie and TV metadata from TMDB, in the `movies` table.

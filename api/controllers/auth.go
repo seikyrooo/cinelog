@@ -12,12 +12,10 @@ import (
 	"strings"
 	"time"
 
-	"cinelog-api/config"
 	"cinelog-api/database"
 	"cinelog-api/models"
 
 	"github.com/gofiber/fiber/v2"
-	"github.com/golang-jwt/jwt/v5"
 	"golang.org/x/crypto/bcrypt"
 )
 
@@ -71,11 +69,8 @@ func Register(c *fiber.Ctx) error {
 		return c.Status(400).JSON(fiber.Map{"error": "Please provide a valid email address"})
 	}
 
-	if len(password) < 6 {
-		return c.Status(400).JSON(fiber.Map{"error": "Password must be at least 6 characters long"})
-	}
-	if len(password) > 72 {
-		return c.Status(400).JSON(fiber.Map{"error": "Password cannot exceed 72 characters"})
+	if msg := checkPassword(password); msg != "" {
+		return c.Status(400).JSON(fiber.Map{"error": msg})
 	}
 
 	hashedPassword, err := bcrypt.GenerateFromPassword([]byte(password), bcrypt.DefaultCost)
@@ -126,12 +121,7 @@ func Login(c *fiber.Ctx) error {
 		return c.Status(401).JSON(fiber.Map{"error": "Invalid email or password"})
 	}
 
-	token := jwt.New(jwt.SigningMethodHS256)
-	claims := token.Claims.(jwt.MapClaims)
-	claims["user_id"] = user.ID
-	claims["exp"] = time.Now().Add(time.Hour * 72).Unix() // 3 days expiration
-
-	t, err := token.SignedString(config.JWTSecret())
+	t, err := issueToken(user)
 	if err != nil {
 		return c.Status(500).JSON(fiber.Map{"error": "Failed to generate authentication token"})
 	}
