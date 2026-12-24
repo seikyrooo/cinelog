@@ -105,7 +105,7 @@
               v-model="searchQuery" 
               @keyup.enter="handleSearch"
               type="text" 
-              placeholder="Search movies, TV shows, anime..." 
+              placeholder="Search movies, TV shows, anime…" 
               class="search-input"
               aria-label="Search query"
             />
@@ -147,7 +147,7 @@
 
     <div v-if="isSearching" class="loading-state">
       <div class="spinner"></div>
-      <p>Searching...</p>
+      <p>Searching…</p>
     </div>
 
     <section v-else-if="isSearchMode" class="results-section" aria-labelledby="results-title">
@@ -694,7 +694,7 @@ const getBackdropStyle = (media: any) => {
 
 const truncateText = (text: string, len: number) => {
   if (!text) return ''
-  return text.length > len ? text.substring(0, len) + '...' : text
+  return text.length > len ? text.substring(0, len).trimEnd() + '…' : text
 }
 
 const openSaveModal = (item: any) => {

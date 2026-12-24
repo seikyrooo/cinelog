@@ -175,7 +175,7 @@ const formatScore = (val: number): string => {
 const getSentiment = (val: number): string => {
   if (val >= 9.5) return 'Masterpiece'
   if (val >= 9.0) return 'Outstanding'
-  if (val >= 8.0) return 'Very Good'
+  if (val >= 8.0) return 'Very good'
   if (val >= 7.0) return 'Good'
   if (val >= 5.5) return 'Decent'
   if (val >= 4.0) return 'Mediocre'

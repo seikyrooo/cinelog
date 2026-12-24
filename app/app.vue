@@ -78,7 +78,7 @@
 
               <div v-if="isLoadingNotifs" class="notif-loading">
                 <div class="spinner-mini"></div>
-                <span>Loading...</span>
+                <span>Loading…</span>
               </div>
 
               <div v-else-if="notifications.length === 0" class="notif-empty">

@@ -94,7 +94,7 @@
 
             <div v-if="loadingEpisodes" class="loading-state">
               <div class="spinner"></div>
-              <span>Loading season {{ selectedSeason }}...</span>
+              <span>Loading season {{ selectedSeason }}…</span>
             </div>
 
             <div v-else class="episodes-list">

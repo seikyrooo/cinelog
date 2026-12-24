@@ -22,7 +22,7 @@
       </nav>
     </header>
 
-    <p v-if="loading && !stats" class="state">Loading your stats...</p>
+    <p v-if="loading && !stats" class="state">Loading your stats…</p>
     <p v-else-if="error" class="state state-error">{{ error }}</p>
 
     <template v-else-if="stats">

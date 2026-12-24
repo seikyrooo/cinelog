@@ -1,9 +1,9 @@
 <template>
   <section class="profile-page">
-    <div class="profile-hero surface">
-      <div class="avatar-upload-zone" @click="triggerFileInput" @dragover.prevent="isDragging = true" @dragleave.prevent="isDragging = false" @drop.prevent="handleFileDrop" :class="{ dragging: isDragging }">
+    <div class="profile-hero">
+      <div class="avatar-upload-zone" role="button" tabindex="0" aria-label="Change photo" @click="triggerFileInput" @keydown.enter.prevent="triggerFileInput" @keydown.space.prevent="triggerFileInput" @dragover.prevent="isDragging = true" @dragleave.prevent="isDragging = false" @drop.prevent="handleFileDrop" :class="{ dragging: isDragging }">
         <div class="profile-avatar" aria-hidden="true">
-          <img v-if="avatarPreview || form.avatar_url" :src="getAvatarUrl(avatarPreview || form.avatar_url)" alt="User Avatar" @error="onAvatarError" />
+          <img v-if="avatarPreview || form.avatar_url" :src="getAvatarUrl(avatarPreview || form.avatar_url)" alt="Your avatar" @error="onAvatarError" />
           <span v-else>{{ initials }}</span>
         </div>
         <div class="avatar-overlay">
@@ -11,19 +11,22 @@
             <path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z"></path>
             <circle cx="12" cy="13" r="4"></circle>
           </svg>
-          <span class="upload-label">{{ isUploadingAvatar ? 'Uploading...' : 'Change Photo' }}</span>
+          <span class="upload-label">{{ isUploadingAvatar ? 'Uploading…' : 'Change photo' }}</span>
         </div>
+        <span class="camera-badge" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><path d="M23 19a2 2 0 0 1-2 2H3a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4l2-3h6l2 3h4a2 2 0 0 1 2 2z" /><circle cx="12" cy="13" r="4" /></svg>
+        </span>
         <input ref="fileInputRef" type="file" accept="image/png,image/jpeg,image/webp,image/gif" class="hidden-file-input" @change="handleFileSelect" />
       </div>
 
       <div class="profile-heading">
         <div class="profile-title-row">
-          <h1>@{{ authStore.user?.username || 'CineLog User' }}</h1>
+          <h1>@{{ authStore.user?.username }}</h1>
           <span :class="['privacy-badge', form.is_public ? 'public' : 'private']">
-            {{ form.is_public ? 'Public Profile' : 'Private' }}
+            {{ form.is_public ? 'Public' : 'Private' }}
           </span>
         </div>
-        <p class="muted">Your bio, avatar and who can see your profile.</p>
+        <p class="muted">Your photo, bio and who can see your profile. Tap the photo to change it.</p>
       </div>
     </div>
 
@@ -39,8 +42,6 @@
         </div>
       </div>
 
-
-
       <label class="privacy-row">
         <input v-model="form.is_public" type="checkbox" />
         <span>
@@ -51,15 +52,15 @@
 
       <div class="actions-row">
         <button class="btn-primary" type="submit" :disabled="isSaving || isUploadingAvatar">
-          <span v-if="isSaving">Saving...</span>
-          <span v-else>Save Changes</span>
+          <span v-if="isSaving">Saving…</span>
+          <span v-else>Save changes</span>
         </button>
         <NuxtLink
           v-if="authStore.user?.username && form.is_public"
           class="btn-secondary"
           :to="`/users/${authStore.user.username}`"
         >
-          View Public Profile ↗
+          View public profile
         </NuxtLink>
       </div>
     </form>
@@ -83,7 +84,7 @@
       </div>
       <div class="actions-row">
         <button class="btn-primary" type="submit" :disabled="isChangingPassword">
-          {{ isChangingPassword ? 'Saving...' : 'Change password' }}
+          {{ isChangingPassword ? 'Saving…' : 'Change password' }}
         </button>
       </div>
     </form>
@@ -102,7 +103,7 @@
         <button class="btn-secondary" type="button" :disabled="isExporting" @click="downloadLibrary('csv')">Download CSV</button>
         <button class="btn-secondary" type="button" :disabled="isExporting" @click="downloadLibrary('json')">Download JSON</button>
         <button class="btn-secondary" type="button" :disabled="isImporting" @click="importInputRef?.click()">
-          {{ isImporting ? 'Importing...' : 'Import a file' }}
+          {{ isImporting ? 'Importing…' : 'Import a file' }}
         </button>
         <input ref="importInputRef" type="file" accept=".csv,.json,text/csv,application/json" class="hidden-file-input" @change="handleImport" />
       </div>
@@ -123,7 +124,7 @@
         </div>
         <div class="actions-row">
           <button class="btn-danger" type="submit" :disabled="isDeleting || !deletePassword">
-            {{ isDeleting ? 'Deleting...' : 'Delete everything' }}
+            {{ isDeleting ? 'Deleting…' : 'Delete everything' }}
           </button>
           <button class="btn-secondary" type="button" @click="showDelete = false; deletePassword = ''; deleteError = ''">Cancel</button>
         </div>
@@ -356,41 +357,60 @@ const saveProfile = async () => {
   padding: 0 4px;
 }
 
-.profile-hero,
 .profile-form {
   padding: 28px;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
-  border-radius: 14px;
+  border-radius: 22px;
 }
 
 .profile-hero {
   display: flex;
   align-items: center;
   gap: 24px;
+  padding: 8px 0;
 }
 
 .avatar-upload-zone {
   position: relative;
-  width: 88px;
-  height: 88px;
-  border-radius: 16px;
-  overflow: hidden;
+  width: 104px;
+  height: 104px;
+  border-radius: 50%;
   cursor: pointer;
   flex-shrink: 0;
-  border: 2px dashed rgba(255, 255, 255, 0.18);
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
+  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.45);
 }
 
-.avatar-upload-zone:hover,
+.avatar-upload-zone:focus-visible,
 .avatar-upload-zone.dragging {
-  border-color: var(--accent);
-  transform: scale(1.03);
+  outline: 2px solid var(--accent);
+  outline-offset: 3px;
+}
+
+.camera-badge {
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  display: grid;
+  place-items: center;
+  width: 32px;
+  height: 32px;
+  border: 3px solid var(--bg-primary);
+  border-radius: 50%;
+  background: var(--accent);
+  color: var(--accent-ink);
+}
+
+.camera-badge svg {
+  width: 14px;
+  height: 14px;
 }
 
 .profile-avatar {
   width: 100%;
   height: 100%;
+  border-radius: 50%;
+  overflow: hidden;
   background: rgba(240, 169, 59, 0.12);
   color: var(--accent);
   display: grid;
@@ -408,6 +428,7 @@ const saveProfile = async () => {
 .avatar-overlay {
   position: absolute;
   inset: 0;
+  border-radius: 50%;
   background: rgba(0, 0, 0, 0.65);
   display: flex;
   flex-direction: column;
@@ -453,7 +474,8 @@ const saveProfile = async () => {
 }
 
 .profile-title-row h1 {
-  font-size: 1.6rem;
+  font-size: clamp(1.8rem, 4vw, 2.4rem);
+  letter-spacing: -0.03em;
   font-weight: 800;
   margin: 0;
   color: #ffffff;
@@ -462,16 +484,14 @@ const saveProfile = async () => {
 .privacy-badge {
   font-size: 0.72rem;
   font-weight: 800;
-  padding: 3px 10px;
-  border-radius: 6px;
-  text-transform: uppercase;
-  letter-spacing: 0.04em;
+  padding: 4px 12px;
+  border-radius: var(--radius-control);
 }
 
 .privacy-badge.public {
-  background: rgba(34, 197, 94, 0.12);
-  color: #4ade80;
-  border: 1px solid rgba(34, 197, 94, 0.3);
+  background: rgba(240, 169, 59, 0.14);
+  color: var(--accent);
+  border: 1px solid transparent;
 }
 
 .privacy-badge.private {
@@ -509,7 +529,7 @@ const saveProfile = async () => {
   width: 100%;
   background: rgba(255, 255, 255, 0.04);
   border: 1px solid var(--border-subtle);
-  border-radius: 8px;
+  border-radius: 12px;
   color: var(--text-primary);
   font: inherit;
   font-size: 0.9rem;
@@ -540,7 +560,7 @@ const saveProfile = async () => {
   align-items: flex-start;
   background: rgba(255, 255, 255, 0.03);
   border: 1px solid var(--border-subtle);
-  border-radius: 10px;
+  border-radius: 14px;
   display: flex;
   flex-direction: row;
   gap: 14px;
@@ -580,22 +600,22 @@ const saveProfile = async () => {
 }
 
 .notice {
-  border-radius: 8px;
+  border-radius: 14px;
   font-weight: 600;
   font-size: 0.88rem;
   padding: 12px 16px;
 }
 
 .notice.success {
-  background: rgba(34, 197, 94, 0.12);
-  border: 1px solid rgba(34, 197, 94, 0.3);
-  color: #4ade80;
+  background: rgba(127, 191, 142, 0.12);
+  border: 1px solid rgba(127, 191, 142, 0.3);
+  color: var(--accent-success);
 }
 
 .notice.error {
-  background: rgba(240, 169, 59, 0.12);
-  border: 1px solid rgba(240, 169, 59, 0.3);
-  color: #ff6b6b;
+  background: rgba(229, 72, 77, 0.1);
+  border: 1px solid rgba(229, 72, 77, 0.35);
+  color: #ff8a8a;
 }
 
 button:disabled {
@@ -636,7 +656,7 @@ button:disabled {
   font-weight: 700;
   font-size: 0.88rem;
   padding: 9px 18px;
-  border-radius: 4px;
+  border-radius: var(--radius-control);
   cursor: pointer;
   transition: background 0.15s ease, color 0.15s ease;
 }
