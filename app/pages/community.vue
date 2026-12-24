@@ -51,7 +51,7 @@
           <input
             v-model="searchQuery"
             type="text"
-            placeholder="Search by username or bio keywords..."
+            placeholder="Search by username or bio"
             class="search-input"
             @input="onSearchInput"
           />
@@ -63,7 +63,7 @@
         <section v-if="activeTab === 'activity'" class="activity-section animate-fade-in">
       <div v-if="isLoadingActivities" class="community-state surface">
         <div class="spinner"></div>
-        <p>Loading activity stream...</p>
+        <p>Loading activity...</p>
       </div>
 
       <div v-else-if="activities.length === 0" class="community-state surface">
@@ -72,7 +72,7 @@
             <polygon points="13 2 3 14 12 14 11 22 21 10 12 10 13 2"></polygon>
           </svg>
         </div>
-        <h3>No Activities Yet</h3>
+        <h3>Nothing here yet</h3>
         <p>Follow people from the <strong>Discover people</strong> tab and their ratings will show up here.</p>
         <button @click="activeTab = 'discover'" class="btn-primary" style="margin-top: 10px;">
           Find people to follow →
@@ -189,7 +189,7 @@
 
             <div v-else class="comments-list">
               <div v-if="!commentsData[act.id] || commentsData[act.id].length === 0" class="no-comments-yet">
-                <span>No comments yet. Be the first to start the conversation!</span>
+                <span>No comments yet.</span>
               </div>
               <div 
                 v-for="comm in commentsData[act.id]" 
@@ -279,10 +279,10 @@
             <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
           </svg>
         </div>
-        <h3>No Users Found</h3>
-        <p v-if="searchQuery">We couldn't find anyone matching "<strong>{{ searchQuery }}</strong>". Try searching with different keywords.</p>
-        <p v-else>No public profiles available at the moment.</p>
-        <button v-if="searchQuery" @click="clearSearch" class="btn-secondary" style="margin-top: 10px;">Reset Search</button>
+        <h3>No one found</h3>
+        <p v-if="searchQuery">No one matches "<strong>{{ searchQuery }}</strong>".</p>
+        <p v-else>No public profiles yet.</p>
+        <button v-if="searchQuery" @click="clearSearch" class="btn-secondary" style="margin-top: 10px;">Clear search</button>
       </div>
 
       <div v-else class="community-grid">

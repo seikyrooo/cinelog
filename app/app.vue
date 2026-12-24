@@ -58,7 +58,7 @@
         <div class="header-right-actions">
           <div class="auth-actions desktop-only">
             <template v-if="authStore.isAuth">
-              <NuxtLink to="/profile" class="user-badge" title="Go to Profile Settings">
+              <NuxtLink to="/profile" class="user-badge" title="Profile settings">
                 <div class="user-avatar-mini">
                   <img 
                     v-if="authStore.user?.avatar_url" 
@@ -117,7 +117,7 @@
 
               <div v-if="isLoadingNotifs" class="notif-loading">
                 <div class="spinner-mini"></div>
-                <span>Loading updates...</span>
+                <span>Loading...</span>
               </div>
 
               <div v-else-if="notifications.length === 0" class="notif-empty">
@@ -166,7 +166,7 @@
           <button 
             @click="toggleMobileMenu" 
             :class="['mobile-menu-toggle', { open: isMobileMenuOpen }]" 
-            aria-label="Toggle Navigation Menu"
+            aria-label="Menu"
           >
             <span class="hamburger-bar top-bar"></span>
             <span class="hamburger-bar mid-bar"></span>
@@ -275,13 +275,13 @@
 
     <footer class="footer header-bar">
       <div class="footer-inner">
-        <p>© 2026 CineLog — Film & TV Show Tracking Platform. Powered by TMDB.</p>
+        <p>Cinelog. Movie and TV data from TMDB; this product uses the TMDB API but is not endorsed or certified by TMDB.</p>
         <NuxtLink to="/download" class="footer-app-link">
           <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2">
             <rect x="5" y="2" width="14" height="20" rx="2" ry="2"></rect>
             <line x1="12" y1="18" x2="12.01" y2="18"></line>
           </svg>
-          <span>Get Android App (v1.0.0)</span>
+          <span>Android app</span>
         </NuxtLink>
       </div>
     </footer>

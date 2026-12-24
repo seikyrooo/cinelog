@@ -319,8 +319,8 @@
         </div>
 
         <div v-if="watchNextList.length === 0 && haventWatchedList.length === 0 && watchedHistoryList.length === 0" class="empty-state surface">
-          <h3>No TV Shows In Your Watchlist</h3>
-          <p>Explore trending and popular TV series to start tracking your next binge!</p>
+          <h3>No shows yet</h3>
+          <p>Add a show from Explore and its next episode shows up here.</p>
           <NuxtLink to="/" class="btn-primary" style="margin-top: 14px;">+ Browse TV Shows</NuxtLink>
         </div>
       </div>
@@ -330,10 +330,10 @@
           <div class="radar-info-col">
             <div class="radar-title-row">
               <span class="radar-pulse-dot"></span>
-              <h2>Release Radar</h2>
+              <h2>Upcoming</h2>
               <span class="radar-count-tag">{{ upcomingList.length }} Upcoming Episodes Scheduled</span>
             </div>
-            <p class="radar-desc">Live schedule and countdowns for new episodes of TV shows in your watchlist.</p>
+            <p class="radar-desc">Air dates for new episodes of the shows in your watchlist.</p>
           </div>
 
           <button @click="syncRadarAirDates" class="btn-sync-radar" :disabled="isSyncingRadar">
@@ -342,7 +342,7 @@
               <polyline points="1 20 1 14 7 14"></polyline>
               <path d="M3.51 9a9 9 0 0 1 14.85-3.36L23 10M1 14l4.64 4.36A9 9 0 0 0 20.49 15"></path>
             </svg>
-            <span>{{ isSyncingRadar ? 'Syncing TMDB...' : 'Sync Air Dates' }}</span>
+            <span>{{ isSyncingRadar ? 'Checking...' : 'Check air dates' }}</span>
           </button>
         </div>
 
@@ -424,7 +424,7 @@
                 </div>
 
                 <div class="radar-countdown-row">
-                  <span class="countdown-badge badge-tba">Next Season in Production / TBA</span>
+                  <span class="countdown-badge badge-tba">No date announced</span>
                   <span class="radar-status-pill">{{ item.movie?.media_status || 'Ongoing' }}</span>
                 </div>
               </div>
@@ -433,10 +433,10 @@
         </div>
 
         <div v-if="upcomingList.length === 0 && ongoingReturningList.length === 0" class="empty-state surface">
-          <h3>No Upcoming Episodes on Radar</h3>
-          <p>Shows in your watchlist currently have no new episode air dates scheduled. Click "Sync Air Dates" to check TMDB for recent announcements!</p>
+          <h3>No air dates yet</h3>
+          <p>None of your shows has a new episode date yet. "Check air dates" asks TMDB again.</p>
           <button @click="syncRadarAirDates" class="btn-primary" style="margin-top: 14px;" :disabled="isSyncingRadar">
-            <span>{{ isSyncingRadar ? 'Checking TMDB...' : 'Sync Air Dates Now' }}</span>
+            <span>{{ isSyncingRadar ? 'Checking...' : 'Check air dates' }}</span>
           </button>
         </div>
       </div>
@@ -449,7 +449,7 @@
       </div>
 
       <div v-else-if="watchlist.length === 0" class="empty-state surface">
-        <h3>No Movies in Your Watchlist</h3>
+        <h3>No movies yet</h3>
         <NuxtLink to="/" class="btn-primary" style="margin-top: 14px;">+ Browse Movies</NuxtLink>
       </div>
 
@@ -639,7 +639,7 @@
     <div v-if="showDetailModal" class="modal-overlay" @click.self="showDetailModal = false">
       <div class="modal-content header-bar detail-modal-content wide-modal animate-fade-in">
         
-        <button @click="showDetailModal = false" class="close-btn-fixed" title="Close Dialog">&times;</button>
+        <button @click="showDetailModal = false" class="close-btn-fixed" title="Close">&times;</button>
 
         <div class="hero-backdrop-banner" :style="getBackdropStyle(activeDetailMedia)">
           <div class="hero-backdrop-gradient">
@@ -652,7 +652,7 @@
                   ★ {{ activeDetailMedia.vote_average.toFixed(1) }} / 10.0 TMDB Rating
                 </span>
                 <span v-if="activeWatchlistContext?.rating > 0" class="hero-rating-badge user-rating-hero-badge">
-                  ★ {{ activeWatchlistContext.rating }} / 10 Your Score
+                  ★ {{ activeWatchlistContext.rating }} / 10 Your rating
                 </span>
               </div>
               <h2 class="hero-media-title">{{ activeDetailMedia?.title || activeWatchlistContext?.movie?.title }}</h2>
@@ -690,7 +690,7 @@
                 <button 
                   @click="promptDeleteItem(activeWatchlistContext)"
                   class="icon-action-btn btn-danger-icon"
-                  title="Remove from Watchlist (Resets Progress)"
+                  title="Remove from watchlist"
                   aria-label="Remove from Watchlist"
                 >
                   <svg class="action-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -719,7 +719,7 @@
           </div>
 
           <div class="detail-right-col">
-            <h4 class="section-subtitle">Storyline Synopsis</h4>
+            <h4 class="section-subtitle">Overview</h4>
             <p class="overview-text">{{ activeDetailMedia?.overview || activeWatchlistContext?.movie?.overview || 'No synopsis summary available.' }}</p>
 
             <div v-if="isTvShowContext" class="seasons-section">
@@ -794,7 +794,7 @@
 
     <div v-if="showEditModal" class="modal-overlay" @click.self="showEditModal = false">
       <div class="modal-content header-bar edit-modal-box animate-fade-in">
-        <button @click="showEditModal = false" class="close-btn-fixed" title="Close Dialog">&times;</button>
+        <button @click="showEditModal = false" class="close-btn-fixed" title="Close">&times;</button>
         
         <div class="modal-media-header">
           <img 
@@ -814,12 +814,12 @@
 
         <form @submit.prevent="updateWatchlist" class="modal-form">
           <div class="form-group">
-            <label class="form-label mb-2">Your Score</label>
+            <label class="form-label mb-2">Your rating</label>
             <StarRatingSlider 
               v-model="editForm.rating" 
               size="lg"
               @change="onSelectRating"
-              aria-label="Your Score"
+              aria-label="Your rating"
             />
           </div>
 
@@ -833,7 +833,7 @@
               rows="3" 
               maxlength="500" 
               class="form-input text-area" 
-              placeholder="Write your review or thoughts..."
+              placeholder="Notes or a short review"
             ></textarea>
           </div>
 
@@ -843,7 +843,7 @@
                 type="checkbox" 
                 v-model="editForm.is_public_feed" 
                 class="sr-only" 
-                aria-label="Publish to Community Feed" 
+                aria-label="Show in the Community feed" 
               />
               <div class="toggle-lead">
                 <div class="toggle-icon-wrap community-icon">
@@ -855,7 +855,7 @@
                 </div>
                 <div class="toggle-text-col">
                   <span class="toggle-title">Publish to Community</span>
-                  <span class="toggle-desc">Share review & score in friend activity stream</span>
+                  <span class="toggle-desc">Show the rating and review in the Community feed</span>
                 </div>
               </div>
               <div class="cinema-switch" aria-hidden="true">
@@ -878,7 +878,7 @@
                 </div>
                 <div class="toggle-text-col">
                   <span class="toggle-title">Add to Favorites</span>
-                  <span class="toggle-desc">Highlight on your public profile showcase</span>
+                  <span class="toggle-desc">Show it on your public profile</span>
                 </div>
               </div>
               <div class="cinema-switch switch-fav" aria-hidden="true">
@@ -893,13 +893,13 @@
               type="button" 
               @click="deleteRatingAndSave" 
               class="btn-delete-rate"
-              title="Delete rating score"
+              title="Clear rating"
             >
               <svg viewBox="0 0 24 24" class="btn-action-icon" fill="none" stroke="currentColor" stroke-width="2">
                 <polyline points="3 6 5 6 21 6"></polyline>
                 <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
               </svg>
-              <span>Delete Rate</span>
+              <span>Clear rating</span>
             </button>
             <div class="modal-actions-right">
               <button type="button" @click="showEditModal = false" class="btn-secondary">Cancel</button>
@@ -922,7 +922,7 @@
         </div>
         <h3 id="confirm-delete-title" class="confirm-dialog-title">Remove from Watchlist?</h3>
         <p class="confirm-dialog-desc">
-          Are you sure you want to remove <strong>{{ itemToDelete?.movie?.title || itemToDelete?.title || 'this title' }}</strong>? This will reset all your tracked progress and score.
+          Remove <strong>{{ itemToDelete?.movie?.title || itemToDelete?.title || 'this title' }}</strong>? Its progress and rating are deleted too.
         </p>
         <div class="confirm-dialog-actions">
           <button type="button" @click="showDeleteModal = false" class="btn-secondary">
@@ -930,7 +930,7 @@
           </button>
           <button type="button" class="btn-danger" :disabled="isDeleting" @click="confirmDeleteItem">
             <span v-if="isDeleting">Removing...</span>
-            <span v-else>Yes, Remove</span>
+            <span v-else>Remove</span>
           </button>
         </div>
       </div>
@@ -1205,11 +1205,11 @@ const syncRadarAirDates = async () => {
   isSyncingRadar.value = true
   try {
     const res = await api.syncRadar()
-    showToast(res.message || 'Radar air dates synchronized!')
+    showToast(res.message || 'Air dates checked.')
     await fetchWatchlist()
   } catch (err: any) {
     console.error('Failed to sync radar:', err)
-    showToast('Failed to sync radar. Please try again.')
+    showToast('Could not check air dates. Try again.')
   } finally {
     isSyncingRadar.value = false
   }
@@ -1637,7 +1637,7 @@ const toggleEpisodeWatched = async (epsNumber: number) => {
       fetchWatchlist()
 
       if (res.data.status === 'completed') {
-        showToast('Series completed. Moved to Completed.')
+        showToast('Series completed.')
       } else {
         showToast(`Progress: S${padZero(selectedSeason.value)} E${padZero(epsNumber)} (${res.data.episodes_watched} eps)`)
       }
@@ -1703,7 +1703,7 @@ const toggleFavoriteStatus = async (item: any) => {
         activeWatchlistContext.value.favorite = newFavState
       }
       fetchWatchlist()
-      showToast(newFavState ? 'Added to Favorites' : 'Removed from Favorites')
+      showToast(newFavState ? 'Added to favorites.' : 'Removed from favorites.')
     }
   } catch (err) {
     console.error(err)
@@ -1735,7 +1735,7 @@ const getStatusBadgeClass = (status: string) => {
 const incrementEpisode = async (item: any) => {
   const total = getTotalEps(item)
   if (total > 0 && item.episodes_watched >= total) {
-    showToast('All episodes already watched! Show is in Completed History.')
+    showToast('Every episode is already watched.')
     return
   }
 
@@ -1748,9 +1748,9 @@ const incrementEpisode = async (item: any) => {
       fetchWatchlist()
 
       if (res.data.status === 'completed') {
-        showToast('Series Completed! Moved to Completed History')
+        showToast('Series completed.')
       } else {
-        showToast(`+1 Episode logged! (${getEpisodeProgressCode(item)})`)
+        showToast(`Episode logged (${getEpisodeProgressCode(item)})`)
       }
     }
   } catch (err) {
@@ -1799,7 +1799,7 @@ const deleteRatingAndSave = async () => {
     await api.updateLibraryItem(editingItem.value.id, editForm.value)
     showEditModal.value = false
     fetchWatchlist()
-    showToast('Rating deleted successfully!')
+    showToast('Rating cleared.')
   } catch (err: any) {
     showToast(err?.data?.error || 'Failed to delete rating.')
   }
@@ -1811,7 +1811,7 @@ const updateWatchlist = async () => {
     await api.updateLibraryItem(editingItem.value.id, editForm.value)
     showEditModal.value = false
     fetchWatchlist()
-    showToast('Watchlist updated successfully!')
+    showToast('Saved.')
   } catch (err: any) {
     showToast(err?.data?.error || 'Failed to update watchlist.')
   }
@@ -1830,9 +1830,9 @@ const toggleMovieWatched = async (item: any) => {
       item.status = res.data.status
       fetchWatchlist()
       if (newStatus === 'completed') {
-        showToast('Movie marked as watched! Don\'t forget to rate.')
+        showToast('Marked as watched.')
       } else {
-        showToast('Movie status updated to watching.')
+        showToast('Moved back to watching.')
       }
     }
   } catch (err) {

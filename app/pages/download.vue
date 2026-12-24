@@ -2,12 +2,12 @@
   <div class="download-page">
     <div class="download-container">
       <div class="release-pill-badge animate-fade-in">
-        <span class="pill-text">CINELOG FOR ANDROID • V1.0.0</span>
+        <span class="pill-text">Cinelog for Android · v1.0.0</span>
       </div>
 
       <section class="hero-section animate-fade-in">
         <h1 class="hero-headline">
-          Cinema tracking in your <span class="headline-accent">palm.</span>
+          Cinelog on your phone.
         </h1>
         <p class="hero-subtext">
           Your watchlist, episode progress and release radar on your Android phone, signed in with the same account as the web.
@@ -116,17 +116,17 @@
       </section>
 
       <section class="install-guide-section surface">
-        <h2 class="guide-title">How to Install</h2>
+        <h2 class="guide-title">Installing</h2>
         <div class="steps-grid">
           <div class="step-item">
             <div class="step-num">01</div>
-            <h4>Download File</h4>
+            <h4>Download</h4>
             <p>Tap the <strong>Download APK</strong> button above to download the release file to your Android phone.</p>
           </div>
 
           <div class="step-item">
             <div class="step-num">02</div>
-            <h4>Allow Installation</h4>
+            <h4>Allow the install</h4>
             <p>Open the downloaded <code>.apk</code> from your notifications. If prompted, toggle <em>"Allow from this source"</em>.</p>
           </div>
 

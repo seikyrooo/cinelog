@@ -59,7 +59,7 @@
       v-if="featuredShow && !isSearchMode" 
       class="featured-hero-banner" 
       :style="getBackdropStyle(featuredShow)" 
-      aria-label="Featured Spotlight"
+      aria-label="Spotlight"
     >
       <div class="featured-gradient-overlay">
         <div class="featured-content">
@@ -92,7 +92,7 @@
               <svg class="icon-inline" viewBox="0 0 24 24" fill="currentColor">
                 <polygon points="5 3 19 12 5 21 5 3"></polygon>
               </svg>
-              <span>View Details & Episodes</span>
+              <span>Details</span>
             </button>
             <button @click="openSaveModal(featuredShow)" class="btn-secondary btn-hero-info">
               <svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -160,24 +160,24 @@
 
     <div v-if="isSearching" class="loading-state">
       <div class="spinner"></div>
-      <p>Searching TMDB catalog...</p>
+      <p>Searching...</p>
     </div>
 
     <section v-else-if="isSearchMode" class="results-section" aria-labelledby="results-title">
       <div class="results-header">
         <div>
           <h2 id="results-title">{{ searchResults.length }} Results Found for "{{ searchQuery }}"</h2>
-          <p class="results-sub">Click any title to view full synopsis, cast, episode tracking, or add to your watchlist.</p>
+          <p class="results-sub">Open a title for its overview, cast and episodes.</p>
         </div>
         <button @click="clearSearch" class="btn-secondary text-sm">
-          <span>✕ Clear Search</span>
+          <span>Clear search</span>
         </button>
       </div>
 
       <div v-if="searchResults.length === 0" class="empty-state surface" role="status">
-        <h2>No Results Found</h2>
-        <p>We couldn't find any matches for "{{ searchQuery }}". Try adjusting your keywords or category filter.</p>
-        <button @click="clearSearch" class="btn-primary" style="margin-top: 14px;">Return to Recommendations</button>
+        <h2>No results</h2>
+        <p>Nothing matches "{{ searchQuery }}".</p>
+        <button @click="clearSearch" class="btn-primary" style="margin-top: 14px;">Back</button>
       </div>
 
       <div v-else class="media-grid">
@@ -221,7 +221,7 @@
               <button 
                 @click.stop="quickAddToWatchlist(item)" 
                 :class="['btn-card-quick', 'btn-quick-watchlist', { 'in-watchlist': isInWatchlist(item) }]"
-                :title="isInWatchlist(item) ? 'Saved in Watchlist (Click to view/edit)' : 'Add to Watchlist'"
+                :title="isInWatchlist(item) ? 'In your watchlist' : 'Add to Watchlist'"
               >
                 <svg v-if="isInWatchlist(item)" class="btn-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
                   <polyline points="20 6 9 17 4 12"></polyline>
@@ -258,7 +258,7 @@
             <span class="shelf-indicator" aria-hidden="true"></span>
             <div>
               <h2 id="shelf-trending-title" class="shelf-title">Trending Now</h2>
-              <p class="shelf-sub">The most-watched movies & TV series this week</p>
+              <p class="shelf-sub">Movies and shows getting the most attention on TMDB this week</p>
             </div>
           </div>
 
@@ -325,7 +325,7 @@
             <span class="shelf-indicator" aria-hidden="true"></span>
             <div>
               <h2 id="shelf-movies-title" class="shelf-title">Popular Movies</h2>
-              <p class="shelf-sub">Top blockbusters, theatrical releases, and audience picks</p>
+              <p class="shelf-sub">Most popular on TMDB right now</p>
             </div>
           </div>
 
@@ -389,8 +389,8 @@
           <div class="shelf-title-group">
             <span class="shelf-indicator" aria-hidden="true"></span>
             <div>
-              <h2 id="shelf-tv-title" class="shelf-title">Binge-Worthy Series</h2>
-              <p class="shelf-sub">Top television dramas, thriller, and active seasons</p>
+              <h2 id="shelf-tv-title" class="shelf-title">Popular TV</h2>
+              <p class="shelf-sub">Most popular shows on TMDB right now</p>
             </div>
           </div>
 
@@ -454,8 +454,8 @@
           <div class="shelf-title-group">
             <span class="shelf-indicator" aria-hidden="true"></span>
             <div>
-              <h2 id="shelf-toprated-title" class="shelf-title">Top Rated Masterpieces</h2>
-              <p class="shelf-sub">Critically acclaimed cinema and modern classics</p>
+              <h2 id="shelf-toprated-title" class="shelf-title">Top rated</h2>
+              <p class="shelf-sub">Highest TMDB user scores</p>
             </div>
           </div>
 
@@ -521,7 +521,7 @@
     <div v-if="showModal" class="modal-overlay" @click.self="showModal = false">
       <div class="modal-content header-bar detail-modal-content wide-modal animate-fade-in">
         
-        <button @click="showModal = false" class="close-btn-fixed" title="Close Dialog" aria-label="Close modal">&times;</button>
+        <button @click="showModal = false" class="close-btn-fixed" title="Close" aria-label="Close modal">&times;</button>
 
         <div class="hero-backdrop-banner" :style="getBackdropStyle(activeItem)">
           <div class="hero-backdrop-gradient">
@@ -564,7 +564,7 @@
                   @click="saveToWatchlist('watching')" 
                   :class="['icon-action-btn', 'btn-primary-action', { 'in-watchlist': watchlistContext }]"
                   :disabled="isSaving"
-                  :title="watchlistContext ? 'Saved in Watchlist (Click to save edits)' : 'Add to Watchlist'"
+                  :title="watchlistContext ? 'Save changes' : 'Add to Watchlist'"
                   :aria-label="watchlistContext ? 'Saved in Watchlist' : 'Add to Watchlist'"
                 >
                   <svg v-if="watchlistContext" class="action-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
@@ -599,7 +599,7 @@
 
             <div v-if="isFetchingDetail" class="loading-state text-sm">
               <div class="spinner"></div>
-              <span>Fetching director & cast details...</span>
+              <span>Loading cast...</span>
             </div>
 
             <div v-else-if="detailedInfo" class="meta-info-box surface">
@@ -618,7 +618,7 @@
           </div>
 
           <div class="detail-right-col">
-            <h4 class="section-subtitle">Storyline Synopsis</h4>
+            <h4 class="section-subtitle">Overview</h4>
             <p class="overview-text">{{ activeItem?.overview || 'No synopsis summary available for this title.' }}</p>
 
             <div v-if="activeItem?.media_type === 'tv' || !activeItem?.media_type" class="seasons-section">
@@ -1006,7 +1006,7 @@ const quickAddToWatchlist = async (item: any) => {
       const type = item.media_type || 'movie'
       userWatchlistMap.value[`${id}_${type}`] = res.data
       userWatchlistMap.value[`${id}`] = res.data
-      showToast(`Saved to Watchlist: ${payload.title}`)
+      showToast(`Added to watchlist: ${payload.title}`)
     }
   } catch (err: any) {
     console.error('Quick add to watchlist error:', err)
@@ -1042,7 +1042,7 @@ const quickToggleFavorite = async (item: any) => {
         const type = item.media_type || 'movie'
         userWatchlistMap.value[`${id}_${type}`] = existing
         userWatchlistMap.value[`${id}`] = existing
-        showToast(newFavStatus ? `Favorited "${item.title || item.name}"!` : `Removed from favorites.`)
+        showToast(newFavStatus ? `Added "${item.title || item.name}" to favorites.` : `Removed from favorites.`)
       }
     } else {
       const payload = {
@@ -1069,7 +1069,7 @@ const quickToggleFavorite = async (item: any) => {
         const type = item.media_type || 'movie'
         userWatchlistMap.value[`${id}_${type}`] = res.data
         userWatchlistMap.value[`${id}`] = res.data
-        showToast(`Favorited "${payload.title}"!`)
+        showToast(`Added "${payload.title}" to favorites.`)
       }
     }
   } catch (err: any) {
@@ -1234,7 +1234,7 @@ const toggleEpisodeWatched = async (epsNumber: number) => {
       })
       watchlistContext.value = res.data
       if (res.data?.status === 'completed') {
-        showToast('Series completed. All episodes watched.')
+        showToast('Series completed.')
       } else {
         showToast(`Progress logged: S${selectedSeason.value} E${epsNumber} (${targetCount} eps)`)
       }
@@ -1377,7 +1377,7 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
       const type = activeItem.value.media_type || 'movie'
       userWatchlistMap.value[`${id}_${type}`] = res.data
       userWatchlistMap.value[`${id}`] = res.data
-      showToast(form.value.favorite ? `Added to Favorites! ★` : `Saved to Watchlist: ${payload.title}`)
+      showToast(form.value.favorite ? `Added to favorites.` : `Added to watchlist: ${payload.title}`)
     }
   } catch (err: any) {
     console.error(err)

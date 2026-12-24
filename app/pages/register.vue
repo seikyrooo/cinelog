@@ -2,7 +2,7 @@
   <div class="auth-page">
     <div class="auth-card header-bar animate-fade-in">
       <h1 class="auth-title">Create Account</h1>
-      <p class="auth-subtitle">Start tracking your favorite movies and TV shows today.</p>
+      <p class="auth-subtitle">Keep track of what you watch and what airs next.</p>
 
       <form @submit.prevent="handleRegister" class="auth-form">
         <div class="form-group">
@@ -11,13 +11,13 @@
             v-model="username" 
             type="text" 
             required 
-            placeholder="Unique username" 
+            placeholder="Shown on your public profile" 
             class="form-input"
           />
         </div>
 
         <div class="form-group">
-          <label>Email Address</label>
+          <label>Email</label>
           <input 
             v-model="email" 
             type="email" 
@@ -46,7 +46,7 @@
       </form>
 
       <p class="auth-footer">
-        Already have an account? <NuxtLink to="/login">Sign in here</NuxtLink>
+        Already have an account? <NuxtLink to="/login">Sign in</NuxtLink>
       </p>
     </div>
   </div>
@@ -69,7 +69,7 @@ const handleRegister = async () => {
 
   const cleanUsername = username.value.trim()
   if (/\s/.test(cleanUsername) || !/^[a-zA-Z0-9_]{3,30}$/.test(cleanUsername)) {
-    errorMessage.value = 'Username must be 3-30 characters with letters, numbers, or underscores (no spaces allowed).'
+    errorMessage.value = 'Username: 3 to 30 letters, numbers or underscores, no spaces.'
     isLoading.value = false
     return
   }
@@ -86,7 +86,7 @@ const handleRegister = async () => {
 
     router.push({ path: '/login', query: { registered: 'true' } })
   } catch (err: any) {
-    errorMessage.value = err?.data?.error || 'Registration failed. Please check your details and try again.'
+    errorMessage.value = err?.data?.error || 'Could not create the account.'
   } finally {
     isLoading.value = false
   }

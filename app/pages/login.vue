@@ -1,12 +1,12 @@
 <template>
   <div class="auth-page">
     <div class="auth-card header-bar animate-fade-in">
-      <h1 class="auth-title">Welcome Back</h1>
-      <p class="auth-subtitle">Sign in to your CineLog account to track and manage your watchlists.</p>
+      <h1 class="auth-title">Sign in</h1>
+      <p class="auth-subtitle">Use the email you signed up with.</p>
 
       <form @submit.prevent="handleLogin" class="auth-form">
         <div class="form-group">
-          <label>Email Address</label>
+          <label>Email</label>
           <input 
             v-model="email" 
             type="email" 
@@ -36,7 +36,7 @@
       </form>
 
       <p class="auth-footer">
-        Don't have an account? <NuxtLink to="/register">Sign up now</NuxtLink>
+        Don't have an account? <NuxtLink to="/register">Sign up</NuxtLink>
       </p>
     </div>
   </div>
@@ -54,7 +54,7 @@ const email = ref('')
 const password = ref('')
 const isLoading = ref(false)
 const errorMessage = ref('')
-const successMessage = ref(route.query.registered ? 'Account created successfully! Please sign in below.' : '')
+const successMessage = ref(route.query.registered ? 'Account created. Sign in below.' : '')
 
 const handleLogin = async () => {
   isLoading.value = true
@@ -74,7 +74,7 @@ const handleLogin = async () => {
       router.push('/')
     }
   } catch (err: any) {
-    errorMessage.value = err?.data?.error || 'Login failed. Please check your credentials.'
+    errorMessage.value = err?.data?.error || 'Wrong email or password.'
   } finally {
     isLoading.value = false
   }

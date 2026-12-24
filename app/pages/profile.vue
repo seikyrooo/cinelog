@@ -23,7 +23,7 @@
             {{ form.is_public ? 'Public Profile' : 'Private' }}
           </span>
         </div>
-        <p class="muted">Manage your bio, avatar picture, and public profile visibility.</p>
+        <p class="muted">Your bio, avatar and who can see your profile.</p>
       </div>
     </div>
 
@@ -33,7 +33,7 @@
     <form class="profile-form surface" @submit.prevent="saveProfile">
       <div class="field-group">
         <label for="bio-input">Bio</label>
-        <textarea id="bio-input" v-model="form.bio" rows="4" maxlength="280" placeholder="e.g., Film enthusiast, binge-watching thriller series, sci-fi lover."></textarea>
+        <textarea id="bio-input" v-model="form.bio" rows="4" maxlength="280" placeholder="A line about what you like to watch"></textarea>
         <div class="char-count-row">
           <small>{{ form.bio.length }}/280 characters</small>
         </div>
@@ -44,14 +44,14 @@
       <label class="privacy-row">
         <input v-model="form.is_public" type="checkbox" />
         <span>
-          <strong>Public Profile Visibility</strong>
-          <small>Allow other CineLog users to explore your profile, public favorites, ratings, and stats.</small>
+          <strong>Public profile</strong>
+          <small>Other people can open your profile and see your public favorites, ratings and stats.</small>
         </span>
       </label>
 
       <div class="actions-row">
         <button class="btn-primary" type="submit" :disabled="isSaving || isUploadingAvatar">
-          <span v-if="isSaving">Saving Profile...</span>
+          <span v-if="isSaving">Saving...</span>
           <span v-else>Save Changes</span>
         </button>
         <NuxtLink
@@ -114,11 +114,11 @@ const handleFileDrop = async (e: DragEvent) => {
 
 const uploadAvatarFile = async (file: File) => {
   if (!file.type.startsWith('image/')) {
-    error.value = 'Please select a valid image file (JPG, PNG, WEBP, GIF).'
+    error.value = 'Pick a JPG, PNG, WEBP or GIF image.'
     return
   }
   if (file.size > 10 * 1024 * 1024) {
-    error.value = 'Image size must be less than 10MB.'
+    error.value = 'The image must be under 10 MB.'
     return
   }
 
@@ -136,7 +136,7 @@ const uploadAvatarFile = async (file: File) => {
       authStore.setUser(res.data)
       form.avatar_url = res.data.avatar_url || ''
       avatarPreview.value = ''
-      message.value = 'Avatar updated successfully!'
+      message.value = 'Avatar updated.'
     }
   } catch (err: any) {
     console.error('Avatar upload error:', err)
@@ -181,7 +181,7 @@ const saveProfile = async () => {
       is_public: form.is_public
     })
     authStore.setUser(res.data)
-    message.value = 'Profile updated successfully!'
+    message.value = 'Profile saved.'
   } catch (err: any) {
     error.value = err?.data?.error || 'Failed to save profile.'
   } finally {

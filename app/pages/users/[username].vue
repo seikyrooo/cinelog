@@ -7,7 +7,7 @@
     <div v-else-if="error" class="public-state surface" role="alert">
       <h1>Profile Unavailable</h1>
       <p>{{ error }}</p>
-      <NuxtLink to="/" class="btn-primary" style="margin-top: 14px;">Return Home</NuxtLink>
+      <NuxtLink to="/" class="btn-primary" style="margin-top: 14px;">Back to Explore</NuxtLink>
     </div>
     <template v-else-if="profile">
       <header class="public-hero surface">
@@ -189,7 +189,7 @@ onMounted(async () => {
       isFollowing.value = profileRes.value.data.is_following || false
     } else {
       const reason = profileRes.status === 'rejected' ? profileRes.reason : null
-      error.value = reason?.data?.error || reason?.message || 'User profile not found or set to private.'
+      error.value = reason?.data?.error || reason?.message || 'This profile does not exist or is private.'
     }
 
     if (favoritesRes.status === 'fulfilled') {
