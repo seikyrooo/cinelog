@@ -55,6 +55,13 @@ func TestRewatchesAndDiary(t *testing.T) {
 	if n := len(res["data"].([]any)); n != 2 {
 		t.Fatalf("rewatches listed: %d", n)
 	}
+	_, res = call(t, app, http.MethodGet, "/api/me/library", u.Token, nil)
+	for _, e := range res["data"].([]any) {
+		entry := e.(map[string]any)
+		if int(entry["id"].(float64)) == movie && entry["rewatch_count"].(float64) != 2 {
+			t.Fatalf("rewatch_count in the library: %v", entry["rewatch_count"])
+		}
+	}
 
 	_, res = call(t, app, http.MethodGet, "/api/me/diary?tz=Asia/Jakarta", u.Token, nil)
 	kinds := map[string]float64{}

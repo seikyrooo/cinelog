@@ -107,6 +107,9 @@ type UserMediaEntry struct {
 
 	User  User  `gorm:"foreignKey:UserID" json:"user,omitempty"`
 	Movie Movie `gorm:"foreignKey:MovieID" json:"movie"`
+
+	// RewatchCount is filled in by the library list; it is not a column.
+	RewatchCount int `gorm:"-" json:"rewatch_count"`
 }
 
 func (UserMediaEntry) TableName() string {

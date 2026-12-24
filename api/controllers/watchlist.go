@@ -390,6 +390,21 @@ func GetWatchlist(c *fiber.Ctx) error {
 		return c.Status(500).JSON(fiber.Map{"error": "Failed to fetch watchlist"})
 	}
 
+	var counts []struct {
+		UserMediaEntryID uint
+		N                int
+	}
+	database.DB.Model(&models.Rewatch{}).Select("user_media_entry_id, COUNT(*) AS n").
+		Where("user_media_entry_id IN (?)", database.DB.Model(&models.UserList{}).Select("id").Where("user_id = ?", userID)).
+		Group("user_media_entry_id").Scan(&counts)
+	rewatches := make(map[uint]int, len(counts))
+	for _, r := range counts {
+		rewatches[r.UserMediaEntryID] = r.N
+	}
+	for i := range list {
+		list[i].RewatchCount = rewatches[list[i].ID]
+	}
+
 	return c.JSON(fiber.Map{
 		"success": true,
 		"data":    list,
