@@ -29,9 +29,12 @@
     </form>
 
     <div v-if="loading" class="state">Loading…</div>
-    <div v-else-if="!collections.length" class="state">
-      No collections yet. Make one here, or open a universe on Explore and save it as a collection.
-    </div>
+    <section v-else-if="!collections.length" class="empty">
+      <p class="state">No collections yet. Start one, or open a universe below and save it as a ready-made list.</p>
+      <div v-if="universes.length" class="universe-grid">
+        <UniverseCard v-for="u in universes" :key="u.slug" :universe="u" />
+      </div>
+    </section>
     <div v-else class="collection-grid">
       <CollectionCard v-for="c in collections" :key="c.id" :collection="c" show-visibility />
     </div>
@@ -46,6 +49,7 @@ useHead({ title: 'Collections · Cinelog' })
 
 const authStore = useAuthStore()
 const { getMyCollections, createCollection } = useApi()
+const universes = ref<any[]>([])
 
 const collections = ref<CollectionSummary[]>([])
 const loading = ref(true)
@@ -77,6 +81,10 @@ onMounted(async () => {
     collections.value = (await getMyCollections()).data
   } finally {
     loading.value = false
+  }
+  if (!collections.value.length) {
+    const res: any = await $fetch(useApiUrl('/api/universes')).catch(() => null)
+    universes.value = res?.data || []
   }
 })
 </script>
@@ -169,5 +177,22 @@ onMounted(async () => {
   padding: 48px 0;
   text-align: center;
   color: var(--text-secondary);
+}
+
+.empty .state {
+  padding: 32px 0 24px;
+}
+
+.universe-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(260px, 1fr));
+  gap: 16px;
+}
+
+@media (max-width: 640px) {
+  .universe-grid {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 10px;
+  }
 }
 </style>
