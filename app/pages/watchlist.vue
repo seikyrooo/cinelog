@@ -34,19 +34,38 @@
       </div>
     </div>
 
+    <div v-if="watchlist.length && !(mediaTypeTab === 'tv' && activeTvSubTab !== 'watchlist')" class="list-tools">
+      <input
+        v-model="filterText"
+        type="search"
+        class="list-filter"
+        :placeholder="mediaTypeTab === 'tv' ? 'Filter shows by title' : 'Filter movies by title'"
+        aria-label="Filter by title"
+      />
+      <label class="list-sort">
+        <span>Sort</span>
+        <select v-model="sortBy">
+          <option value="recent">Last watched</option>
+          <option value="added">Recently added</option>
+          <option value="title">Title</option>
+          <option value="rating">Your rating</option>
+        </select>
+      </label>
+    </div>
+
     <div v-if="mediaTypeTab === 'tv'" class="tv-experience">
       <div class="sub-tab-bar">
         <button 
           @click="activeTvSubTab = 'watchlist'"
           :class="['sub-tab-btn', { active: activeTvSubTab === 'watchlist' }]"
         >
-          WATCH LIST
+          Watch list
         </button>
         <button 
           @click="activeTvSubTab = 'upcoming'"
           :class="['sub-tab-btn', { active: activeTvSubTab === 'upcoming' }]"
         >
-          <span>RADAR / UPCOMING</span>
+          <span>Upcoming</span>
           <span v-if="upcomingList.length > 0" class="sub-tab-badge">{{ upcomingList.length }}</span>
         </button>
       </div>
@@ -60,7 +79,7 @@
         
         <div v-if="watchNextList.length > 0" class="section-group">
           <div class="section-pill-header">
-            <span class="pill-badge watch-next-badge">WATCH NEXT</span>
+            <span class="pill-badge watch-next-badge">Watch next</span>
           </div>
 
           <div class="shows-stack">
@@ -132,8 +151,8 @@
 
                   <div class="card-footer-row">
                     <div class="card-badges-row">
-                      <span v-if="(item.episodes_watched || 0) + 1 === 1" class="badge-premiere">PREMIERE</span>
-                      <span v-if="item.favorite" class="badge-fav">FAVORITE</span>
+                      <span v-if="(item.episodes_watched || 0) + 1 === 1" class="badge-premiere">Premiere</span>
+                      <span v-if="item.favorite" class="badge-fav">Favorite</span>
                     </div>
 
                     <div class="card-log-action-row" @click.stop>
@@ -172,7 +191,7 @@
 
         <div v-if="haventWatchedList.length > 0" class="section-group">
           <div class="section-pill-header">
-            <span class="pill-badge on-hold-badge">ON HOLD / HAVEN'T WATCHED</span>
+            <span class="pill-badge on-hold-badge">On hold or dropped</span>
           </div>
 
           <div class="shows-stack">
@@ -217,7 +236,7 @@
 
                 <div class="card-footer-row">
                   <div class="card-badges-row">
-                    <span v-if="item.favorite" class="badge-fav">FAVORITE</span>
+                    <span v-if="item.favorite" class="badge-fav">Favorite</span>
                   </div>
 
                   <div class="card-log-action-row" @click.stop>
@@ -254,7 +273,7 @@
 
         <div v-if="watchedHistoryList.length > 0" class="section-group">
           <div class="section-pill-header">
-            <span class="pill-badge completed-history-badge">COMPLETED</span>
+            <span class="pill-badge completed-history-badge">Completed</span>
           </div>
 
           <div class="shows-stack">
@@ -296,7 +315,7 @@
 
                 <div class="card-footer-row">
                   <div class="card-badges-row">
-                    <span v-if="item.favorite" class="badge-fav">FAVORITE</span>
+                    <span v-if="item.favorite" class="badge-fav">Favorite</span>
                   </div>
 
                   <div class="card-log-action-row" @click.stop>
@@ -348,7 +367,7 @@
 
         <div v-if="upcomingList.length > 0" class="radar-schedule-group">
           <div class="section-pill-header">
-            <span class="pill-badge radar-schedule-badge">SCHEDULED AIR DATES</span>
+            <span class="pill-badge radar-schedule-badge">Scheduled</span>
           </div>
 
           <div class="shows-stack">
@@ -398,7 +417,7 @@
 
         <div v-if="ongoingReturningList.length > 0" class="radar-schedule-group">
           <div class="section-pill-header">
-            <span class="pill-badge on-hold-badge">RETURNING SERIES (AWAITING DATES)</span>
+            <span class="pill-badge on-hold-badge">Returning, no date yet</span>
           </div>
 
           <div class="shows-stack">
@@ -456,7 +475,7 @@
       <div v-else class="movies-sections-stack">
         <div v-if="moviesWatchNextList.length > 0" class="section-group">
           <div class="section-pill-header">
-            <span class="pill-badge watch-next-badge">WATCH NEXT</span>
+            <span class="pill-badge watch-next-badge">Watch next</span>
           </div>
 
           <div class="movies-grid">
@@ -516,7 +535,7 @@
 
         <div v-if="moviesOnHoldList.length > 0" class="section-group">
           <div class="section-pill-header">
-            <span class="pill-badge on-hold-badge">ON HOLD</span>
+            <span class="pill-badge on-hold-badge">On hold or dropped</span>
           </div>
 
           <div class="movies-grid">
@@ -576,7 +595,7 @@
 
         <div v-if="moviesCompletedList.length > 0" class="section-group">
           <div class="section-pill-header">
-            <span class="pill-badge completed-history-badge">COMPLETED</span>
+            <span class="pill-badge completed-history-badge">Completed</span>
           </div>
 
           <div class="movies-grid">
@@ -1033,49 +1052,49 @@ const seasonsCount = computed(() => {
   return activeDetailMedia.value?.total_seasons || activeWatchlistContext.value?.movie?.total_seasons || 1
 })
 
-const watchNextList = computed(() => {
-  return watchlist.value.filter(item => {
-    const total = getTotalEps(item)
-    const watched = item.episodes_watched || 0
-    const isTamat = total > 0 && watched >= total
-    return !isTamat && (item.status === 'watching' || item.status === 'plan_to_watch' || item.status === 'completed')
-  })
-})
+const filterText = ref('')
+const sortBy = ref<'recent' | 'added' | 'title' | 'rating'>('recent')
 
-const haventWatchedList = computed(() => {
-  return watchlist.value.filter(item => {
-    const total = getTotalEps(item)
-    const watched = item.episodes_watched || 0
-    const isTamat = total > 0 && watched >= total
-    return !isTamat && item.status === 'on_hold'
-  })
-})
+const sortKeys: Record<typeof sortBy.value, (a: any, b: any) => number> = {
+  recent: (a, b) => (b.last_watched_at || b.updated_at || '').localeCompare(a.last_watched_at || a.updated_at || ''),
+  added: (a, b) => (b.created_at || '').localeCompare(a.created_at || ''),
+  title: (a, b) => (a.movie?.title || '').localeCompare(b.movie?.title || ''),
+  rating: (a, b) => (b.rating || 0) - (a.rating || 0)
+}
 
-const watchedHistoryList = computed(() => {
-  return watchlist.value.filter(item => {
-    const total = getTotalEps(item)
-    const watched = item.episodes_watched || 0
-    return total > 0 && watched >= total
-  })
-})
+// Every section goes through the same title filter and sort order.
+const arrange = (items: any[]) => {
+  const q = filterText.value.trim().toLowerCase()
+  const shown = q ? items.filter(i => (i.movie?.title || '').toLowerCase().includes(q)) : items
+  return [...shown].sort(sortKeys[sortBy.value])
+}
 
-const moviesWatchNextList = computed(() => {
-  return watchlist.value.filter(item => {
-    return item.status === 'plan_to_watch' || item.status === 'watching' || !item.status
-  })
-})
+const isFinished = (item: any) => {
+  const total = getTotalEps(item)
+  return total > 0 && (item.episodes_watched || 0) >= total
+}
 
-const moviesOnHoldList = computed(() => {
-  return watchlist.value.filter(item => {
-    return item.status === 'on_hold' || item.status === 'dropped'
-  })
-})
+const watchNextList = computed(() => arrange(watchlist.value.filter(item =>
+  !isFinished(item) && (item.status === 'watching' || item.status === 'plan_to_watch' || item.status === 'completed')
+)))
 
-const moviesCompletedList = computed(() => {
-  return watchlist.value.filter(item => {
-    return item.status === 'watched' || item.status === 'completed'
-  })
-})
+const haventWatchedList = computed(() => arrange(watchlist.value.filter(item =>
+  !isFinished(item) && (item.status === 'on_hold' || item.status === 'dropped')
+)))
+
+const watchedHistoryList = computed(() => arrange(watchlist.value.filter(isFinished)))
+
+const moviesWatchNextList = computed(() => arrange(watchlist.value.filter(item =>
+  item.status === 'plan_to_watch' || item.status === 'watching' || !item.status
+)))
+
+const moviesOnHoldList = computed(() => arrange(watchlist.value.filter(item =>
+  item.status === 'on_hold' || item.status === 'dropped'
+)))
+
+const moviesCompletedList = computed(() => arrange(watchlist.value.filter(item =>
+  item.status === 'watched' || item.status === 'completed'
+)))
 
 const isSyncingRadar = ref(false)
 
@@ -3280,4 +3299,45 @@ const confirmDeleteItem = async () => {
   }.fav-toggle-btn {
     width: 100%;
   }}
+.list-tools {
+  display: flex;
+  gap: 10px;
+  align-items: center;
+  margin: 0 auto 18px;
+  max-width: 900px;
+}
+
+.list-filter {
+  flex: 1;
+  min-width: 0;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  color: var(--text-primary);
+  padding: 9px 12px;
+  font-size: 0.88rem;
+}
+
+.list-filter:focus,
+.list-sort select:focus {
+  outline: none;
+  border-color: var(--accent);
+}
+
+.list-sort {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  font-size: 0.8rem;
+  color: var(--text-muted);
+}
+
+.list-sort select {
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+  border-radius: 8px;
+  color: var(--text-primary);
+  padding: 8px 10px;
+  font-size: 0.85rem;
+}
 </style>
