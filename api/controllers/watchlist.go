@@ -714,41 +714,6 @@ func CheckLibraryItem(c *fiber.Ctx) error {
 	})
 }
 
-// CheckWatchlistItem checks if a TMDB item is already in user's list
-func CheckWatchlistItem(c *fiber.Ctx) error {
-	userID, err := GetContextUserID(c)
-	if err != nil {
-		return err
-	}
-
-	tmdbID, err := strconv.Atoi(c.Params("tmdbId"))
-	if err != nil {
-		return c.Status(400).JSON(fiber.Map{"error": "Invalid TMDB ID"})
-	}
-	mediaType := c.Query("type", "movie")
-
-	var movie models.Movie
-	err = database.DB.Where("tmdb_id = ? AND media_type = ?", tmdbID, mediaType).First(&movie).Error
-	if err != nil {
-		return c.JSON(fiber.Map{
-			"in_watchlist": false,
-		})
-	}
-
-	var userList models.UserList
-	err = database.DB.Preload("Movie").Where("user_id = ? AND movie_id = ?", userID, movie.ID).First(&userList).Error
-	if err != nil {
-		return c.JSON(fiber.Map{
-			"in_watchlist": false,
-		})
-	}
-
-	return c.JSON(fiber.Map{
-		"in_watchlist": true,
-		"data":         userList,
-	})
-}
-
 // GetReleaseRadar returns user's watchlist TV shows and movies with upcoming air dates & release status
 func GetReleaseRadar(c *fiber.Ctx) error {
 	userID, err := GetContextUserID(c)

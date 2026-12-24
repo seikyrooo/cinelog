@@ -518,70 +518,13 @@
 
     </div>
 
-    <MediaDetailModal
-      v-if="showModal"
-      :media="activeItem"
-      :title="activeItem?.title || activeItem?.name || ''"
-      :overview="activeItem?.overview"
-      :status="detailedInfo?.media_status"
-      :is-tv="activeItem?.media_type === 'tv' || !activeItem?.media_type"
-      :vote-average="activeItem?.vote_average"
-      :user-rating="watchlistContext?.rating"
-      :director="detailedInfo?.director"
-      :cast="detailedInfo?.cast"
-      :total-episodes="detailedInfo?.total_episodes"
-      :loading-meta="isFetchingDetail"
-      :seasons-count="seasonsCount"
-      :selected-season="selectedSeason"
-      :episodes="episodesList"
-      :loading-episodes="isLoadingEpisodes"
-      :watched-count="watchlistContext ? watchlistContext.episodes_watched : null"
-      :is-episode-watched="isEpisodeWatched"
-      @close="showModal = false"
-      @select-season="fetchSeasonEpisodes"
-      @toggle-episode="toggleEpisodeWatched"
-    >
-      <template #actions>
-        <div class="quick-add-bar surface">
-          <div class="quick-action-icon-row">
-            <button 
-              @click="saveToWatchlist('watching')" 
-              :class="['icon-action-btn', 'btn-primary-action', { 'in-watchlist': watchlistContext }]"
-              :disabled="isSaving"
-              :title="watchlistContext ? 'Save changes' : 'Add to Watchlist'"
-              :aria-label="watchlistContext ? 'Saved in Watchlist' : 'Add to Watchlist'"
-            >
-              <svg v-if="watchlistContext" class="action-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <polyline points="20 6 9 17 4 12"></polyline>
-              </svg>
-              <svg v-else class="action-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                <line x1="12" y1="5" x2="12" y2="19"></line>
-                <line x1="5" y1="12" x2="19" y2="12"></line>
-              </svg>
-            </button>
-            <button 
-              @click="form.favorite = !form.favorite; saveToWatchlist('watching')" 
-              :class="['icon-action-btn', 'btn-secondary', { active: form.favorite }]"
-              :title="form.favorite ? 'Favorited' : 'Add to Favorites'"
-              aria-label="Toggle Favorite"
-            >
-              <svg class="action-svg" viewBox="0 0 24 24" :fill="form.favorite ? 'var(--accent)' : 'none'" :stroke="form.favorite ? 'var(--accent)' : 'currentColor'" stroke-width="2.2">
-                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-              </svg>
-            </button>
-          </div>
-
-          <div class="rating-input-row" v-if="watchlistContext" style="margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08);">
-            <StarRatingSlider 
-              v-model="form.rating"
-              size="sm"
-              @change="saveToWatchlist()"
-              aria-label="Rate this title"
-            />
-          </div>
-        </div>
-      </template>
-    </MediaDetailModal>
+    <TitleDetail
+      v-if="detailItem"
+      :item="detailItem"
+      @close="detailItem = null"
+      @saved="rememberEntry"
+      @toast="showToast"
+    />
   </div>
 </template>
 
@@ -703,32 +646,7 @@ const mediaTypes = [
   { label: 'TV Series', value: 'tv' }
 ]
 
-const showModal = ref(false)
-const activeItem = ref<any>(null)
-const isSaving = ref(false)
-const isFetchingDetail = ref(false)
-const detailedInfo = ref<any>(null)
-const selectedSeason = ref(1)
-const episodesList = ref<any[]>([])
-const isLoadingEpisodes = ref(false)
-const watchlistContext = ref<any>(null)
-
-const form = ref({
-  status: 'watching',
-  rating: 0,
-  favorite: false,
-  notes: '',
-  season_watched: 1,
-  episodes_watched: 0,
-  total_episodes: 0
-})
-
-const seasonsCount = computed(() => {
-  if (detailedInfo.value?.seasons?.length) {
-    return detailedInfo.value.seasons.length
-  }
-  return detailedInfo.value?.total_seasons || 1
-})
+const detailItem = ref<any>(null)
 
 const userWatchlistMap = ref<Record<string, any>>({})
 const api = useApi()
@@ -1052,221 +970,17 @@ const truncateText = (text: string, len: number) => {
   return text.length > len ? text.substring(0, len) + '...' : text
 }
 
-const getGlobalEpisodeNumber = (seasonNumber: number, epsNumber: number) => {
-  const seasons = detailedInfo.value?.seasons || watchlistContext.value?.movie?.seasons || []
-  if (seasons && seasons.length > 0) {
-    let accumulated = 0
-    for (const s of seasons) {
-      if (s.season_number === 0 && seasonNumber !== 0) continue
-      if (s.season_number < seasonNumber) {
-        accumulated += s.episode_count || 0
-      }
-    }
-    return accumulated + epsNumber
-  }
-
-  const totalSeasons = detailedInfo.value?.total_seasons || watchlistContext.value?.movie?.total_seasons || seasonsCount.value || 1
-  const totalEps = detailedInfo.value?.total_episodes || watchlistContext.value?.movie?.total_episodes || 0
-  if (totalSeasons > 1 && totalEps > 0) {
-    const avgPerSeason = Math.ceil(totalEps / totalSeasons)
-    return ((seasonNumber - 1) * avgPerSeason) + epsNumber
-  }
-
-  return epsNumber
+const openSaveModal = (item: any) => {
+  detailItem.value = { ...item }
 }
 
-const isEpisodeWatched = (epsNumber: number) => {
-  if (!watchlistContext.value) return false
-  const watchedCount = watchlistContext.value.episodes_watched || 0
-  const totalEps = watchlistContext.value.total_episodes || watchlistContext.value.movie?.total_episodes || detailedInfo.value?.total_episodes || 0
-  
-  if (totalEps > 0 && watchedCount >= totalEps) {
-    return true
-  }
-
-  const globalEps = getGlobalEpisodeNumber(selectedSeason.value, epsNumber)
-  return globalEps <= watchedCount
-}
-
-const toggleEpisodeWatched = async (epsNumber: number) => {
-  if (!authStore.isAuth) {
-    showToast('Please sign in first.')
-    router.push('/login')
-    return
-  }
-
-  const globalEps = getGlobalEpisodeNumber(selectedSeason.value, epsNumber)
-  const isWatched = isEpisodeWatched(epsNumber)
-  const targetCount = isWatched ? Math.max(0, globalEps - 1) : globalEps
-
-  form.value.season_watched = selectedSeason.value
-  form.value.episodes_watched = targetCount
-
-  if (watchlistContext.value?.id) {
-    try {
-      const res: any = await $fetch(useApiUrl(`/api/user/watchlist/${watchlistContext.value.id}/set-progress`), {
-        method: 'PUT',
-        headers: {
-          Authorization: `Bearer ${authStore.token}`
-        },
-        body: {
-          season_watched: selectedSeason.value,
-          episodes_watched: targetCount
-        }
-      })
-      watchlistContext.value = res.data
-      if (res.data?.status === 'completed') {
-        showToast('Series completed.')
-      } else {
-        showToast(`Progress logged: S${selectedSeason.value} E${epsNumber} (${targetCount} eps)`)
-      }
-    } catch (err) {
-      console.error(err)
-    }
-  } else {
-    await saveToWatchlist('watching', targetCount)
-  }
-}
-
-const openSaveModal = async (item: any) => {
-  activeItem.value = { ...item }
-  detailedInfo.value = null
-  episodesList.value = []
-  selectedSeason.value = 1
-  watchlistContext.value = null
-
-  form.value = {
-    status: 'watching',
-    rating: 0,
-    favorite: false,
-    notes: '',
-    season_watched: 1,
-    episodes_watched: 0,
-    total_episodes: 0
-  }
-
-  showModal.value = true
-  isFetchingDetail.value = true
-
-  try {
-    const detailRes: any = await $fetch(useApiUrl('/api/detail'), {
-      params: {
-        id: item.id || item.tmdb_id,
-        type: item.media_type || 'movie'
-      }
-    })
-    if (detailRes.data) {
-      detailedInfo.value = detailRes.data
-      activeItem.value = { ...activeItem.value, ...detailRes.data }
-      form.value.total_episodes = detailedInfo.value?.total_episodes || 0
-    }
-
-    if (authStore.isAuth) {
-      try {
-        const checkRes: any = await $fetch(useApiUrl(`/api/user/watchlist/check/${item.id}`), {
-          params: { type: item.media_type || 'movie' },
-          headers: { Authorization: `Bearer ${authStore.token}` }
-        })
-        if (checkRes.in_watchlist && checkRes.data) {
-          watchlistContext.value = checkRes.data
-          form.value.status = checkRes.data.status
-          form.value.rating = checkRes.data.rating || 0
-          form.value.favorite = checkRes.data.favorite || false
-          form.value.notes = checkRes.data.notes || ''
-          form.value.season_watched = checkRes.data.season_watched || 1
-          form.value.episodes_watched = checkRes.data.episodes_watched || 0
-          selectedSeason.value = checkRes.data.season_watched || 1
-        }
-      } catch (e) {
-        console.error(e)
-      }
-    }
-
-    if (item.media_type === 'tv' || !item.media_type) {
-      await fetchSeasonEpisodes(selectedSeason.value)
-    }
-  } catch (err) {
-    console.error(err)
-  } finally {
-    isFetchingDetail.value = false
-  }
-}
-
-const fetchSeasonEpisodes = async (seasonNum: number) => {
-  selectedSeason.value = seasonNum
-  isLoadingEpisodes.value = true
-  try {
-    const res: any = await $fetch(useApiUrl('/api/tv/season'), {
-      params: {
-        id: activeItem.value.id,
-        season: seasonNum
-      }
-    })
-    episodesList.value = res.data || []
-  } catch (err) {
-    console.error(err)
-    episodesList.value = []
-  } finally {
-    isLoadingEpisodes.value = false
-  }
-}
-
-const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) => {
-  if (!authStore.isAuth) {
-    showToast('Please sign in first.')
-    router.push('/login')
-    return
-  }
-  if (!activeItem.value) return
-  isSaving.value = true
-
-  try {
-    const payload = {
-      tmdb_id: activeItem.value.id,
-      media_type: activeItem.value.media_type || 'movie',
-      title: activeItem.value.title || activeItem.value.name,
-      overview: activeItem.value.overview || '',
-      poster_path: activeItem.value.poster_path || '',
-      backdrop_path: activeItem.value.backdrop_path || '',
-      release_date: activeItem.value.release_date || activeItem.value.first_air_date || '',
-      vote_average: activeItem.value.vote_average || 0,
-      director: detailedInfo.value?.director || '',
-      cast: detailedInfo.value?.cast || '',
-      total_seasons: detailedInfo.value?.total_seasons || 0,
-      next_air_date: detailedInfo.value?.next_air_date || '',
-      next_episode_name: detailedInfo.value?.next_episode_name || '',
-      media_status: detailedInfo.value?.media_status || '',
-      status: ((activeItem.value.media_type || 'movie') === 'movie' && form.value.rating > 0) ? 'completed' : (statusOverride || form.value.status),
-      rating: Math.min(10, Math.max(0, form.value.rating)),
-      favorite: form.value.favorite,
-      notes: form.value.notes,
-      season_watched: selectedSeason.value || form.value.season_watched,
-      episodes_watched: epsOverride !== undefined ? epsOverride : form.value.episodes_watched,
-      total_episodes: form.value.total_episodes || detailedInfo.value?.total_episodes || 0
-    }
-
-    const res: any = await $fetch(useApiUrl('/api/user/watchlist'), {
-      method: 'POST',
-      headers: {
-        Authorization: `Bearer ${authStore.token}`
-      },
-      body: payload
-    })
-
-    if (res.data) {
-      watchlistContext.value = res.data
-      const id = activeItem.value.id || activeItem.value.tmdb_id
-      const type = activeItem.value.media_type || 'movie'
-      userWatchlistMap.value[`${id}_${type}`] = res.data
-      userWatchlistMap.value[`${id}`] = res.data
-      showToast(form.value.favorite ? `Added to favorites.` : `Added to watchlist: ${payload.title}`)
-    }
-  } catch (err: any) {
-    console.error(err)
-    showToast(err?.data?.error || 'Failed to save to watchlist.')
-  } finally {
-    isSaving.value = false
-  }
+// Keeps the cards' "in watchlist" marks in step with what the detail saved.
+const rememberEntry = (entry: any) => {
+  const id = entry?.movie?.tmdb_id
+  const type = entry?.movie?.media_type || 'movie'
+  if (!id) return
+  userWatchlistMap.value[`${id}_${type}`] = entry
+  userWatchlistMap.value[`${id}`] = entry
 }
 </script>
 
@@ -1875,30 +1589,15 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
   align-items: center !important;
   justify-content: center !important;
   padding: 20px !important;
-}.hero-rating-badge {
+}
+
+.hero-rating-badge {
   color: #ffffff;
   font-weight: 700;
   font-size: 0.84rem;
   display: inline-flex;
   align-items: center;
   gap: 4px;
-}.quick-add-bar {
-  padding: 14px;
-  border-radius: 10px;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-}
-
-.rating-input-row {
-  margin-bottom: 12px;
-}
-
-.rating-input-row label {
-  font-size: 0.8rem;
-  color: var(--text-secondary);
-  font-weight: 600;
-  display: block;
-  margin-bottom: 4px;
 }
 
 .star-rating-selector {
@@ -1938,102 +1637,7 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
   margin-bottom: 4px;
 }
 
-.modal-review-textarea {
-  width: 100%;
-  padding: 8px 10px;
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-subtle);
-  border-radius: 6px;
-  color: #ffffff;
-  font-size: 0.84rem;
-  resize: vertical;
-  min-height: 60px;
-  max-height: 140px;
-  transition: all 0.2s;
-  box-sizing: border-box;
-}
-
-.modal-review-textarea:focus {
-  background: rgba(255, 255, 255, 0.07);
-  border-color: var(--accent);
-  outline: none;
-}
-
-.review-char-count {
-  text-align: right;
-  font-size: 0.7rem;
-  color: var(--text-muted);
-  margin-top: 2px;
-}
-
-.quick-action-icon-row {
-  display: flex;
-  gap: 10px;
-  width: 100%;
-}
-
-.icon-action-btn {
-  flex: 1;
-  height: 42px;
-  border-radius: 8px;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  gap: 6px;
-  font-weight: 700;
-  font-size: 0.85rem;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  padding: 0 14px;
-  border: 1px solid var(--border-subtle);
-}
-
-.icon-action-btn:hover {
-  transform: translateY(-2px);
-}
-
-.icon-action-btn.btn-primary-action {
-  background: rgba(255, 255, 255, 0.06);
-  color: #ffffff;
-  border-color: rgba(255, 255, 255, 0.12);
-}
-
-.icon-action-btn.btn-primary-action:hover {
-  background: rgba(255, 255, 255, 0.12);
-}
-
-.icon-action-btn.btn-primary-action.in-watchlist {
-  background: var(--accent) !important;
-  color: var(--accent-ink) !important;
-  border-color: var(--accent) !important;
-  box-shadow: 0 4px 14px rgba(240, 169, 59, 0.4);
-}
-
-.icon-action-btn.btn-primary-action.in-watchlist:hover {
-  background: var(--accent-hover) !important;
-  box-shadow: 0 6px 20px rgba(240, 169, 59, 0.6);
-}
-
-.icon-action-btn.btn-secondary {
-  background: rgba(255, 255, 255, 0.05);
-  color: var(--text-secondary);
-}
-
-.icon-action-btn.btn-secondary:hover {
-  background: rgba(255, 255, 255, 0.1);
-  color: #ffffff;
-}
-
-.icon-action-btn.btn-secondary.active {
-  background: rgba(240, 169, 59, 0.15);
-  border-color: var(--accent);
-  color: var(--accent);
-}
-
-.action-svg {
-  width: 20px;
-  height: 20px;
-}.loading-state {
+.loading-state {
   text-align: center;
   padding: 40px;
   color: var(--text-secondary);

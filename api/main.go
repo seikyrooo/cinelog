@@ -154,6 +154,7 @@ func registerAppRoutes(r fiber.Router, authLimiter fiber.Handler) {
 	meGroup.Post("/radar/sync", controllers.SyncRadarAirDates)
 	meGroup.Get("/library", controllers.GetWatchlist)
 	meGroup.Post("/library", controllers.AddToWatchlist)
+	meGroup.Get("/library/check/:tmdbId", controllers.CheckLibraryItem)
 	meGroup.Get("/library/:id", controllers.GetLibraryItem)
 	meGroup.Put("/library/:id", controllers.UpdateWatchlistItem)
 	meGroup.Patch("/library/:id", controllers.UpdateWatchlistItem)
@@ -179,7 +180,7 @@ func registerAppRoutes(r fiber.Router, authLimiter fiber.Handler) {
 	r.Put("/user/watchlist/:id/progress", middlewares.Protected(), controllers.IncrementEpisodeProgress)
 	r.Put("/user/watchlist/:id/set-progress", middlewares.Protected(), controllers.SetEpisodeWatchedProgress)
 	r.Delete("/user/watchlist/:id", middlewares.Protected(), controllers.DeleteWatchlistItem)
-	r.Get("/user/watchlist/check/:tmdbId", middlewares.Protected(), controllers.CheckWatchlistItem)
+	r.Get("/user/watchlist/check/:tmdbId", middlewares.Protected(), controllers.CheckLibraryItem)
 
 	// Public TMDB
 	r.Get("/trending", controllers.GetTrending)
