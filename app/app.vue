@@ -2,6 +2,15 @@
   <div class="app-layout">
     <NuxtLoadingIndicator color="var(--accent)" :height="3" :duration="2000" :throttle="50" />
 
+    <div v-if="toast" :key="toast.id" class="toast-notification" role="status" aria-live="polite">
+      <svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+        <polyline points="22 4 12 14.01 9 11.01"></polyline>
+      </svg>
+      <span>{{ toast.message }}</span>
+      <button v-if="toast.undo" class="toast-undo" @click="runUndo">Undo</button>
+    </div>
+
     <div class="ambient" aria-hidden="true">
       <img v-if="ambient" :key="ambient" :src="ambient" alt="" />
     </div>
@@ -196,6 +205,7 @@ const authStore = useAuthStore()
 const api = useApi()
 const { getAvatarUrl, onAvatarError, formatRelativeTime } = useFormatters()
 const ambient = useState<string>('ambient', () => '')
+const { toast, runUndo } = useToast()
 
 // The header tightens once the page scrolls under it.
 const isScrolled = ref(false)
@@ -269,7 +279,6 @@ const handleNotificationClick = async (item: any) => {
     } catch {}
   }
   showNotifDropdown.value = false
-  const router = useRouter()
   if (item.type === 'follow' && item.actor?.username) router.push(`/users/${item.actor.username}`)
   else router.push('/community')
 }
@@ -292,20 +301,27 @@ onMounted(() => {
   onScroll()
   window.addEventListener('scroll', onScroll, { passive: true })
   document.addEventListener('click', handleClickOutside)
+  document.addEventListener('visibilitychange', onVisible)
+  // Only while the tab is in front; a hidden tab catches up when it comes back.
   pollTimer = setInterval(() => {
-    loadUnreadCount()
+    if (document.visibilityState === 'visible') loadUnreadCount()
   }, 30000)
 })
+
+const onVisible = () => {
+  if (document.visibilityState === 'visible') loadUnreadCount()
+}
 
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', onScroll)
   document.removeEventListener('click', handleClickOutside)
+  document.removeEventListener('visibilitychange', onVisible)
   if (pollTimer) clearInterval(pollTimer)
 })
 
 const handleLogout = () => {
   authStore.logout()
-  useRouter().push('/login')
+  router.push('/login')
 }
 </script>
 

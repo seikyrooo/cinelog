@@ -205,7 +205,6 @@
       @close="detailItem = null"
       @toast="showToast"
     />
-    <div v-if="toast" class="toast" role="status">{{ toast }}</div>
   </div>
 </template>
 
@@ -213,6 +212,8 @@
 import { ref, onMounted, reactive } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import type { CommunityUser } from '~/composables/useApi'
+
+const { showToast } = useToast()
 
 const authStore = useAuthStore()
 const api = useApi()
@@ -326,13 +327,6 @@ const openTitle = (act: any) => {
   detailItem.value = { ...act.movie, id: act.movie.tmdb_id, name: act.movie.title }
 }
 
-const toast = ref('')
-let toastTimer: ReturnType<typeof setTimeout> | undefined
-const showToast = (message: string) => {
-  toast.value = message
-  clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => { toast.value = '' }, 3500)
-}
 
 const copyInvite = async () => {
   const link = `${window.location.origin}/register`

@@ -1,12 +1,5 @@
 <template>
   <div class="library-page">
-    <div v-if="toastMessage" class="toast-notification" role="status" aria-live="polite">
-      <svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-        <polyline points="22 4 12 14.01 9 11.01"></polyline>
-      </svg>
-      <span>{{ toastMessage }}</span>
-    </div>
 
     <div v-lens class="mode-switcher glass" role="tablist" aria-label="Library">
       <button
@@ -120,6 +113,8 @@
 <script setup lang="ts">
 import { useAuthStore } from '~/stores/auth'
 
+const { showToast } = useToast()
+
 useHead({ title: 'Watchlist · Cinelog' })
 
 const authStore = useAuthStore()
@@ -146,16 +141,9 @@ const watchlist = ref<any[]>([])
 const isLoading = ref(true)
 const isSyncing = ref(false)
 const detailItem = ref<any>(null)
-const toastMessage = ref('')
 const filterText = ref('')
 const sortBy = ref<'recent' | 'added' | 'title' | 'rating'>('recent')
 
-let toastTimer: ReturnType<typeof setTimeout> | undefined
-const showToast = (message: string) => {
-  toastMessage.value = message
-  clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => { toastMessage.value = '' }, 3500)
-}
 
 const sortKeys: Record<typeof sortBy.value, (a: any, b: any) => number> = {
   recent: (a, b) => (b.last_watched_at || b.updated_at || '').localeCompare(a.last_watched_at || a.updated_at || ''),

@@ -56,12 +56,13 @@
       @removed="library.forget"
       @toast="showToast"
     />
-    <div v-if="toast" class="toast" role="status">{{ toast }}</div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { useAuthStore } from '~/stores/auth'
+
+const { showToast } = useToast()
 
 const route = useRoute()
 const authStore = useAuthStore()
@@ -75,7 +76,6 @@ const detailItem = ref<any>(null)
 const typeFilter = ref<'all' | 'movie' | 'tv'>('all')
 const savingCollection = ref(false)
 const savedCollectionId = ref<number | null>(null)
-const toast = ref('')
 
 const tabs = [
   { value: 'all', label: 'All' },
@@ -104,10 +104,6 @@ const quickSave = async (item: any) => {
   }
 }
 
-const showToast = (message: string) => {
-  toast.value = message
-  setTimeout(() => { toast.value = '' }, 3000)
-}
 
 const saveAsCollection = async () => {
   if (savedCollectionId.value) {

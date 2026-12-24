@@ -1,13 +1,5 @@
 <template>
   <div class="explore-page">
-    <div v-if="toastMessage" class="toast-notification" role="status" aria-live="polite">
-      <svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-        <polyline points="22 4 12 14.01 9 11.01"></polyline>
-      </svg>
-      <span>{{ toastMessage }}</span>
-      <button v-if="toastUndo" class="toast-undo" @click="runUndo">Undo</button>
-    </div>
 
 
     <section 
@@ -361,6 +353,8 @@
 import { ref, computed, onMounted } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 
+const { showToast } = useToast()
+
 const authStore = useAuthStore()
 const router = useRouter()
 
@@ -369,7 +363,6 @@ const selectedType = ref('all')
 const isSearching = ref(false)
 const isSearchMode = ref(false)
 const searchResults = ref<any[]>([])
-const toastMessage = ref('')
 const searchSort = ref<'relevant' | 'popular' | 'newest'>('relevant')
 
 // Shown until the first TMDB response arrives
@@ -777,26 +770,6 @@ const loadDiscoveryFeeds = async () => {
   } catch (err) {
     console.error('Failed to load discovery feeds', err)
   }
-}
-
-const toastUndo = ref<(() => Promise<void>) | null>(null)
-let toastTimer: ReturnType<typeof setTimeout> | undefined
-
-const showToast = (msg: string, undo: (() => Promise<void>) | null = null) => {
-  toastMessage.value = msg
-  toastUndo.value = undo
-  clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => {
-    toastMessage.value = ''
-    toastUndo.value = null
-  }, undo ? 6000 : 3500)
-}
-
-const runUndo = async () => {
-  const undo = toastUndo.value
-  toastMessage.value = ''
-  toastUndo.value = null
-  await undo?.()
 }
 
 const handleSearch = async () => {

@@ -119,13 +119,14 @@
       @removed="library.forget"
       @toast="showToast"
     />
-    <div v-if="toast" class="toast" role="status">{{ toast }}</div>
   </div>
 </template>
 
 <script setup lang="ts">
 import { useAuthStore } from '~/stores/auth'
 import type { Person, PersonCredit } from '~/composables/useApi'
+
+const { showToast } = useToast()
 
 const route = useRoute()
 const authStore = useAuthStore()
@@ -225,13 +226,6 @@ const open = (c: any) => {
   detailItem.value = { ...c, name: c.title }
 }
 
-const toast = ref('')
-let toastTimer: ReturnType<typeof setTimeout> | undefined
-const showToast = (message: string) => {
-  toast.value = message
-  clearTimeout(toastTimer)
-  toastTimer = setTimeout(() => { toast.value = '' }, 3000)
-}
 
 const quickAdd = async (c: any) => {
   try {
