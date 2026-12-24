@@ -41,8 +41,8 @@
               </svg>
               <span>Details</span>
             </button>
-            <button v-if="getUserMediaStatus(featuredShow)" class="btn-secondary btn-hero-info" @click="openSaveModal(featuredShow)">
-              <span>{{ entryLabel(getUserMediaStatus(featuredShow)) }}</span>
+            <button v-if="library.statusOf(featuredShow)" class="btn-secondary btn-hero-info" @click="openSaveModal(featuredShow)">
+              <span>{{ entryLabel(library.statusOf(featuredShow)) }}</span>
             </button>
             <button v-else class="btn-secondary btn-hero-info" @click="quickAddToWatchlist(featuredShow)">
               <svg class="icon-inline" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
@@ -204,8 +204,8 @@
               {{ item.vote_average.toFixed(1) }}
             </span>
 
-            <span v-if="getUserMediaStatus(item)" :class="['status-pill', getUserMediaStatus(item)?.status]">
-              {{ entryLabel(getUserMediaStatus(item)) }}
+            <span v-if="library.statusOf(item)" :class="['status-pill', library.statusOf(item)?.status]">
+              {{ entryLabel(library.statusOf(item)) }}
             </span>
           </div>
 
@@ -224,7 +224,7 @@
                   <line x1="12" y1="5" x2="12" y2="19"></line>
                   <line x1="5" y1="12" x2="19" y2="12"></line>
                 </svg>
-                <span>{{ isInWatchlist(item) ? entryLabel(getUserMediaStatus(item)) : 'Watchlist' }}</span>
+                <span>{{ isInWatchlist(item) ? entryLabel(library.statusOf(item)) : 'Watchlist' }}</span>
               </button>
 
               <button
@@ -251,7 +251,7 @@
         title="Trending now"
         subtitle="Movies and shows getting the most attention on TMDB this week"
         :items="unsaved(trendingList)"
-        :status-of="getUserMediaStatus"
+        :status-of="library.statusOf"
         :quick-add="authStore.isAuth"
         @open="openSaveModal"
         @add="quickAddToWatchlist"
@@ -267,7 +267,7 @@
           v-for="item in recommendations"
           :key="`${item.media_type}-${item.id}`"
           :item="item"
-          :entry="getUserMediaStatus(item)"
+          :entry="library.statusOf(item)"
           :quick-add="authStore.isAuth"
           class="shelf-item"
           @open="openSaveModal"
@@ -285,7 +285,7 @@
         title="Popular movies"
         subtitle="Most popular on TMDB right now"
         :items="unsaved(popularMovies)"
-        :status-of="getUserMediaStatus"
+        :status-of="library.statusOf"
         :quick-add="authStore.isAuth"
         @open="openSaveModal"
         @add="quickAddToWatchlist"
@@ -296,7 +296,7 @@
         title="Popular series"
         subtitle="Most popular shows on TMDB right now"
         :items="unsaved(popularShows)"
-        :status-of="getUserMediaStatus"
+        :status-of="library.statusOf"
         :quick-add="authStore.isAuth"
         @open="openSaveModal"
         @add="quickAddToWatchlist"
@@ -328,7 +328,7 @@
         title="Top rated"
         subtitle="Highest TMDB user scores"
         :items="unsaved(topRatedList)"
-        :status-of="getUserMediaStatus"
+        :status-of="library.statusOf"
         :quick-add="authStore.isAuth"
         @open="openSaveModal"
         @add="quickAddToWatchlist"
@@ -342,8 +342,8 @@
       :item="detailItem"
       @open="detailItem = $event"
       @close="detailItem = null"
-      @saved="rememberEntry"
-      @removed="forgetEntry"
+      @saved="library.remember"
+      @removed="library.forget"
       @toast="showToast"
     />
   </div>
@@ -485,9 +485,9 @@ const mediaTypes = [
 
 const detailItem = ref<any>(null)
 
-const userWatchlistMap = ref<Record<string, any>>({})
 const api = useApi()
-const userLibrary = ref<any[]>([])
+const library = useLibraryStatus()
+const userLibrary = computed(() => Object.values(library.entries.value))
 const markingId = ref<number | null>(null)
 
 const entryTotal = (entry: any) => entry.total_episodes || entry.movie?.total_episodes || 0
@@ -517,7 +517,7 @@ const markNextEpisode = async (entry: any) => {
   try {
     const res = await api.incrementLibraryProgress(entry.id)
     const updated = res?.data
-    userLibrary.value = userLibrary.value.map(e => (e.id === entry.id ? { ...e, ...updated, movie: updated?.movie?.id ? updated.movie : e.movie } : e))
+    library.remember({ ...entry, ...updated, movie: updated?.movie?.id ? updated.movie : entry.movie })
     showToast(`${entry.movie?.title}: episode ${(entry.episodes_watched || 0) + 1} watched.`)
   } catch (err: any) {
     showToast(err?.data?.error || 'Could not update progress.')
@@ -532,7 +532,7 @@ onMounted(async () => {
   }
   await Promise.all([
     loadDiscoveryFeeds(),
-    loadUserWatchlistMap(),
+    loadLibrary(),
     loadRecommendations(),
     loadUniverses()
   ])
@@ -547,9 +547,7 @@ const loadRecommendations = async () => {
     recommendations.value = []
     return
   }
-  const res: any = await $fetch(useApiUrl('/api/me/recommendations'), {
-    headers: { Authorization: `Bearer ${authStore.token}` }
-  }).catch(() => null)
+  const res = await api.getRecommendations().catch(() => null)
   recommendations.value = res?.data || []
   recommendationSeeds.value = res?.seeds || []
 }
@@ -557,11 +555,7 @@ const loadRecommendations = async () => {
 const dismissRecommendation = async (item: any) => {
   recommendations.value = recommendations.value.filter((r) => !(r.id === item.id && r.media_type === item.media_type))
   try {
-    await $fetch(useApiUrl('/api/me/recommendations/dismiss'), {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${authStore.token}` },
-      body: { tmdb_id: item.id, media_type: item.media_type }
-    })
+    await api.dismissRecommendation(item)
     showToast(`You won't see ${item.title || item.name} here again.`)
   } catch {
     showToast('Could not save that. Try again.')
@@ -579,175 +573,60 @@ const listNames = (names: string[]) => {
   return `${names.slice(0, -1).join(', ')} and ${names[names.length - 1]}`
 }
 
-watch(() => authStore.token, (newToken) => {
+watch(() => authStore.token, () => {
   loadRecommendations()
-  if (newToken) {
-    loadUserWatchlistMap()
-  } else {
-    userWatchlistMap.value = {}
-    userLibrary.value = []
-  }
+  loadLibrary()
 })
 
-const loadUserWatchlistMap = async () => {
-  let token = authStore.token
-  if (!token && import.meta.client) {
-    token = localStorage.getItem('cinelog_token')
-  }
-  if (!token) {
-    userWatchlistMap.value = {}
-    userLibrary.value = []
-    return
-  }
-  try {
-    const res: any = await $fetch(useApiUrl('/api/user/watchlist'), {
-      headers: { Authorization: `Bearer ${token}` }
-    }).catch(() => null)
-
-    const list = res?.data || []
-    userLibrary.value = list
-    const map: Record<string, any> = {}
-    for (const item of list) {
-      const tmdbId = item.movie?.tmdb_id || item.tmdb_id || item.movie?.id || item.id
-      const mediaType = item.movie?.media_type || item.media_type || 'movie'
-      if (tmdbId) {
-        map[`${tmdbId}_${mediaType}`] = item
-        map[`${tmdbId}`] = item
-      }
-    }
-    userWatchlistMap.value = map
-    savedAtLoad.value = new Set(list.map((e: any) => `${e.movie?.media_type}:${e.movie?.tmdb_id}`))
-  } catch (err) {
-    console.error('Failed to load user watchlist map:', err)
-  }
+const loadLibrary = async () => {
+  await library.load()
+  savedAtLoad.value = new Set(userLibrary.value.map((e: any) => `${e.movie?.media_type}:${e.movie?.tmdb_id}`))
 }
 
-const getUserMediaStatus = (item: any) => {
-  if (!item) return null
-  const id = item.id || item.tmdb_id || item.movie?.tmdb_id || item.movie?.id
-  const type = item.media_type || item.movie?.media_type || 'movie'
-  if (!id) return null
-  return userWatchlistMap.value[`${id}_${type}`] || userWatchlistMap.value[`${id}`] || null
-}
-
-const isInWatchlist = (item: any) => !!getUserMediaStatus(item)
-const isFavorite = (item: any) => !!getUserMediaStatus(item)?.favorite
+const isInWatchlist = (item: any) => !!library.statusOf(item)
+const isFavorite = (item: any) => !!library.statusOf(item)?.favorite
 
 const quickAddToWatchlist = async (item: any) => {
-  let token = authStore.token
-  if (!token && import.meta.client) {
-    token = localStorage.getItem('cinelog_token')
-  }
-  if (!token) {
-    showToast('Please sign in to add to your watchlist.')
+  if (!authStore.isAuth) {
+    showToast('Sign in to save titles.')
     router.push('/login')
     return
   }
-
-  const existing = getUserMediaStatus(item)
-  if (existing) {
+  if (library.statusOf(item)) {
     openSaveModal(item)
     return
   }
-
   try {
-    const payload = {
-      tmdb_id: Number(item.id || item.tmdb_id),
-      media_type: item.media_type || 'movie',
-      title: item.title || item.name || '',
-      overview: item.overview || '',
-      poster_path: item.poster_path || '',
-      backdrop_path: item.backdrop_path || '',
-      release_date: item.release_date || item.first_air_date || '',
-      vote_average: item.vote_average || 0,
-      status: 'plan_to_watch',
-      favorite: false
-    }
-
-    const res: any = await $fetch(useApiUrl('/api/user/watchlist'), {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${token}` },
-      body: payload
+    const entry = await library.quickSave(item)
+    showToast(`Saved to Want to watch: ${item.title || item.name}`, async () => {
+      await api.deleteLibraryItem(entry.id).catch(() => null)
+      library.forget({ id: Number(item.id), media_type: item.media_type || 'movie' })
     })
-
-    if (res?.data) {
-      const id = item.id || item.tmdb_id
-      const type = item.media_type || 'movie'
-      userWatchlistMap.value[`${id}_${type}`] = res.data
-      userWatchlistMap.value[`${id}`] = res.data
-      showToast(`Saved to Want to watch: ${payload.title}`, async () => {
-        await api.deleteLibraryItem(res.data.id).catch(() => null)
-        forgetEntry({ id: Number(id), media_type: type })
-      })
-    }
   } catch (err: any) {
-    console.error('Quick add to watchlist error:', err)
-    showToast(err?.data?.error || 'Failed to add to watchlist.')
+    showToast(err?.data?.error || 'Could not save it.')
   }
 }
 
 const quickToggleFavorite = async (item: any) => {
-  let token = authStore.token
-  if (!token && import.meta.client) {
-    token = localStorage.getItem('cinelog_token')
-  }
-  if (!token) {
-    showToast('Please sign in first.')
+  if (!authStore.isAuth) {
+    showToast('Sign in to keep favorites.')
     router.push('/login')
     return
   }
-
-  const existing = getUserMediaStatus(item)
-  const newFavStatus = !existing?.favorite
-
+  const existing = library.statusOf(item)
+  const title = item.title || item.name
   try {
-    if (existing?.id) {
-      const res: any = await $fetch(useApiUrl(`/api/user/watchlist/${existing.id}`), {
-        method: 'PUT',
-        headers: { Authorization: `Bearer ${token}` },
-        body: { favorite: newFavStatus }
-      })
-
-      if (res?.data) {
-        existing.favorite = newFavStatus
-        const id = item.id || item.tmdb_id
-        const type = item.media_type || 'movie'
-        userWatchlistMap.value[`${id}_${type}`] = existing
-        userWatchlistMap.value[`${id}`] = existing
-        showToast(newFavStatus ? `Added "${item.title || item.name}" to favorites.` : `Removed from favorites.`)
-      }
+    if (existing) {
+      await api.updateLibraryItem(existing.id, { favorite: !existing.favorite })
+      library.remember({ ...existing, favorite: !existing.favorite })
+      showToast(existing.favorite ? `Removed ${title} from favorites.` : `Added ${title} to favorites.`)
     } else {
-      const payload = {
-        tmdb_id: Number(item.id || item.tmdb_id),
-        media_type: item.media_type || 'movie',
-        title: item.title || item.name || '',
-        overview: item.overview || '',
-        poster_path: item.poster_path || '',
-        backdrop_path: item.backdrop_path || '',
-        release_date: item.release_date || item.first_air_date || '',
-        vote_average: item.vote_average || 0,
-        // A favorite has been seen: a movie counts as watched, a series as being watched.
-        status: (item.media_type || 'movie') === 'tv' ? 'watching' : 'completed',
-        favorite: true
-      }
-
-      const res: any = await $fetch(useApiUrl('/api/user/watchlist'), {
-        method: 'POST',
-        headers: { Authorization: `Bearer ${token}` },
-        body: payload
-      })
-
-      if (res?.data) {
-        const id = item.id || item.tmdb_id
-        const type = item.media_type || 'movie'
-        userWatchlistMap.value[`${id}_${type}`] = res.data
-        userWatchlistMap.value[`${id}`] = res.data
-        showToast(`Added "${payload.title}" to favorites.`)
-      }
+      // A favorite has been seen: a movie counts as watched, a series as being watched.
+      await library.quickSave(item, { status: item.media_type === 'tv' ? 'watching' : 'completed', favorite: true })
+      showToast(`Added ${title} to favorites.`)
     }
   } catch (err: any) {
-    console.error('Quick toggle favorite error:', err)
-    showToast(err?.data?.error || 'Failed to update favorite.')
+    showToast(err?.data?.error || 'Could not update favorites.')
   }
 }
 
@@ -820,20 +699,6 @@ const truncateText = (text: string, len: number) => {
 
 const openSaveModal = (item: any) => {
   detailItem.value = { ...item }
-}
-
-const forgetEntry = (title: { id: number; media_type: string }) => {
-  delete userWatchlistMap.value[`${title.id}_${title.media_type}`]
-  delete userWatchlistMap.value[`${title.id}`]
-}
-
-// Keeps the cards' "in watchlist" marks in step with what the detail saved.
-const rememberEntry = (entry: any) => {
-  const id = entry?.movie?.tmdb_id
-  const type = entry?.movie?.media_type || 'movie'
-  if (!id) return
-  userWatchlistMap.value[`${id}_${type}`] = entry
-  userWatchlistMap.value[`${id}`] = entry
 }
 </script>
 

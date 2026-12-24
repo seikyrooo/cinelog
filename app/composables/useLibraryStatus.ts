@@ -27,8 +27,9 @@ export const useLibraryStatus = () => {
     delete entries.value[key(title.id, title.media_type)]
   }
 
-  // Saves a TMDB title as Want to watch and returns the new entry.
-  const quickSave = async (item: any) => {
+  // Saves a TMDB title, as Want to watch unless `extra` says otherwise, and
+  // returns the new entry.
+  const quickSave = async (item: any, extra: Record<string, unknown> = {}) => {
     const res: any = await $fetch(useApiUrl('/api/me/library'), {
       method: 'POST',
       headers: { Authorization: `Bearer ${auth.token}` },
@@ -41,7 +42,8 @@ export const useLibraryStatus = () => {
         backdrop_path: item.backdrop_path || '',
         release_date: item.release_date || item.first_air_date || '',
         vote_average: item.vote_average || 0,
-        status: 'plan_to_watch'
+        status: 'plan_to_watch',
+        ...extra
       }
     })
     remember(res.data)

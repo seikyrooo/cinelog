@@ -293,6 +293,16 @@ export const useApi = () => {
 
   const getPerson = (id: number | string) => $fetch<{ success: boolean; data: Person }>(useApiUrl('/api/person'), { params: { id } })
 
+  const getRecommendations = () => $fetch<{ success: boolean; data: any[]; seeds: string[] }>(useApiUrl('/api/me/recommendations'), {
+    headers: authHeaders()
+  })
+
+  const dismissRecommendation = (item: { id: number; media_type: string }) => $fetch(useApiUrl('/api/me/recommendations/dismiss'), {
+    method: 'POST',
+    headers: authHeaders(),
+    body: { tmdb_id: item.id, media_type: item.media_type }
+  })
+
   const getStats = (year?: number) => $fetch<{ success: boolean; data: UserStats }>(useApiUrl('/api/me/stats'), {
     headers: authHeaders(),
     params: year ? { year } : undefined
@@ -426,6 +436,8 @@ export const useApi = () => {
 
   return {
     getPerson,
+    getRecommendations,
+    dismissRecommendation,
     getMyCollections,
     createCollection,
     updateCollection,
