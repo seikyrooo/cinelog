@@ -82,6 +82,10 @@
             <template #meta>
               {{ formatYear(entry.movie?.release_date) }}<template v-if="entry.rating"> · ★ {{ entry.rating }} yours</template>
             </template>
+            <div v-if="current.key === 'done'" class="rewatch-row">
+              <span>{{ entry.rewatch_count ? `Seen ${entry.rewatch_count + 1}×` : 'Seen once' }}</span>
+              <button :aria-label="`Log a rewatch of ${entry.movie?.title} today`" @click.stop="logRewatch(entry)">+ Rewatch</button>
+            </div>
           </PosterCard>
         </div>
         <p v-if="!current.items.length" class="state">
@@ -242,6 +246,16 @@ const markNextEpisode = async (entry: any) => {
     showToast(res.data.status === 'completed' ? `Finished ${entry.movie?.title}` : `Watched ${code} of ${entry.movie?.title}`)
   } catch (err: any) {
     showToast(err?.data?.error || 'Could not save the episode.')
+  }
+}
+
+const logRewatch = async (entry: any) => {
+  try {
+    await api.addRewatch(entry.id)
+    entry.rewatch_count = (entry.rewatch_count || 0) + 1
+    showToast(`Rewatch of ${entry.movie?.title} logged for today. Change the date in its details.`)
+  } catch (err: any) {
+    showToast(err?.data?.error || 'Could not log the rewatch.')
   }
 }
 
@@ -475,5 +489,32 @@ onMounted(() => {
     grid-template-columns: repeat(2, minmax(0, 1fr));
     gap: 12px;
   }
+}
+
+.rewatch-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 6px;
+  padding: 0 10px 10px;
+  color: var(--text-muted);
+  font-size: 0.72rem;
+}
+
+.rewatch-row button {
+  padding: 4px 8px;
+  border-radius: 6px;
+  border: 1px solid var(--border-medium);
+  background: transparent;
+  color: var(--text-secondary);
+  font: inherit;
+  font-weight: 700;
+  white-space: nowrap;
+  cursor: pointer;
+}
+
+.rewatch-row button:hover {
+  border-color: var(--accent);
+  color: var(--accent);
 }
 </style>

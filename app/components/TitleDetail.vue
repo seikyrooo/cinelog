@@ -51,22 +51,20 @@
         </div>
 
         <div v-if="canRewatch" class="review-block">
-          <button class="picker-toggle" :aria-expanded="rewatchOpen" @click="rewatchOpen = !rewatchOpen">
-            {{ rewatches.length ? `Watched again ${rewatches.length === 1 ? 'once' : `${rewatches.length} times`}` : 'Watched it again?' }}
-            <span aria-hidden="true">{{ rewatchOpen ? '−' : '+' }}</span>
-          </button>
-          <div v-if="rewatchOpen" class="rewatch-body">
-            <form class="rewatch-form" @submit.prevent="logRewatch">
-              <input v-model="rewatchDate" type="date" :max="todayISO()" required aria-label="Date watched" />
-              <button type="submit" :disabled="isSaving">Log a rewatch</button>
-            </form>
-            <ul v-if="rewatches.length" class="rewatch-list">
-              <li v-for="r in rewatches" :key="r.id">
-                {{ formatDay(r.watched_at) }}
-                <button :aria-label="`Remove the rewatch on ${formatDay(r.watched_at)}`" @click="removeRewatch(r.id)">×</button>
-              </li>
-            </ul>
-          </div>
+          <p class="block-title">
+            Rewatches
+            <span>{{ rewatches.length ? `seen ${rewatches.length + 1} times` : 'seen once so far' }}</span>
+          </p>
+          <form class="rewatch-form" @submit.prevent="logRewatch">
+            <input v-model="rewatchDate" type="date" :max="todayISO()" required aria-label="Date watched again" />
+            <button type="submit" :disabled="isSaving">Log a rewatch</button>
+          </form>
+          <ul v-if="rewatches.length" class="rewatch-list">
+            <li v-for="r in rewatches" :key="r.id">
+              {{ formatDay(r.watched_at) }}
+              <button :aria-label="`Remove the rewatch on ${formatDay(r.watched_at)}`" @click="removeRewatch(r.id)">×</button>
+            </li>
+          </ul>
         </div>
 
         <div v-if="entry" class="review-block">
@@ -295,7 +293,6 @@ const openReview = () => {
 
 const canRewatch = computed(() => !isTv.value && entry.value?.status === 'completed')
 const rewatches = ref<{ id: number; watched_at: string }[]>([])
-const rewatchOpen = ref(false)
 const todayISO = () => {
   const d = new Date()
   return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`
@@ -753,11 +750,22 @@ onMounted(async () => {
   cursor: pointer;
 }
 
-.rewatch-body {
+.block-title {
   display: flex;
-  flex-direction: column;
-  gap: 8px;
-  margin-top: 6px;
+  justify-content: space-between;
+  margin-bottom: 8px;
+  color: var(--text-primary);
+  font-size: 0.88rem;
+  font-weight: 700;
+}
+
+.block-title span {
+  color: var(--text-muted);
+  font-weight: 500;
+}
+
+.rewatch-list {
+  margin-top: 8px;
 }
 
 .rewatch-form {
