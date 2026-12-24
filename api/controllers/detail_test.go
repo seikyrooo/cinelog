@@ -15,10 +15,10 @@ func TestMediaDetailExtras(t *testing.T) {
 		"/3/movie/438631": `{"id":438631,"title":"Dune","tagline":"Beyond fear, destiny awaits.","runtime":155,
 			"genres":[{"id":878,"name":"Science Fiction"},{"id":12,"name":"Adventure"}],
 			"belongs_to_collection":{"id":726871,"name":"Dune Collection"},
-			"credits":{"cast":[{"name":"Timothée Chalamet","character":"Paul Atreides","profile_path":"/t.jpg"}],"crew":[{"name":"Denis Villeneuve","job":"Director"}]},
+			"credits":{"cast":[{"name":"Timothée Chalamet","character":"Paul Atreides","profile_path":"/t.jpg"}],"crew":[{"id":137427,"name":"Denis Villeneuve","job":"Director"}]},
 			"videos":{"results":[{"key":"teaser1","site":"YouTube","type":"Teaser","official":true},{"key":"fan","site":"YouTube","type":"Trailer","official":false},{"key":"main","site":"YouTube","type":"Trailer","official":true},{"key":"v","site":"Vimeo","type":"Trailer","official":true}]},
 			"release_dates":{"results":[{"iso_3166_1":"US","release_dates":[{"certification":"PG-13"}]},{"iso_3166_1":"ID","release_dates":[{"certification":""},{"certification":"13+"}]}]}}`,
-		"/3/tv/1396": `{"id":1396,"name":"Breaking Bad","episode_run_time":[47],"created_by":[{"name":"Vince Gilligan"}],
+		"/3/tv/1396": `{"id":1396,"name":"Breaking Bad","episode_run_time":[47],"created_by":[{"id":66633,"name":"Vince Gilligan"}],
 			"seasons":[{"season_number":0,"name":"Specials","episode_count":9},{"season_number":1,"name":"Season 1","episode_count":7,"air_date":"2008-01-20"}],
 			"content_ratings":{"results":[{"iso_3166_1":"US","rating":"TV-MA"}]}}`,
 		"/3/collection/726871": `{"id":726871,"name":"Dune Collection","parts":[
@@ -52,6 +52,9 @@ func TestMediaDetailExtras(t *testing.T) {
 	}
 	if d["collection"].(map[string]any)["name"] != "Dune Collection" || len(d["genres"].([]any)) != 2 {
 		t.Errorf("collection or genres: %v %v", d["collection"], d["genres"])
+	}
+	if m := d["makers"].([]any)[0].(map[string]any); m["id"].(float64) != 137427 || m["name"] != "Denis Villeneuve" {
+		t.Errorf("makers: %v", d["makers"])
 	}
 	if c := d["cast_list"].([]any)[0].(map[string]any); c["character"] != "Paul Atreides" || c["profile_path"] != "/t.jpg" {
 		t.Errorf("cast: %v", c)

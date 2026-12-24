@@ -25,12 +25,14 @@ type TMDBResponse struct {
 }
 
 type TMDBCast struct {
+	ID          int    `json:"id"`
 	Name        string `json:"name"`
 	Character   string `json:"character"`
 	ProfilePath string `json:"profile_path"`
 }
 
 type TMDBCrew struct {
+	ID   int    `json:"id"`
 	Name string `json:"name"`
 	Job  string `json:"job"`
 }
@@ -74,6 +76,7 @@ type TMDBDetail struct {
 	LastEpisodeToAir *TMDBNextEpisode `json:"last_episode_to_air"`
 	Credits          *TMDBCredits     `json:"credits"`
 	CreatedBy        []struct {
+		ID   int    `json:"id"`
 		Name string `json:"name"`
 	} `json:"created_by"`
 	Seasons        []TMDBSeasonItem `json:"seasons"`

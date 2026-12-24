@@ -311,6 +311,7 @@ func rankSearchResults(items []models.TMDBMedia, query, order string) {
 const detailTTL = 6 * time.Hour
 
 type castMember struct {
+	ID          int    `json:"id"`
 	Name        string `json:"name"`
 	Character   string `json:"character"`
 	ProfilePath string `json:"profile_path"`
@@ -382,7 +383,7 @@ func GetMediaDetail(c *fiber.Ctx) error {
 			if i >= 12 {
 				break
 			}
-			castList = append(castList, castMember{m.Name, m.Character, m.ProfilePath})
+			castList = append(castList, castMember{m.ID, m.Name, m.Character, m.ProfilePath})
 			if i < 5 {
 				topCast = append(topCast, m.Name)
 			}
@@ -416,6 +417,7 @@ func GetMediaDetail(c *fiber.Ctx) error {
 		"vote_average":          detail.VoteAverage,
 		"media_type":            mediaType,
 		"director":              creatorOrDirector(detail, mediaType),
+		"makers":                makers(detail, mediaType),
 		"cast":                  strings.Join(topCast, ", "),
 		"cast_list":             castList,
 		"genres":                genres,
@@ -435,29 +437,48 @@ func GetMediaDetail(c *fiber.Ctx) error {
 	return c.JSON(fiber.Map{"success": true, "data": data})
 }
 
-// creatorOrDirector names who made the title: a movie's director, or a
-// series' creators (or, without them, its first producer, director or writer).
-func creatorOrDirector(detail models.TMDBDetail, mediaType string) string {
+type personRef struct {
+	ID   int    `json:"id"`
+	Name string `json:"name"`
+}
+
+// makers lists who made the title: a movie's directors, or a series'
+// creators (or, without them, its first producer, director or writer).
+func makers(detail models.TMDBDetail, mediaType string) []personRef {
+	out := []personRef{}
 	if mediaType == "tv" {
-		var creators []string
 		for _, creator := range detail.CreatedBy {
 			if creator.Name != "" {
-				creators = append(creators, creator.Name)
+				out = append(out, personRef{creator.ID, creator.Name})
 			}
 		}
-		if len(creators) > 0 {
-			return strings.Join(creators, ", ")
+		if len(out) > 0 {
+			return out
 		}
 	}
 	if detail.Credits == nil {
-		return ""
+		return out
 	}
 	for _, crew := range detail.Credits.Crew {
-		if crew.Job == "Director" || (mediaType == "tv" && (crew.Job == "Executive Producer" || crew.Job == "Writer")) {
-			return crew.Name
+		if crew.Job == "Director" {
+			out = append(out, personRef{crew.ID, crew.Name})
+		} else if mediaType == "tv" && (crew.Job == "Executive Producer" || crew.Job == "Writer") {
+			return append(out, personRef{crew.ID, crew.Name})
+		}
+		if mediaType == "tv" && len(out) > 0 {
+			return out
 		}
 	}
-	return ""
+	return out
+}
+
+// creatorOrDirector is makers as one line of names.
+func creatorOrDirector(detail models.TMDBDetail, mediaType string) string {
+	var names []string
+	for _, p := range makers(detail, mediaType) {
+		names = append(names, p.Name)
+	}
+	return strings.Join(names, ", ")
 }
 
 // healStoredMedia updates the library copy of a title with images and counts
