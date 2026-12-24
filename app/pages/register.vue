@@ -38,7 +38,7 @@
           />
         </div>
 
-        <p v-if="errorMessage" class="error-msg">⚠️ {{ errorMessage }}</p>
+        <p v-if="errorMessage" class="error-msg">{{ errorMessage }}</p>
 
         <button type="submit" class="btn-primary btn-full" :disabled="isLoading">
           {{ isLoading ? 'Creating account...' : 'Create Account' }}

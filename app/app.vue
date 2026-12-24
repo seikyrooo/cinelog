@@ -156,9 +156,9 @@
                     
                     <!-- Action Icon Mini Badge -->
                     <span :class="['notif-type-badge', item.type]">
-                      <span v-if="item.type === 'like'">❤️</span>
-                      <span v-else-if="item.type === 'comment'">💬</span>
-                      <span v-else>👥</span>
+                      <svg v-if="item.type === 'like'" viewBox="0 0 24 24" width="9" height="9" fill="currentColor" aria-hidden="true"><path d="M12 21s-7.5-4.6-9.5-9.2C1 8.2 3.4 4.5 7 4.5c2 0 3.6 1.1 5 2.9 1.4-1.8 3-2.9 5-2.9 3.6 0 6 3.7 4.5 7.3C19.5 16.4 12 21 12 21z"/></svg>
+                      <svg v-else-if="item.type === 'comment'" viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round" aria-hidden="true"><path d="M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z"/></svg>
+                      <svg v-else viewBox="0 0 24 24" width="9" height="9" fill="none" stroke="currentColor" stroke-width="3" stroke-linecap="round" aria-hidden="true"><circle cx="9" cy="8" r="4"/><path d="M2 21c0-3.9 3.1-7 7-7s7 3.1 7 7M16 4.5a4 4 0 0 1 0 7M22 21c0-3-1.8-5.5-4.4-6.5"/></svg>
                     </span>
                   </div>
 
@@ -727,8 +727,12 @@ const handleLogout = () => {
   background: #181818;
   display: grid;
   place-items: center;
-  font-size: 0.6rem;
+  color: #ffffff;
   border: 1px solid rgba(255, 255, 255, 0.2);
+}
+
+.notif-type-badge.like {
+  color: var(--accent-red);
 }
 
 .notif-item-body {

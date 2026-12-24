@@ -1167,7 +1167,7 @@ const toggleEpisodeWatched = async (epsNumber: number) => {
       })
       watchlistContext.value = res.data
       if (res.data?.status === 'completed') {
-        showToast('🎉 Series Completed! All episodes watched.')
+        showToast('Series completed. All episodes watched.')
       } else {
         showToast(`Progress logged: S${selectedSeason.value} E${epsNumber} (${targetCount} eps)`)
       }
