@@ -51,6 +51,25 @@
           <button v-if="entry" class="text-btn quiet" :disabled="isSaving" @click="remove">Remove from library</button>
         </div>
 
+        <div v-if="entry" class="review-block">
+          <button class="picker-toggle" :aria-expanded="reviewOpen" @click="openReview">
+            {{ entry.review ? 'Your review' : 'Write a review' }}
+            <span aria-hidden="true">{{ reviewOpen ? '−' : '+' }}</span>
+          </button>
+          <p v-if="!reviewOpen && entry.review" class="review-preview">{{ entry.review }}</p>
+          <form v-if="reviewOpen" class="review-form" @submit.prevent="saveReview">
+            <textarea v-model="reviewText" maxlength="500" rows="3" placeholder="What did you think?" aria-label="Review" />
+            <label class="review-public">
+              <input v-model="reviewPublic" type="checkbox" />
+              Show my rating and review in the Community feed
+            </label>
+            <div class="review-foot">
+              <span>{{ reviewText.length }}/500</span>
+              <button type="submit" :disabled="isSaving">Save review</button>
+            </div>
+          </form>
+        </div>
+
         <div v-if="authStore.isAuth" class="collection-picker">
           <button class="picker-toggle" :aria-expanded="pickerOpen" @click="togglePicker">
             Add to a collection
@@ -243,6 +262,22 @@ const toggleFavorite = () => {
   const changes: Record<string, any> = { favorite }
   if (favorite && seenStatus() !== entry.value?.status) changes.status = seenStatus()
   commit(changes, favorite ? 'Added to favorites' : 'Removed from favorites')
+}
+
+const reviewOpen = ref(false)
+const reviewText = ref('')
+const reviewPublic = ref(true)
+
+const openReview = () => {
+  reviewOpen.value = !reviewOpen.value
+  reviewText.value = entry.value?.review || ''
+  reviewPublic.value = entry.value?.is_public_feed !== false
+}
+
+const saveReview = async () => {
+  const text = reviewText.value.trim()
+  await commit({ review: text, is_public_feed: reviewPublic.value }, text ? 'Review saved' : 'Review removed')
+  reviewOpen.value = false
 }
 
 const remove = async () => {
@@ -595,5 +630,65 @@ onMounted(async () => {
 .picker-new button:disabled {
   opacity: 0.5;
   cursor: default;
+}
+
+.review-block {
+  padding-top: 10px;
+  border-top: 1px solid var(--border-subtle);
+}
+
+.review-preview {
+  margin-top: 4px;
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+  white-space: pre-line;
+  display: -webkit-box;
+  -webkit-line-clamp: 3;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+}
+
+.review-form {
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+  margin-top: 6px;
+}
+
+.review-form textarea {
+  padding: 8px 10px;
+  border-radius: 8px;
+  border: 1px solid var(--border-medium);
+  background: var(--bg-secondary);
+  color: var(--text-primary);
+  font: inherit;
+  font-size: 0.88rem;
+  resize: vertical;
+}
+
+.review-public {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  color: var(--text-secondary);
+  font-size: 0.82rem;
+}
+
+.review-foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+}
+
+.review-foot button {
+  padding: 6px 12px;
+  border-radius: 6px;
+  border: 1px solid var(--accent);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 700;
+  cursor: pointer;
 }
 </style>
