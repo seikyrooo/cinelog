@@ -263,10 +263,21 @@
         id="shelf-for-you"
         title="For you"
         :subtitle="`Because you liked ${listNames(recommendationSeeds)}`"
-        :items="recommendations"
-        :status-of="getUserMediaStatus"
-        @open="openSaveModal"
-      />
+      >
+        <PosterCard
+          v-for="item in recommendations"
+          :key="`${item.media_type}-${item.id}`"
+          :item="item"
+          :entry="getUserMediaStatus(item)"
+          class="shelf-item"
+          @open="openSaveModal"
+        >
+          <template v-if="item.because?.length" #meta>Like {{ item.because[0] }}</template>
+          <button class="dismiss-btn" :aria-label="`Not interested in ${item.title || item.name}`" @click.stop="dismissRecommendation(item)">
+            Not interested
+          </button>
+        </PosterCard>
+      </TitleShelf>
 
       <TitleShelf
         id="shelf-movies"
@@ -523,6 +534,20 @@ const loadRecommendations = async () => {
   }).catch(() => null)
   recommendations.value = res?.data || []
   recommendationSeeds.value = res?.seeds || []
+}
+
+const dismissRecommendation = async (item: any) => {
+  recommendations.value = recommendations.value.filter((r) => !(r.id === item.id && r.media_type === item.media_type))
+  try {
+    await $fetch(useApiUrl('/api/me/recommendations/dismiss'), {
+      method: 'POST',
+      headers: { Authorization: `Bearer ${authStore.token}` },
+      body: { tmdb_id: item.id, media_type: item.media_type }
+    })
+    showToast(`You won't see ${item.title || item.name} here again.`)
+  } catch {
+    showToast('Could not save that. Try again.')
+  }
 }
 
 const loadUniverses = async () => {
@@ -1667,5 +1692,23 @@ const rememberEntry = (entry: any) => {
 .universe-text small {
   color: var(--text-secondary);
   font-size: 0.78rem;
+}
+
+.dismiss-btn {
+  margin: 0 10px 10px;
+  padding: 5px 0;
+  border: 1px solid var(--border-subtle);
+  border-radius: 6px;
+  background: transparent;
+  color: var(--text-muted);
+  font: inherit;
+  font-size: 0.72rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.dismiss-btn:hover {
+  border-color: var(--border-medium);
+  color: var(--text-primary);
 }
 </style>
