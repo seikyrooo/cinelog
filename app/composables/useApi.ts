@@ -188,6 +188,22 @@ export const useApi = () => {
     body: { password }
   })
 
+  const exportLibrary = (format: 'csv' | 'json') => $fetch<Blob>(useApiUrl('/api/me/export'), {
+    headers: authHeaders(),
+    params: { format },
+    responseType: 'blob'
+  })
+
+  const importLibrary = (file: File) => {
+    const body = new FormData()
+    body.append('file', file)
+    return $fetch<{ imported: number; skipped: number; invalid: number }>(useApiUrl('/api/me/import'), {
+      method: 'POST',
+      headers: authHeaders(),
+      body
+    })
+  }
+
   const getStats = () => $fetch<{ success: boolean; data: UserStats }>(useApiUrl('/api/me/stats'), {
     headers: authHeaders()
   })
@@ -240,6 +256,8 @@ export const useApi = () => {
   })
 
   return {
+    exportLibrary,
+    importLibrary,
     changePassword,
     deleteAccount,
     authHeaders,

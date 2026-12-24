@@ -88,6 +88,25 @@
       </div>
     </form>
 
+    <section class="profile-form surface account-form" aria-labelledby="data-title">
+      <h2 id="data-title">Your library file</h2>
+      <p class="muted">
+        Download every title with its status, rating, review and progress. A file
+        downloaded here can be imported again, here or into another Cinelog account;
+        titles already in the library are left as they are.
+      </p>
+      <div v-if="dataMessage" class="notice success" role="status">{{ dataMessage }}</div>
+      <div v-if="dataError" class="notice error" role="alert">{{ dataError }}</div>
+      <div class="actions-row">
+        <button class="btn-secondary" type="button" :disabled="isExporting" @click="downloadLibrary('csv')">Download CSV</button>
+        <button class="btn-secondary" type="button" :disabled="isExporting" @click="downloadLibrary('json')">Download JSON</button>
+        <button class="btn-secondary" type="button" :disabled="isImporting" @click="importInputRef?.click()">
+          {{ isImporting ? 'Importing...' : 'Import a file' }}
+        </button>
+        <input ref="importInputRef" type="file" accept=".csv,.json,text/csv,application/json" class="hidden-file-input" @change="handleImport" />
+      </div>
+    </section>
+
     <section class="profile-form surface account-form danger-zone" aria-labelledby="delete-title">
       <h2 id="delete-title">Delete account</h2>
       <p class="muted">
@@ -156,6 +175,52 @@ const submitPasswordChange = async () => {
     passwordError.value = err?.data?.error || 'Could not change the password.'
   } finally {
     isChangingPassword.value = false
+  }
+}
+
+const isExporting = ref(false)
+const isImporting = ref(false)
+const dataMessage = ref('')
+const dataError = ref('')
+const importInputRef = ref<HTMLInputElement | null>(null)
+
+const downloadLibrary = async (format: 'csv' | 'json') => {
+  dataMessage.value = ''
+  dataError.value = ''
+  isExporting.value = true
+  try {
+    const blob = await api.exportLibrary(format)
+    const url = URL.createObjectURL(blob)
+    const link = document.createElement('a')
+    link.href = url
+    link.download = `cinelog-library-${new Date().toISOString().slice(0, 10)}.${format}`
+    link.click()
+    URL.revokeObjectURL(url)
+  } catch (err: any) {
+    dataError.value = 'Could not download the library.'
+  } finally {
+    isExporting.value = false
+  }
+}
+
+const handleImport = async (e: Event) => {
+  const input = e.target as HTMLInputElement
+  const file = input.files?.[0]
+  input.value = ''
+  if (!file) return
+  dataMessage.value = ''
+  dataError.value = ''
+  isImporting.value = true
+  try {
+    const res = await api.importLibrary(file)
+    const parts = [`${res.imported} added`]
+    if (res.skipped) parts.push(`${res.skipped} already in the library`)
+    if (res.invalid) parts.push(`${res.invalid} rows skipped as unreadable`)
+    dataMessage.value = parts.join(', ') + '.'
+  } catch (err: any) {
+    dataError.value = err?.data?.error || 'Could not import the file.'
+  } finally {
+    isImporting.value = false
   }
 }
 
