@@ -50,7 +50,8 @@
               @click="toggleNotifDropdown" 
               :class="['notif-bell-btn', { active: showNotifDropdown, has_unread: unreadNotifCount > 0 }]"
               title="Notifications"
-              aria-label="Notifications"
+              :aria-label="unreadNotifCount ? `Notifications, ${unreadNotifCount} new` : 'Notifications'"
+              :aria-expanded="showNotifDropdown"
             >
               <svg class="bell-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
@@ -87,21 +88,22 @@
                   <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
                 </svg>
                 <p>No notifications yet</p>
-                <small>When others like or comment on your watch activity, you'll see it here.</small>
+                <small>When someone follows you, or likes or comments on what you rated, it shows up here.</small>
               </div>
 
               <div v-else class="notif-list-scroll">
-                <div 
-                  v-for="item in notifications" 
+                <button
+                  v-for="item in notifications"
                   :key="'notif-' + item.id"
-                  @click="handleNotificationClick(item)"
+                  type="button"
                   :class="['notif-item', { unread: !item.is_read }]"
+                  @click="handleNotificationClick(item)"
                 >
                   <div class="notif-actor-avatar">
                     <img 
                       v-if="item.actor?.avatar_url" 
                       :src="getAvatarUrl(item.actor.avatar_url)" 
-                      :alt="item.actor?.username || 'User'"
+                      alt=""
                       @error="onAvatarError"
                     />
                     <span v-else>{{ (item.actor?.username || 'C').slice(0, 1).toUpperCase() }}</span>
@@ -119,7 +121,7 @@
                   </div>
 
                   <span v-if="!item.is_read" class="notif-unread-dot"></span>
-                </div>
+                </button>
               </div>
             </div>
           </div>
@@ -301,12 +303,19 @@ onMounted(() => {
   onScroll()
   window.addEventListener('scroll', onScroll, { passive: true })
   document.addEventListener('click', handleClickOutside)
+  document.addEventListener('keydown', onKeydown)
   document.addEventListener('visibilitychange', onVisible)
   // Only while the tab is in front; a hidden tab catches up when it comes back.
   pollTimer = setInterval(() => {
     if (document.visibilityState === 'visible') loadUnreadCount()
   }, 30000)
 })
+
+const onKeydown = (e: KeyboardEvent) => {
+  if (e.key !== 'Escape') return
+  showNotifDropdown.value = false
+  showUserMenu.value = false
+}
 
 const onVisible = () => {
   if (document.visibilityState === 'visible') loadUnreadCount()
@@ -315,6 +324,7 @@ const onVisible = () => {
 onBeforeUnmount(() => {
   window.removeEventListener('scroll', onScroll)
   document.removeEventListener('click', handleClickOutside)
+  document.removeEventListener('keydown', onKeydown)
   document.removeEventListener('visibilitychange', onVisible)
   if (pollTimer) clearInterval(pollTimer)
 })
@@ -637,11 +647,22 @@ const handleLogout = () => {
   display: flex;
   align-items: flex-start;
   gap: 12px;
+  width: 100%;
   padding: 12px 16px;
+  border: none;
   border-bottom: 1px solid rgba(255, 255, 255, 0.04);
+  background: transparent;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   cursor: pointer;
   transition: background 0.15s ease;
   position: relative;
+}
+
+.notif-item:focus-visible {
+  outline: 2px solid var(--accent);
+  outline-offset: -2px;
 }
 
 .notif-item:hover {
