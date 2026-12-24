@@ -460,12 +460,12 @@ const handleLogout = () => {
 
 .brand-name {
   font-family: var(--font-heading);
-  letter-spacing: -0.02em;
-  font-weight: 700;
+  letter-spacing: -0.03em;
+  font-weight: 800;
 }
 
 .brand-name em {
-  font-style: italic;
+  font-style: normal;
   font-weight: 500;
   color: var(--accent);
 }

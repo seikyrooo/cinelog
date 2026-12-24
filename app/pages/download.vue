@@ -392,7 +392,8 @@ useHead({
 }
 
 .screen-brand-text em {
-  font-style: italic;
+  font-style: normal;
+  font-weight: 500;
   color: var(--accent);
 }
 

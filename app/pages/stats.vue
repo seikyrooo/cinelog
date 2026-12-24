@@ -233,7 +233,8 @@ onMounted(async () => {
 .figure-value {
   font-family: var(--font-heading);
   font-size: 2.6rem;
-  font-weight: 600;
+  font-weight: 700;
+  letter-spacing: -0.02em;
   line-height: 1.05;
   font-variant-numeric: tabular-nums;
 }
