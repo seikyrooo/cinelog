@@ -84,8 +84,8 @@ class _StatsScreenState extends State<StatsScreen> {
                   if (_year != null) ...[
                     const SizedBox(height: 16),
                     const Text(
-                      'A year counts the titles marked completed in it. Episodes of shows you are still '
-                      'watching have no date of their own, so they only show up in All time.',
+                      'A year counts the movies finished in it and the episodes you ticked off in it. '
+                      'Episodes ticked off before Cinelog kept episode dates count in the year their show was completed.',
                       style: TextStyle(color: AppColors.textMuted, fontSize: 12, height: 1.5),
                     ),
                   ],
@@ -155,7 +155,7 @@ class _StatsScreenState extends State<StatsScreen> {
     final figures = [
       ('Watched', hours >= 100 ? hours.round().toString() : hours.toStringAsFixed(1), 'h', _int('watch_minutes') < 24 * 60 ? '${_int('watch_minutes')} minutes in all' : 'about ${(hours / 24).toStringAsFixed(1)} days'),
       ('Movies finished', '${_int('movies_completed')}', '', '${_int('series_completed')} series finished'),
-      ('Episodes', '${_int('episodes_watched')}', '', _year == null ? 'across every show' : 'in series finished'),
+      ('Episodes', '${_int('episodes_watched')}', '', _year == null ? 'across every show' : 'ticked off that year'),
       ('Average rating', rated > 0 ? _double('average_rating').toStringAsFixed(1) : '-', rated > 0 ? '/10' : '', 'from ${_plural(rated, 'rating')}'),
     ];
     return GridView.count(

@@ -40,7 +40,7 @@
         <div class="figure">
           <span class="figure-label">Episodes</span>
           <span class="figure-value">{{ stats.episodes_watched }}</span>
-          <span class="figure-note">{{ year ? 'in series finished' : 'across every show' }}</span>
+          <span class="figure-note">{{ year ? 'ticked off that year' : 'across every show' }}</span>
         </div>
         <div class="figure">
           <span class="figure-label">Average rating</span>
@@ -124,8 +124,9 @@
       </div>
 
       <p v-if="year" class="footnote">
-        A year counts the titles marked completed in it. Episodes of shows you are
-        still watching have no date of their own, so they only show up in All time.
+        A year counts the movies finished in it and the episodes you ticked off in it.
+        Episodes ticked off before Cinelog kept episode dates count in the year their
+        show was completed.
       </p>
       <p v-if="stats.movies_missing_runtime" class="footnote">
         {{ plural(stats.movies_missing_runtime, 'finished movie') }} without a runtime yet, left out of the hours above.
