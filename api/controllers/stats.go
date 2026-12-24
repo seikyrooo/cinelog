@@ -3,6 +3,7 @@ package controllers
 import (
 	"math"
 	"sort"
+	"strconv"
 	"strings"
 	"time"
 
@@ -59,6 +60,25 @@ type userStats struct {
 	// and the longest run. Both cover all time.
 	CurrentStreak int `json:"current_streak"`
 	LongestStreak int `json:"longest_streak"`
+	// Highlights is set with Year, for the year in review.
+	Highlights *yearHighlights `json:"highlights,omitempty"`
+}
+
+type highlightTitle struct {
+	TMDBID     int        `json:"tmdb_id"`
+	MediaType  string     `json:"media_type"`
+	Title      string     `json:"title"`
+	PosterPath string     `json:"poster_path"`
+	Rating     float64    `json:"rating"`
+	FinishedAt *time.Time `json:"finished_at"`
+}
+
+type yearHighlights struct {
+	ActiveDays    int              `json:"active_days"`
+	LongestStreak int              `json:"longest_streak"`
+	TopRated      []highlightTitle `json:"top_rated"`
+	First         *highlightTitle  `json:"first"`
+	Last          *highlightTitle  `json:"last"`
 }
 
 // GetUserStats returns viewing statistics for the signed-in user.
@@ -118,6 +138,9 @@ func GetUserStats(c *fiber.Ctx) error {
 	}
 	stats.WatchHours = math.Round(float64(stats.WatchMinutes)/60*10) / 10
 	stats.CurrentStreak, stats.LongestStreak = streaks(days, now)
+	if stats.Year != 0 {
+		stats.Highlights = highlightsFor(entries, days, stats.Year, now.Location())
+	}
 
 	queued := 0
 	for _, e := range entries {
@@ -317,4 +340,50 @@ func streaks(days map[string]bool, now time.Time) (current, longest int) {
 		day = day.AddDate(0, 0, -1)
 	}
 	return current, longest
+}
+
+// highlightsFor picks what a year in review shows: the days with something
+// watched, the longest run of them, the best-rated titles finished that year,
+// and the first and last ones finished.
+func highlightsFor(entries []models.UserList, days map[string]bool, year int, loc *time.Location) *yearHighlights {
+	h := &yearHighlights{TopRated: []highlightTitle{}}
+	prefix := strconv.Itoa(year) + "-"
+	inYear := map[string]bool{}
+	for d := range days {
+		if strings.HasPrefix(d, prefix) {
+			inYear[d] = true
+		}
+	}
+	h.ActiveDays = len(inYear)
+	_, h.LongestStreak = streaks(inYear, time.Date(year, time.December, 31, 12, 0, 0, 0, loc))
+
+	var finished []highlightTitle
+	for _, e := range entries {
+		if e.Status != "completed" || e.CompletedAt == nil || e.CompletedAt.In(loc).Year() != year {
+			continue
+		}
+		finished = append(finished, highlightTitle{
+			TMDBID: e.Movie.TMDBID, MediaType: e.Movie.MediaType, Title: e.Movie.Title,
+			PosterPath: e.Movie.PosterPath, Rating: e.Rating, FinishedAt: e.CompletedAt,
+		})
+	}
+	if len(finished) == 0 {
+		return h
+	}
+	sort.Slice(finished, func(i, j int) bool { return finished[i].FinishedAt.Before(*finished[j].FinishedAt) })
+	first, last := finished[0], finished[len(finished)-1]
+	h.First, h.Last = &first, &last
+
+	rated := make([]highlightTitle, 0, len(finished))
+	for _, t := range finished {
+		if t.Rating > 0 {
+			rated = append(rated, t)
+		}
+	}
+	sort.SliceStable(rated, func(i, j int) bool { return rated[i].Rating > rated[j].Rating })
+	if len(rated) > 5 {
+		rated = rated[:5]
+	}
+	h.TopRated = rated
+	return h
 }

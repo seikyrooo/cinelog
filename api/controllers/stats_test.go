@@ -111,3 +111,28 @@ func TestStreaks(t *testing.T) {
 		}
 	}
 }
+
+func TestHighlightsFor(t *testing.T) {
+	at := func(m time.Month, d int) *time.Time { v := time.Date(2026, m, d, 10, 0, 0, 0, time.UTC); return &v }
+	entry := func(title string, rating float64, done *time.Time) models.UserList {
+		return models.UserList{Status: "completed", Rating: rating, CompletedAt: done, Movie: models.Media{Title: title, MediaType: "movie"}}
+	}
+	entries := []models.UserList{
+		entry("Arrival", 9, at(3, 2)),
+		entry("Dune", 8, at(1, 5)),
+		entry("Unrated", 0, at(12, 20)),
+		entry("Last year", 10, func() *time.Time { v := time.Date(2025, 6, 1, 0, 0, 0, 0, time.UTC); return &v }()),
+		{Status: "watching", Movie: models.Media{Title: "In progress"}},
+	}
+	days := map[string]bool{"2026-01-05": true, "2026-01-06": true, "2026-01-07": true, "2026-03-02": true, "2025-12-31": true}
+	h := highlightsFor(entries, days, 2026, time.UTC)
+	if h.ActiveDays != 4 || h.LongestStreak != 3 {
+		t.Errorf("days %d streak %d", h.ActiveDays, h.LongestStreak)
+	}
+	if h.First.Title != "Dune" || h.Last.Title != "Unrated" {
+		t.Errorf("first %s last %s", h.First.Title, h.Last.Title)
+	}
+	if len(h.TopRated) != 2 || h.TopRated[0].Title != "Arrival" {
+		t.Errorf("top rated %+v", h.TopRated)
+	}
+}
