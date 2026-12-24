@@ -17,6 +17,9 @@
         <img v-if="next.image" :src="next.image" alt="" loading="lazy" @error="onImageError" />
         <span class="code">{{ next.code }}</span>
         <span v-if="next.remaining" class="left">{{ next.remaining }} left</span>
+        <span v-if="progress !== null" class="progress" :aria-label="`${entry.episodes_watched || 0} of ${total} episodes watched`">
+          <span :style="{ width: `${progress}%` }" />
+        </span>
       </button>
 
       <div class="body">
@@ -25,6 +28,7 @@
         <p v-if="next.overview" class="overview">{{ next.overview }}</p>
         <p class="tags">
           <span v-if="next.premiere" class="tag">First episode</span>
+          <span v-if="timeLeft" class="tag">{{ timeLeft }} to go</span>
           <span v-if="entry.favorite" class="tag">Favorite</span>
           <span v-if="entry.rating > 0" class="tag rating">★ {{ entry.rating }}</span>
         </p>
@@ -56,6 +60,16 @@ const emit = defineEmits<{ open: []; watched: [] }>()
 
 const { onImageError } = useFormatters()
 const title = computed(() => props.entry.movie?.title || '')
+const total = computed(() => props.entry.movie?.total_episodes || props.entry.total_episodes || 0)
+const progress = computed(() => total.value ? Math.min(100, ((props.entry.episodes_watched || 0) / total.value) * 100) : null)
+
+// Time to finish, from the average episode length.
+const timeLeft = computed(() => {
+  const minutes = props.next.remaining * (props.entry.movie?.runtime || 0)
+  if (!minutes) return ''
+  if (minutes < 90) return `${minutes}m`
+  return `about ${Math.round(minutes / 60)}h`
+})
 
 const THRESHOLD = 85
 const offset = ref(0)
@@ -167,7 +181,22 @@ const cancelSwipe = () => {
 
 .code {
   left: 6px;
-  bottom: 6px;
+  bottom: 10px;
+}
+
+.progress {
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: 0;
+  height: 4px;
+  background: rgba(14, 16, 21, 0.75);
+}
+
+.progress span {
+  display: block;
+  height: 100%;
+  background: var(--accent);
 }
 
 .left {
