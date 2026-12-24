@@ -138,7 +138,7 @@
                 />
                 <span v-else>{{ userInitials }}</span>
               </span>
-              <span class="user-name-text">{{ authStore.user?.username || `User #${authStore.userId}` }}</span>
+              <span class="user-name-text">{{ authStore.user?.username || 'Account' }}</span>
               <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </button>
             <div v-if="showUserMenu" class="user-dropdown glass-strong animate-fade-in" role="menu" @click="showUserMenu = false">
