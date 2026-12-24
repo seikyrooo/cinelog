@@ -63,6 +63,52 @@
         </NuxtLink>
       </div>
     </form>
+
+    <form class="profile-form surface account-form" @submit.prevent="submitPasswordChange">
+      <h2>Password</h2>
+      <p class="muted">Changing it signs you out on every other device.</p>
+      <div v-if="passwordMessage" class="notice success" role="status">{{ passwordMessage }}</div>
+      <div v-if="passwordError" class="notice error" role="alert">{{ passwordError }}</div>
+      <div class="field-group">
+        <label for="current-password">Current password</label>
+        <input id="current-password" v-model="passwordForm.current" type="password" autocomplete="current-password" required />
+      </div>
+      <div class="field-group">
+        <label for="new-password">New password</label>
+        <input id="new-password" v-model="passwordForm.next" type="password" autocomplete="new-password" minlength="8" required placeholder="At least 8 characters" />
+      </div>
+      <div class="field-group">
+        <label for="repeat-password">New password again</label>
+        <input id="repeat-password" v-model="passwordForm.repeat" type="password" autocomplete="new-password" minlength="8" required />
+      </div>
+      <div class="actions-row">
+        <button class="btn-primary" type="submit" :disabled="isChangingPassword">
+          {{ isChangingPassword ? 'Saving...' : 'Change password' }}
+        </button>
+      </div>
+    </form>
+
+    <section class="profile-form surface account-form danger-zone" aria-labelledby="delete-title">
+      <h2 id="delete-title">Delete account</h2>
+      <p class="muted">
+        Removes your library, ratings, reviews, follows, likes and comments for good.
+        Comments and likes other people left on your activity go with it.
+      </p>
+      <button v-if="!showDelete" class="btn-danger" type="button" @click="showDelete = true">Delete my account</button>
+      <form v-else class="delete-confirm" @submit.prevent="submitDeleteAccount">
+        <div v-if="deleteError" class="notice error" role="alert">{{ deleteError }}</div>
+        <div class="field-group">
+          <label for="delete-password">Type your password to confirm</label>
+          <input id="delete-password" v-model="deletePassword" type="password" autocomplete="current-password" required />
+        </div>
+        <div class="actions-row">
+          <button class="btn-danger" type="submit" :disabled="isDeleting || !deletePassword">
+            {{ isDeleting ? 'Deleting...' : 'Delete everything' }}
+          </button>
+          <button class="btn-secondary" type="button" @click="showDelete = false; deletePassword = ''; deleteError = ''">Cancel</button>
+        </div>
+      </form>
+    </section>
   </section>
 </template>
 
@@ -87,6 +133,50 @@ const form = reactive({
   avatar_url: '',
   is_public: true
 })
+
+const passwordForm = reactive({ current: '', next: '', repeat: '' })
+const isChangingPassword = ref(false)
+const passwordMessage = ref('')
+const passwordError = ref('')
+
+const submitPasswordChange = async () => {
+  passwordMessage.value = ''
+  passwordError.value = ''
+  if (passwordForm.next !== passwordForm.repeat) {
+    passwordError.value = 'The two new passwords are not the same.'
+    return
+  }
+  isChangingPassword.value = true
+  try {
+    const res = await api.changePassword(passwordForm.current, passwordForm.next)
+    authStore.setToken(res.token)
+    passwordForm.current = passwordForm.next = passwordForm.repeat = ''
+    passwordMessage.value = 'Password changed. Other devices are signed out.'
+  } catch (err: any) {
+    passwordError.value = err?.data?.error || 'Could not change the password.'
+  } finally {
+    isChangingPassword.value = false
+  }
+}
+
+const showDelete = ref(false)
+const deletePassword = ref('')
+const isDeleting = ref(false)
+const deleteError = ref('')
+
+const submitDeleteAccount = async () => {
+  deleteError.value = ''
+  isDeleting.value = true
+  try {
+    await api.deleteAccount(deletePassword.value)
+    authStore.logout()
+    router.push('/')
+  } catch (err: any) {
+    deleteError.value = err?.data?.error || 'Could not delete the account.'
+  } finally {
+    isDeleting.value = false
+  }
+}
 
 const { getAvatarUrl, onAvatarError } = useFormatters()
 const initials = computed(() => (authStore.user?.username || 'CL').slice(0, 2).toUpperCase())
@@ -451,5 +541,46 @@ button:disabled {
     align-items: flex-start;
     flex-direction: column;
   }
+}
+.account-form h2 {
+  font-size: 1.2rem;
+}
+
+.account-form > .muted {
+  margin-top: -12px;
+  font-size: 0.86rem;
+}
+
+.danger-zone {
+  border-color: rgba(229, 72, 77, 0.35);
+}
+
+.delete-confirm {
+  display: flex;
+  flex-direction: column;
+  gap: 16px;
+}
+
+.btn-danger {
+  align-self: flex-start;
+  background: transparent;
+  color: #ff8a8a;
+  border: 1px solid rgba(229, 72, 77, 0.55);
+  font-weight: 700;
+  font-size: 0.88rem;
+  padding: 9px 18px;
+  border-radius: 4px;
+  cursor: pointer;
+  transition: background 0.15s ease, color 0.15s ease;
+}
+
+.btn-danger:hover:not(:disabled) {
+  background: #e5484d;
+  color: #ffffff;
+}
+
+.btn-danger:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
 }
 </style>

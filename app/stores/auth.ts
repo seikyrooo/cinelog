@@ -19,8 +19,8 @@ export const useAuthStore = defineStore('auth', () => {
         setUser(res.data)
       }
     } catch (e: any) {
-      // Tokens expire after 72 hours; a stale one would keep the UI signed in
-      // while every protected request fails.
+      // An expired token, or one ended by a password change, would keep the UI
+      // signed in while every protected request fails.
       const status = e?.status ?? e?.statusCode ?? e?.response?.status
       if (status === 401) {
         logout()
@@ -28,6 +28,41 @@ export const useAuthStore = defineStore('auth', () => {
       }
       console.error('Failed to sync auth user profile:', e)
     }
+  }
+
+  // Tokens last 72 hours. One that is more than half a day old is swapped for a
+  // fresh one, so an account in use never reaches the expiry.
+  const REFRESH_AFTER_MS = 12 * 60 * 60 * 1000
+  const TOKEN_TTL_MS = 72 * 60 * 60 * 1000
+
+  function tokenExpiry(t: string): number | null {
+    try {
+      const payload = JSON.parse(atob(t.split('.')[1].replace(/-/g, '+').replace(/_/g, '/')))
+      return typeof payload.exp === 'number' ? payload.exp * 1000 : null
+    } catch {
+      return null
+    }
+  }
+
+  async function refreshIfOld() {
+    if (!token.value || !import.meta.client) return
+    const exp = tokenExpiry(token.value)
+    if (exp === null || exp - Date.now() > TOKEN_TTL_MS - REFRESH_AFTER_MS) return
+    try {
+      const res: any = await $fetch(useApiUrl('/api/auth/refresh'), {
+        method: 'POST',
+        headers: { Authorization: `Bearer ${token.value}` }
+      })
+      if (res?.token) setToken(res.token)
+    } catch (e: any) {
+      const status = e?.status ?? e?.statusCode ?? e?.response?.status
+      if (status === 401) logout()
+    }
+  }
+
+  function setToken(newToken: string) {
+    token.value = newToken
+    if (import.meta.client) localStorage.setItem('cinelog_token', newToken)
   }
 
   let initialized = false
@@ -46,7 +81,9 @@ export const useAuthStore = defineStore('auth', () => {
       }
       if (token.value) {
         fetchUser()
+        refreshIfOld()
       }
+      setInterval(refreshIfOld, 60 * 60 * 1000)
     }
   }
 
@@ -93,6 +130,7 @@ export const useAuthStore = defineStore('auth', () => {
     fetchUser,
     setAuth,
     setUser,
+    setToken,
     logout
   }
 })

@@ -176,6 +176,18 @@ export const useApi = () => {
     })
   }
 
+  const changePassword = (currentPassword: string, newPassword: string) => $fetch<{ message: string; token: string }>(useApiUrl('/api/me/password'), {
+    method: 'PUT',
+    headers: authHeaders(),
+    body: { current_password: currentPassword, new_password: newPassword }
+  })
+
+  const deleteAccount = (password: string) => $fetch<{ message: string }>(useApiUrl('/api/me'), {
+    method: 'DELETE',
+    headers: authHeaders(),
+    body: { password }
+  })
+
   const getStats = () => $fetch<{ success: boolean; data: UserStats }>(useApiUrl('/api/me/stats'), {
     headers: authHeaders()
   })
@@ -228,6 +240,8 @@ export const useApi = () => {
   })
 
   return {
+    changePassword,
+    deleteAccount,
     authHeaders,
     getMe,
     updateMe,

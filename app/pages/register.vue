@@ -31,9 +31,10 @@
           <label>Password</label>
           <input 
             v-model="password" 
-            type="password" 
+            type="password"
+            minlength="8"
             required 
-            placeholder="Minimum 6 characters" 
+            placeholder="At least 8 characters" 
             class="form-input"
           />
         </div>
