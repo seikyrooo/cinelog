@@ -687,9 +687,10 @@ func PostActivityComment(c *fiber.Ctx) error {
 
 	// Trigger notification to the entry owner if not self
 	if entry.UserID != userID {
+		// Cut by characters, not bytes, so a multi-byte letter is never split.
 		snippet := input.Content
-		if len(snippet) > 40 {
-			snippet = snippet[:40] + "..."
+		if r := []rune(snippet); len(r) > 40 {
+			snippet = string(r[:40]) + "..."
 		}
 		msg := fmt.Sprintf("@%s commented on your log: \"%s\"", comment.User.Username, snippet)
 
@@ -708,8 +709,16 @@ func PostActivityComment(c *fiber.Ctx) error {
 	database.DB.Model(&models.ActivityComment{}).Where("user_media_entry_id = ?", activityID).Count(&commentsCount)
 
 	return c.Status(201).JSON(fiber.Map{
-		"success":        true,
-		"data":           comment,
+		"success": true,
+		"data": fiber.Map{
+			"id":                  comment.ID,
+			"user_id":             comment.UserID,
+			"user_media_entry_id": comment.UserMediaEntryID,
+			"content":             comment.Content,
+			"created_at":          comment.CreatedAt,
+			"updated_at":          comment.UpdatedAt,
+			"user":                publicUserResponse(comment.User),
+		},
 		"comments_count": commentsCount,
 	})
 }
