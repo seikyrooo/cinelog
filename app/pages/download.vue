@@ -269,7 +269,8 @@ useHead({
 .btn-meta-info {
   font-size: 0.72rem;
   font-weight: 600;
-  color: rgba(255, 255, 255, 0.85);
+  color: var(--accent-ink);
+  opacity: 0.75;
   letter-spacing: 0.02em;
 }
 
