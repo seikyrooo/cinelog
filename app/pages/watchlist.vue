@@ -36,7 +36,7 @@
       </div>
     </div>
 
-    <!-- TV Shows TV Time Experience -->
+    <!-- TV shows -->
     <div v-if="mediaTypeTab === 'tv'" class="tv-experience">
       <!-- Sub-tabs: WATCH LIST vs RADAR / UPCOMING -->
       <div class="sub-tab-bar">
@@ -238,7 +238,7 @@
                     <span v-if="item.favorite" class="badge-fav">FAVORITE</span>
                   </div>
 
-                  <!-- Ultra-Minimalist Rate & Log Action -->
+                  <!-- Rate button -->
                   <div class="card-log-action-row" @click.stop>
                     <button 
                       @click="openEditModal(item)" 
@@ -321,7 +321,7 @@
                     <span v-if="item.favorite" class="badge-fav">FAVORITE</span>
                   </div>
 
-                  <!-- Ultra-Minimalist Rate & Log Action -->
+                  <!-- Rate button -->
                   <div class="card-log-action-row" @click.stop>
                     <button 
                       @click="openEditModal(item)" 
@@ -528,7 +528,7 @@
 
                 <p class="director-text" v-if="item.movie?.director">Director: {{ item.movie.director }}</p>
 
-                <!-- Ultra-Minimalist Rate & Log Action -->
+                <!-- Rate button -->
                 <div class="movie-card-bottom-row">
                   <button 
                     @click.stop="openEditModal(item)" 
@@ -590,7 +590,7 @@
 
                 <p class="director-text" v-if="item.movie?.director">Director: {{ item.movie.director }}</p>
 
-                <!-- Ultra-Minimalist Rate & Log Action -->
+                <!-- Rate button -->
                 <div class="movie-card-bottom-row">
                   <button 
                     @click.stop="openEditModal(item)" 
@@ -652,7 +652,7 @@
 
                 <p class="director-text" v-if="item.movie?.director">Director: {{ item.movie.director }}</p>
 
-                <!-- Ultra-Minimalist Rate & Log Action -->
+                <!-- Rate button -->
                 <div class="movie-card-bottom-row">
                   <button 
                     @click.stop="openEditModal(item)" 
@@ -673,7 +673,7 @@
       </div>
     </div>
 
-    <!-- Modal Full Detail Spasius & Wide 2-Column Layout -->
+    <!-- Detail modal -->
     <div v-if="showDetailModal" class="modal-overlay" @click.self="showDetailModal = false">
       <div class="modal-content glass-panel detail-modal-content wide-modal animate-fade-in">
         
@@ -1567,7 +1567,7 @@ const openDetailModal = async (contextItem: any) => {
         // 1. Update modal object
         activeDetailMedia.value = { ...activeDetailMedia.value, ...detailRes.data }
 
-        // 2. Reactively update the dashboard card poster & details in real-time
+        // 2. Update the card shown on the page
         if (contextItem && contextItem.movie) {
           contextItem.movie.poster_path = detailRes.data.poster_path || contextItem.movie.poster_path
           contextItem.movie.backdrop_path = detailRes.data.backdrop_path || contextItem.movie.backdrop_path
@@ -2207,7 +2207,7 @@ const confirmDeleteItem = async () => {
   color: #e4e4e7;
 }
 
-/* TV Time Card Layout */
+/* Episode cards */
 .shows-stack {
   display: flex;
   flex-direction: column;
@@ -3207,7 +3207,7 @@ const confirmDeleteItem = async () => {
   height: 18px;
 }
 
-/* ULTRA-MINIMALIST RATE BUTTON */
+/* Rate button */
 .card-log-action-row {
   margin-top: 4px;
 }

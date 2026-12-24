@@ -9,7 +9,7 @@
       <span>{{ toastMessage }}</span>
     </div>
 
-    <!-- Enhanced Immersive Borderless Featured Spotlight Hero Banner (Cinematic Aesthetic) -->
+    <!-- Spotlight -->
     <section 
       v-if="featuredShow && !isSearchMode" 
       class="featured-hero-banner" 
@@ -487,7 +487,7 @@
 
     </div>
 
-    <!-- Modal Full Detail Spasius & Responsive Mobile-First Layout -->
+    <!-- Detail modal -->
     <div v-if="showModal" class="modal-overlay" @click.self="showModal = false">
       <div class="modal-content glass-panel detail-modal-content wide-modal animate-fade-in">
         
@@ -689,7 +689,7 @@ const isSearchMode = ref(false)
 const searchResults = ref<any[]>([])
 const toastMessage = ref('')
 
-// Curated instant initial feeds with verified TMDB CDN paths
+// Shown until the first TMDB response arrives
 const DEFAULT_TRENDING = [
   {
     id: 66732,
@@ -2423,7 +2423,7 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
 }
 
 /* =========================================================================
-   MOBILE RESPONSIVE BREAKPOINTS (PERFECT MOBILE EXPERIENCE)
+   SMALL SCREENS
    ========================================================================= */
 @media (max-width: 768px) {
   .explore-page {

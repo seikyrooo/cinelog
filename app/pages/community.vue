@@ -11,13 +11,13 @@
               <path d="M23 21v-2a4 4 0 0 0-3-3.87"></path>
               <path d="M16 3.13a4 4 0 0 1 0 7.75"></path>
             </svg>
-            <span>Social Network</span>
+            <span>People</span>
           </div>
-          <h1>Community & Watch Feed</h1>
-          <p class="subtitle">See live ratings and reviews from friends you follow, or discover other passionate cinephiles across the globe.</p>
+          <h1>Community</h1>
+          <p class="subtitle">What the people you follow have watched and rated, and others worth following.</p>
         </div>
 
-        <!-- Impeccable Dual Tab Switcher -->
+        <!-- Tabs -->
         <div class="community-tab-bar">
           <button 
             @click="activeTab = 'activity'; if (activities.length === 0) loadActivityFeed();" 
@@ -81,9 +81,9 @@
           </svg>
         </div>
         <h3>No Activities Yet</h3>
-        <p>Follow other movie buffs in the <strong>Discover Cinephiles</strong> tab to see their watch history, ratings, and reviews here in real-time!</p>
+        <p>Follow people from the <strong>Discover people</strong> tab and their ratings will show up here.</p>
         <button @click="activeTab = 'discover'" class="btn-primary" style="margin-top: 10px;">
-          Find Cinephiles to Follow →
+          Find people to follow →
         </button>
       </div>
 
@@ -279,13 +279,13 @@
     </section>
 
     <!-- ==========================================
-         TAB 2: DISCOVER CINEPHILES
+         TAB 2: DISCOVER PEOPLE
          ========================================== -->
     <section v-else class="discover-section animate-fade-in">
       <!-- State: Loading -->
       <div v-if="isLoadingUsers" class="community-state glass-card">
         <div class="spinner"></div>
-        <p>Finding cinephiles...</p>
+        <p>Loading people...</p>
       </div>
 
       <!-- State: No Results -->
@@ -1274,7 +1274,7 @@ const { getAvatarUrl, getPosterUrl, onAvatarError, onImageError, formatYear, for
 }
 
 /* =========================================================================
-   TAB 2: DISCOVER CINEPHILES GRID
+   TAB 2: DISCOVER PEOPLE GRID
    ========================================================================= */
 .community-grid {
   display: grid;
