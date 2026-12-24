@@ -759,15 +759,6 @@ const openSaveModal = (item: any) => {
   gap: 5px;
 }
 
-.hero-rating-badge {
-  color: #ffffff;
-  font-weight: 700;
-  font-size: 0.84rem;
-  display: inline-flex;
-  align-items: center;
-  gap: 4px;
-}
-
 .hero-year-badge {
   color: var(--text-muted);
   font-size: 0.82rem;
@@ -794,11 +785,6 @@ const openSaveModal = (item: any) => {
   display: flex;
   align-items: center;
   gap: 12px;
-}
-
-.btn-hero-primary {
-  padding: 12px 24px;
-  font-size: 0.95rem;
 }
 
 .btn-hero-info {
@@ -1055,12 +1041,6 @@ const openSaveModal = (item: any) => {
   flex: 1;
 }
 
-.btn-card-action {
-  font-size: 0.8rem;
-  padding: 8px 12px;
-  border-radius: 6px;
-}
-
 .empty-state {
   max-width: 500px;
   margin: 32px auto;
@@ -1080,7 +1060,6 @@ const openSaveModal = (item: any) => {
   font-size: 0.88rem;
 }
 
-
 .hero-rating-badge {
   color: #ffffff;
   font-weight: 700;
@@ -1088,43 +1067,6 @@ const openSaveModal = (item: any) => {
   display: inline-flex;
   align-items: center;
   gap: 4px;
-}
-
-.star-rating-selector {
-  display: flex;
-  align-items: center;
-  gap: 3px;
-  flex-wrap: wrap;
-}
-
-.star-icon {
-  font-size: 1.15rem;
-  color: #3f3f46;
-  cursor: pointer;
-  transition: color 0.15s;
-}
-
-.star-icon.active {
-  color: var(--accent-star);
-}
-
-.rating-number {
-  margin-left: 6px;
-  font-size: 0.8rem;
-  color: var(--accent-star);
-  font-weight: 700;
-}
-
-.review-input-group {
-  margin-bottom: 12px;
-}
-
-.review-input-group label {
-  font-size: 0.78rem;
-  color: var(--text-secondary);
-  font-weight: 600;
-  display: block;
-  margin-bottom: 4px;
 }
 
 .loading-state {
@@ -1234,14 +1176,6 @@ const openSaveModal = (item: any) => {
     gap: 10px;
   }
 
-  .quick-buttons-row {
-    flex-direction: column;
-  }  .eps-toggle-btn {
-    grid-column: 2;
-    align-self: flex-start;
-    padding: 5px 10px;
-    font-size: 0.74rem;
-  }
 }
 
 .card-quick-actions {
@@ -1454,7 +1388,6 @@ const openSaveModal = (item: any) => {
   border-color: var(--border-medium);
   color: var(--text-primary);
 }
-
 
 .results-actions {
   display: flex;

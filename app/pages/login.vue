@@ -228,12 +228,6 @@ const handleLogin = async () => {
   height: 18px;
 }
 
-.hint {
-  margin-top: 6px;
-  color: var(--text-muted);
-  font-size: 0.76rem;
-}
-
 .form-input {
   border-radius: 14px !important;
 }

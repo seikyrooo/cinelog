@@ -885,14 +885,6 @@ const handleLogout = () => {
   gap: 8px;
 }
 
-.w-full {
-  width: 100%;
-}
-
-.text-center {
-  text-align: center;
-}
-
 @media (max-width: 1023px) {
   .header-capsule {
     grid-template-columns: 1fr auto;

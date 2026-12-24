@@ -550,8 +550,7 @@ const saveProfile = async () => {
   justify-content: flex-end;
 }
 
-.char-count-row small,
-.hint-text {
+.char-count-row small {
   color: var(--text-muted);
   font-size: 0.8rem;
 }
