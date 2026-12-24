@@ -29,6 +29,7 @@
     </form>
 
     <div v-if="loading" class="state">Loading…</div>
+    <LoadFailed v-else-if="loadFailed" title="Could not load your collections" @retry="load" />
     <section v-else-if="!collections.length" class="empty">
       <p class="state">No collections yet. Start one, or open a universe below and save it as a ready-made list.</p>
       <div v-if="universes.length" class="universe-grid">
@@ -71,9 +72,15 @@ const create = async () => {
   }
 }
 
-onMounted(async () => {
+const loadFailed = ref(false)
+const load = async () => {
+  loading.value = true
+  loadFailed.value = false
   try {
     collections.value = (await getMyCollections()).data
+  } catch {
+    loadFailed.value = true
+    return
   } finally {
     loading.value = false
   }
@@ -81,7 +88,8 @@ onMounted(async () => {
     const res: any = await $fetch(useApiUrl('/api/universes')).catch(() => null)
     universes.value = res?.data || []
   }
-})
+}
+onMounted(load)
 </script>
 
 <style scoped>

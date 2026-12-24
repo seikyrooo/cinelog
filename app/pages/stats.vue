@@ -23,7 +23,7 @@
     </header>
 
     <p v-if="loading && !stats" class="state">Loading your stats…</p>
-    <p v-else-if="error" class="state state-error">{{ error }}</p>
+    <LoadFailed v-else-if="error" :title="error" @retry="load(year)" />
 
     <template v-else-if="stats">
       <section class="figures" aria-label="Totals">
@@ -211,7 +211,7 @@ const load = async (y?: number) => {
     year.value = y
     years.value = res.data.available_years || []
   } catch (e: any) {
-    error.value = e?.data?.error || 'Could not load your stats.'
+    error.value = e?.data?.error || 'Could not load your stats'
   } finally {
     loading.value = false
   }
@@ -272,10 +272,6 @@ onMounted(() => {
 .state {
   margin-top: 40px;
   color: var(--text-secondary);
-}
-
-.state-error {
-  color: #ff8a8a;
 }
 
 .figures {

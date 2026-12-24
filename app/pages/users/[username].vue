@@ -8,6 +8,8 @@
       </div>
     </div>
 
+    <LoadFailed v-else-if="loadFailed" title="Could not load this profile" @retry="load" />
+
     <div v-else-if="error" class="missing" role="alert">
       <h1>Profile unavailable</h1>
       <p>{{ error }}</p>
@@ -198,9 +200,11 @@ const open = (item: any) => {
   detailItem.value = titleOf(item)
 }
 
-onMounted(async () => {
-  authStore.initAuth()
-  library.load()
+const loadFailed = ref(false)
+const load = async () => {
+  isLoading.value = true
+  loadFailed.value = false
+  error.value = ''
   const [profileRes, favoritesRes, ratingsRes, followersRes, followingRes, collectionsRes] = await Promise.allSettled([
     api.getPublicProfile(username.value),
     api.getPublicFavorites(username.value),
@@ -215,7 +219,10 @@ onMounted(async () => {
     isFollowing.value = !!profileRes.value.data.is_following
   } else {
     const reason: any = profileRes.status === 'rejected' ? profileRes.reason : null
-    error.value = reason?.data?.error || 'This profile does not exist or is private.'
+    // 404 and 403 mean there is no public profile here; anything else is a
+    // failed request and can be retried.
+    if ([403, 404].includes(reason?.statusCode)) error.value = reason.data?.error || 'This profile does not exist or is private.'
+    else loadFailed.value = true
   }
   const value = (res: PromiseSettledResult<any>) => (res.status === 'fulfilled' ? res.value?.data || [] : [])
   favorites.value = value(favoritesRes)
@@ -233,6 +240,12 @@ onMounted(async () => {
   const lit = [...favorites.value, ...ratings.value].find((i) => i.movie?.backdrop_path)
   if (lit) setAmbient(`https://image.tmdb.org/t/p/w300${lit.movie.backdrop_path}`)
   isLoading.value = false
+}
+
+onMounted(() => {
+  authStore.initAuth()
+  library.load()
+  load()
 })
 
 const toggleFollow = async () => {

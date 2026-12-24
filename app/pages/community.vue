@@ -28,6 +28,8 @@
         </div>
       </div>
 
+      <LoadFailed v-else-if="feedFailed" title="Could not load the feed" @retry="loadActivityFeed" />
+
       <div v-else-if="feedPosts.length === 0" class="empty-note">
         <h2>Nothing rated yet</h2>
         <p>Rate a title in your library and it shows up here, next to what your friends rate.</p>
@@ -65,6 +67,7 @@
       </div>
 
       <p v-if="isLoadingUsers" class="people-note">Loading people…</p>
+      <LoadFailed v-else-if="peopleFailed" title="Could not load people" @retry="loadUsers(searchQuery.trim())" />
 
       <div v-else-if="users.length === 0" class="empty-note">
         <h2>{{ searchQuery ? 'No one found' : 'No one else here yet' }}</h2>
@@ -145,15 +148,19 @@ const feedPage = ref(1)
 const hasMoreActivities = ref(false)
 const isLoadingMore = ref(false)
 
+const feedFailed = ref(false)
+const peopleFailed = ref(false)
+
 const loadActivityFeed = async () => {
   isLoadingActivities.value = true
+  feedFailed.value = false
   try {
     const res = await api.getSocialFeed({ type: 'following', limit: FEED_PAGE_SIZE, page: 1 })
     activities.value = res?.data || []
     feedPage.value = 1
     hasMoreActivities.value = activities.value.length === FEED_PAGE_SIZE
-  } catch (err) {
-    console.error('Failed to load social feed:', err)
+  } catch {
+    feedFailed.value = true
   } finally {
     isLoadingActivities.value = false
   }
@@ -205,6 +212,7 @@ watch(() => route.query.post, loadFocusPost)
 
 const loadUsers = async (q?: string) => {
   isLoadingUsers.value = true
+  peopleFailed.value = false
   try {
     let res = await api.searchUsers(q)
     if ((!res?.data || res.data.length === 0) && !q) {
@@ -216,8 +224,8 @@ const loadUsers = async (q?: string) => {
       } catch {}
     }
     users.value = res?.data || []
-  } catch (err) {
-    console.error('Failed to load users:', err)
+  } catch {
+    peopleFailed.value = true
   } finally {
     isLoadingUsers.value = false
   }

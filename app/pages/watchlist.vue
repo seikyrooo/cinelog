@@ -38,6 +38,8 @@
 
     <div v-if="isLoading" class="state">Loading your library…</div>
 
+    <LoadFailed v-else-if="loadFailed" title="Could not load your library" @retry="retryLibrary" />
+
     <template v-else-if="tab === 'tv' || tab === 'movie'">
       <div v-if="sections.length" class="list-chips" role="tablist" aria-label="Status">
         <button
@@ -212,16 +214,23 @@ const upcomingCount = computed(() => {
 const asTitle = (entry: any) => ({ ...entry.movie, id: entry.movie?.tmdb_id })
 const openDetail = (entry: any) => { detailItem.value = asTitle(entry) }
 
+const loadFailed = ref(false)
 const fetchLibrary = async () => {
   try {
     const res = await api.getLibrary()
     watchlist.value = res.data || []
+    loadFailed.value = false
     nextEpisode.load(watchlist.value)
   } catch {
-    showToast('Could not load your library.')
+    loadFailed.value = true
   } finally {
     isLoading.value = false
   }
+}
+
+const retryLibrary = () => {
+  isLoading.value = true
+  fetchLibrary()
 }
 
 const onSaved = (entry: any) => {
