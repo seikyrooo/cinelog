@@ -22,7 +22,7 @@
       </button>
     </div>
 
-    <div v-if="tab !== 'upcoming' && ofType.length" class="list-tools">
+    <div v-if="(tab === 'tv' || tab === 'movie') && ofType.length" class="list-tools">
       <input
         v-model="filterText"
         type="search"
@@ -95,7 +95,9 @@
       </div>
     </template>
 
-    <UpcomingList v-else :entries="watchlist" :syncing="isSyncing" @open="openDetail" @sync="syncAirDates" />
+    <UpcomingList v-else-if="tab === 'upcoming'" :entries="watchlist" :syncing="isSyncing" @open="openDetail" @sync="syncAirDates" />
+
+    <DiaryView v-else @open="detailItem = $event" />
 
     <TitleDetail
       v-if="detailItem"
@@ -118,14 +120,21 @@ const api = useApi()
 const nextEpisode = useNextEpisode()
 const { formatYear } = useFormatters()
 
-type Tab = 'tv' | 'movie' | 'upcoming'
+type Tab = 'tv' | 'movie' | 'upcoming' | 'diary'
 const tabs: { value: Tab; label: string }[] = [
   { value: 'tv', label: 'Shows' },
   { value: 'movie', label: 'Movies' },
-  { value: 'upcoming', label: 'Coming up' }
+  { value: 'upcoming', label: 'Coming up' },
+  { value: 'diary', label: 'Diary' }
 ]
 
-const tab = ref<Tab>('tv')
+// The open tab lives in the URL (?tab=diary) so it can be linked and survives a reload.
+const route = useRoute()
+const router = useRouter()
+const tab = computed<Tab>({
+  get: () => (tabs.some((t) => t.value === route.query.tab) ? route.query.tab as Tab : 'tv'),
+  set: (value) => router.replace({ query: value === 'tv' ? {} : { tab: value } })
+})
 const watchlist = ref<any[]>([])
 const isLoading = ref(true)
 const isSyncing = ref(false)
@@ -283,7 +292,7 @@ onMounted(() => {
   gap: 6px;
   align-self: center;
   width: 100%;
-  max-width: 420px;
+  max-width: 480px;
   padding: 4px;
   border-radius: 10px;
   background: var(--bg-surface);
@@ -304,6 +313,7 @@ onMounted(() => {
   font: inherit;
   font-size: 0.88rem;
   font-weight: 700;
+  white-space: nowrap;
   cursor: pointer;
   transition: background 0.15s, color 0.15s;
 }
@@ -421,6 +431,11 @@ onMounted(() => {
 }
 
 @media (max-width: 600px) {
+  .mode-tab {
+    padding: 8px 4px;
+    font-size: 0.8rem;
+  }
+
   .toast-notification {
     left: 16px;
     right: 16px;

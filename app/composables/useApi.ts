@@ -74,6 +74,22 @@ export type CollectionSummary = {
   has_title?: boolean
 }
 
+export type DiaryItem = {
+  kind: 'episodes' | 'finished' | 'rewatch'
+  entry_id: number
+  tmdb_id: number
+  media_type: 'movie' | 'tv'
+  title: string
+  poster_path: string
+  rating: number
+  episodes?: number
+}
+
+export type DiaryDay = {
+  date: string
+  items: DiaryItem[]
+}
+
 export type CollectionDetail = {
   id: number
   name: string
@@ -345,6 +361,11 @@ export const useApi = () => {
     headers: authHeaders()
   })
 
+  const getDiary = (month: string) => $fetch<{ success: boolean; month: string; days: DiaryDay[] }>(useApiUrl('/api/me/diary'), {
+    headers: authHeaders(),
+    params: { month, tz: Intl.DateTimeFormat().resolvedOptions().timeZone }
+  })
+
   const getCollection = (id: number | string) => $fetch<{ success: boolean; data: CollectionDetail }>(useApiUrl(`/api/collections/${id}`), {
     headers: authHeaders()
   })
@@ -364,6 +385,7 @@ export const useApi = () => {
     getRewatches,
     addRewatch,
     deleteRewatch,
+    getDiary,
     getCollection,
     getUserCollections,
     exportLibrary,
