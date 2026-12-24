@@ -636,161 +636,59 @@
       </div>
     </div>
 
-    <div v-if="showDetailModal" class="modal-overlay" @click.self="showDetailModal = false">
-      <div class="modal-content header-bar detail-modal-content wide-modal animate-fade-in">
-        
-        <button @click="showDetailModal = false" class="close-btn-fixed" title="Close">&times;</button>
+    <MediaDetailModal
+      v-if="showDetailModal"
+      :media="activeDetailMedia || activeWatchlistContext?.movie"
+      :title="activeDetailMedia?.title || activeWatchlistContext?.movie?.title || ''"
+      :overview="activeDetailMedia?.overview || activeWatchlistContext?.movie?.overview"
+      :status="activeDetailMedia?.media_status"
+      :is-tv="isTvShowContext"
+      :vote-average="activeDetailMedia?.vote_average"
+      :user-rating="activeWatchlistContext?.rating"
+      :director="activeDetailMedia?.director || activeWatchlistContext?.movie?.director"
+      :cast="activeDetailMedia?.cast || activeWatchlistContext?.movie?.cast"
+      :total-episodes="activeDetailMedia?.total_episodes || activeWatchlistContext?.movie?.total_episodes"
+      :seasons-count="seasonsCount"
+      :selected-season="selectedSeason"
+      :episodes="episodesList"
+      :loading-episodes="isLoadingEpisodes"
+      :watched-count="activeWatchlistContext ? activeWatchlistContext.episodes_watched : null"
+      :is-episode-watched="isEpisodeWatched"
+      @close="showDetailModal = false"
+      @select-season="fetchSeasonEpisodes"
+      @toggle-episode="toggleEpisodeWatched"
+    >
+      <template #actions>
+        <div class="quick-add-bar surface" v-if="activeWatchlistContext">
+          <div class="quick-action-icon-row">
+            <button 
+              @click="toggleFavoriteStatus(activeWatchlistContext)"
+              :class="['icon-action-btn', 'btn-secondary', { active: activeWatchlistContext.favorite }]"
+              :title="activeWatchlistContext.favorite ? 'Favorited' : 'Add to Favorites'"
+              aria-label="Toggle Favorite"
+            >
+              <svg class="action-svg" viewBox="0 0 24 24" :fill="activeWatchlistContext.favorite ? 'var(--accent)' : 'none'" :stroke="activeWatchlistContext.favorite ? 'var(--accent)' : 'currentColor'" stroke-width="2.2">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+              </svg>
+            </button>
 
-        <div class="hero-backdrop-banner" :style="getBackdropStyle(activeDetailMedia)">
-          <div class="hero-backdrop-gradient">
-            <div class="hero-media-info">
-              <div class="banner-badges">
-                <span :class="['badge', isTvShowContext ? 'badge-tv' : 'badge-movie']">
-                  {{ isTvShowContext ? 'TV Show' : 'Movie' }}
-                </span>
-                <span v-if="activeDetailMedia?.vote_average" class="hero-rating-badge">
-                  ★ {{ activeDetailMedia.vote_average.toFixed(1) }} / 10.0 TMDB Rating
-                </span>
-                <span v-if="activeWatchlistContext?.rating > 0" class="hero-rating-badge user-rating-hero-badge">
-                  ★ {{ activeWatchlistContext.rating }} / 10 Your rating
-                </span>
-              </div>
-              <h2 class="hero-media-title">{{ activeDetailMedia?.title || activeWatchlistContext?.movie?.title }}</h2>
-              <p class="hero-media-subtitle">
-                {{ formatYear(activeDetailMedia?.release_date || activeWatchlistContext?.movie?.release_date) }}
-                <span v-if="activeDetailMedia?.media_status"> • {{ activeDetailMedia.media_status }}</span>
-              </p>
-            </div>
+            <button 
+              @click="promptDeleteItem(activeWatchlistContext)"
+              class="icon-action-btn btn-danger-icon"
+              title="Remove from watchlist"
+              aria-label="Remove from Watchlist"
+            >
+              <svg class="action-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <polyline points="3 6 5 6 21 6"></polyline>
+                <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
+                <line x1="10" y1="11" x2="10" y2="17"></line>
+                <line x1="14" y1="11" x2="14" y2="17"></line>
+              </svg>
+            </button>
           </div>
         </div>
-
-        <div class="detail-body wide-grid">
-          
-          <div class="detail-left-col">
-            <img 
-              :src="getPosterUrl(activeDetailMedia || activeWatchlistContext?.movie)" 
-              :alt="activeDetailMedia?.title"
-              class="detail-poster-img"
-              @error="onImageError"
-            />
-
-            <div class="quick-add-bar surface" v-if="activeWatchlistContext">
-              <div class="quick-action-icon-row">
-                <button 
-                  @click="toggleFavoriteStatus(activeWatchlistContext)"
-                  :class="['icon-action-btn', 'btn-secondary', { active: activeWatchlistContext.favorite }]"
-                  :title="activeWatchlistContext.favorite ? 'Favorited' : 'Add to Favorites'"
-                  aria-label="Toggle Favorite"
-                >
-                  <svg class="action-svg" viewBox="0 0 24 24" :fill="activeWatchlistContext.favorite ? 'var(--accent)' : 'none'" :stroke="activeWatchlistContext.favorite ? 'var(--accent)' : 'currentColor'" stroke-width="2.2">
-                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                  </svg>
-                </button>
-
-                <button 
-                  @click="promptDeleteItem(activeWatchlistContext)"
-                  class="icon-action-btn btn-danger-icon"
-                  title="Remove from watchlist"
-                  aria-label="Remove from Watchlist"
-                >
-                  <svg class="action-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
-                    <polyline points="3 6 5 6 21 6"></polyline>
-                    <path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6m3 0V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>
-                    <line x1="10" y1="11" x2="10" y2="17"></line>
-                    <line x1="14" y1="11" x2="14" y2="17"></line>
-                  </svg>
-                </button>
-              </div>
-            </div>
-
-            <div class="meta-info-box surface">
-              <p v-if="activeDetailMedia?.director || activeWatchlistContext?.movie?.director">
-                <strong>Director / Creator:</strong> <br>
-                <span class="highlight-text">{{ activeDetailMedia?.director || activeWatchlistContext?.movie?.director }}</span>
-              </p>
-              <p v-if="activeDetailMedia?.cast || activeWatchlistContext?.movie?.cast">
-                <strong>Main Cast:</strong> <br>
-                {{ activeDetailMedia?.cast || activeWatchlistContext?.movie?.cast }}
-              </p>
-              <p v-if="isTvShowContext">
-                <strong>Total Episodes:</strong> {{ activeDetailMedia?.total_episodes || activeWatchlistContext?.movie?.total_episodes || 'TBA' }} eps ({{ seasonsCount }} Season{{ seasonsCount > 1 ? 's' : '' }})
-              </p>
-            </div>
-          </div>
-
-          <div class="detail-right-col">
-            <h4 class="section-subtitle">Overview</h4>
-            <p class="overview-text">{{ activeDetailMedia?.overview || activeWatchlistContext?.movie?.overview || 'No synopsis summary available.' }}</p>
-
-            <div v-if="isTvShowContext" class="seasons-section">
-              <div class="section-header-row">
-                <h4 class="section-subtitle">Seasons & Episodes</h4>
-                <span class="watched-counter-badge" v-if="activeWatchlistContext">
-                  Progress: {{ activeWatchlistContext.episodes_watched }} eps watched
-                </span>
-              </div>
-
-              <div class="season-chips">
-                <button 
-                  v-for="s in seasonsCount" 
-                  :key="s"
-                  @click="fetchSeasonEpisodes(s)"
-                  :class="['season-chip', { active: selectedSeason === s }]"
-                >
-                  Season {{ s }}
-                </button>
-              </div>
-
-              <div v-if="isLoadingEpisodes" class="loading-state text-sm">
-                <div class="spinner"></div>
-                <span>Loading Season {{ selectedSeason }} episodes...</span>
-              </div>
-
-              <div v-else class="episodes-list">
-                <div 
-                  v-for="eps in episodesList" 
-                  :key="eps.episode_number"
-                  :class="['episode-item', 'surface', { watched: isEpisodeWatched(eps.episode_number) }]"
-                >
-                  <div class="eps-banner-wrapper">
-                    <img 
-                      :src="getEpisodeStillUrl(eps.still_path)" 
-                      :alt="eps.name"
-                      class="eps-still-img"
-                      @error="onEpsImageError"
-                    />
-                    <span class="eps-num-badge">E{{ eps.episode_number }}</span>
-                  </div>
-
-                  <div class="eps-info">
-                    <div class="eps-header">
-                      <h5 class="eps-name">{{ eps.name }}</h5>
-                      <span class="eps-date" v-if="eps.air_date">Aired: {{ eps.air_date }}</span>
-                    </div>
-                    <p class="eps-overview" v-if="eps.overview">{{ truncateText(eps.overview, 120) }}</p>
-                  </div>
-
-                  <button 
-                    @click="toggleEpisodeWatched(eps.episode_number)"
-                    :class="['eps-check-btn', { active: isEpisodeWatched(eps.episode_number) }]"
-                    :title="isEpisodeWatched(eps.episode_number) ? 'Mark unwatched' : 'Mark watched'"
-                    :aria-label="'Toggle episode ' + eps.episode_number + ' watched'"
-                  >
-                    <svg v-if="isEpisodeWatched(eps.episode_number)" class="check-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-                      <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>
-                    <svg v-else class="plus-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                      <line x1="12" y1="5" x2="12" y2="19"></line>
-                      <line x1="5" y1="12" x2="19" y2="12"></line>
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+      </template>
+    </MediaDetailModal>
 
     <div v-if="showEditModal" class="modal-overlay" @click.self="showEditModal = false">
       <div class="modal-content header-bar edit-modal-box animate-fade-in">
@@ -1461,21 +1359,6 @@ const getNextEpsName = (item: any) => {
   return `Episode ${nextNum}`
 }
 
-const getBackdropStyle = (media: any) => {
-  if (!media) return { background: '#121216' }
-  const path = media?.backdrop_path || media?.local_backdrop_path || media?.poster_path || media?.local_poster_path || media?.movie?.backdrop_path || media?.movie?.poster_path
-  if (!path || path === 'null' || path === 'undefined') {
-    return { backgroundImage: `url(/backdrop-placeholder.svg)` }
-  }
-  if (path.startsWith('http://') || path.startsWith('https://')) {
-    return { backgroundImage: `url(${path})` }
-  }
-  if (path.startsWith('/uploads/') || path.startsWith('uploads/')) {
-    return { backgroundImage: `url(${useApiUrl(path)})` }
-  }
-  return { backgroundImage: `url(https://image.tmdb.org/t/p/w1280${path.startsWith('/') ? path : '/' + path})` }
-}
-
 const getEpisodeStillUrl = (path: string) => {
   if (!path || path === 'null' || path === 'undefined') {
     return '/poster-placeholder.svg'
@@ -1711,13 +1594,6 @@ const toggleFavoriteStatus = async (item: any) => {
 }
 
 const { getPosterUrl, getBackdropUrl, onImageError, padZero, formatYear, getStatusLabel } = useFormatters()
-
-const onEpsImageError = (e: Event) => {
-  const target = e.target as HTMLImageElement
-  if (target && !target.src.includes('-placeholder.svg')) {
-    target.src = '/poster-placeholder.svg'
-  }
-}
 
 const truncateText = (text: string, len: number) => {
   if (!text) return ''
@@ -2808,24 +2684,7 @@ const confirmDeleteItem = async () => {
   border-color: #ef4444;
   color: #ffffff;
   box-shadow: 0 4px 14px rgba(239, 68, 68, 0.3);
-}
-
-/* Detail modal */
-.detail-modal-content.wide-modal {
-  position: relative;
-  width: 92vw;
-  max-width: 1000px;
-  max-height: 90vh;
-  overflow-y: auto;
-  padding: 0;
-  border-radius: 16px;
-  overflow: hidden;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.95);
-}
-
-.close-btn-fixed {
+}.close-btn-fixed {
   position: absolute;
   top: 16px;
   right: 18px;
@@ -2848,301 +2707,7 @@ const confirmDeleteItem = async () => {
 .close-btn-fixed:hover {
   background: var(--accent);
   border-color: var(--accent);
-}
-
-.hero-backdrop-banner {
-  height: 220px;
-  background-size: cover;
-  background-position: center;
-  position: relative;
-}
-
-.hero-backdrop-gradient {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(14, 16, 21, 0.2) 0%, rgba(14, 16, 21, 0.95) 90%, var(--bg-surface) 100%);
-  display: flex;
-  align-items: flex-end;
-  padding: 24px;
-}
-
-.banner-badges {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
-
-.hero-media-info {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-}
-
-.hero-rating-badge {
-  color: #ffffff;
-  font-weight: 700;
-  font-size: 0.84rem;
-}
-
-.hero-media-title {
-  font-size: 1.8rem;
-  font-weight: 900;
-  color: #ffffff;
-  line-height: 1.15;
-}
-
-.hero-media-subtitle {
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-
-.detail-body.wide-grid {
-  display: grid;
-  grid-template-columns: 240px 1fr;
-  gap: 24px;
-  padding: 24px;
-}
-
-@media (max-width: 768px) {
-  .detail-body.wide-grid {
-    grid-template-columns: 1fr;
-  }
-}
-
-.detail-left-col {
-  display: flex;
-  flex-direction: column;
-  gap: 14px;
-}
-
-.detail-poster-img {
-  width: 100%;
-  border-radius: 10px;
-  object-fit: cover;
-  aspect-ratio: 2 / 3;
-  border: 1px solid var(--border-subtle);
-}
-
-.detail-right-col {
-  display: flex;
-  flex-direction: column;
-}
-
-.meta-info-box {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border-subtle);
-  padding: 12px;
-  border-radius: 8px;
-  font-size: 0.82rem;
-  color: var(--text-secondary);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.highlight-text {
-  color: #ffffff;
-  font-weight: 600;
-}
-
-.overview-text {
-  font-size: 0.88rem;
-  color: var(--text-secondary);
-  line-height: 1.6;
-  margin-bottom: 20px;
-}
-
-.seasons-section {
-  margin-top: 12px;
-}
-
-.section-header-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 10px;
-}
-
-.section-subtitle {
-  font-size: 1rem;
-  font-weight: 700;
-  color: #ffffff;
-  margin-bottom: 6px;
-}
-
-.watched-counter-badge {
-  font-size: 0.78rem;
-  color: var(--accent);
-  font-weight: 700;
-  background: var(--accent-subtle);
-  padding: 3px 10px;
-  border-radius: 6px;
-  border: 1px solid var(--border-accent);
-}
-
-.season-chips {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  padding-bottom: 6px;
-  margin-bottom: 14px;
-}
-
-.season-chip {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
-  padding: 6px 14px;
-  border-radius: 6px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.15s;
-}
-
-.season-chip.active {
-  background: var(--accent);
-  color: var(--accent-ink);
-  border-color: var(--accent);
-}
-
-.episodes-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  max-height: 420px;
-  overflow-y: auto;
-  overflow-x: hidden;
-  padding-right: 4px;
-}
-
-.episode-item {
-  display: flex;
-  align-items: center;
-  gap: 12px;
-  padding: 10px 12px;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  border-radius: 10px;
-  background: rgba(255, 255, 255, 0.025);
-  border: 1px solid var(--border-subtle);
-  min-width: 0;
-}
-
-.episode-item:hover {
-  border-color: rgba(255, 255, 255, 0.14);
-  background: rgba(255, 255, 255, 0.045);
-}
-
-.episode-item.watched {
-  border-color: rgba(34, 197, 94, 0.35);
-  background: rgba(34, 197, 94, 0.06);
-}
-
-.eps-banner-wrapper {
-  position: relative;
-  width: 100px;
-  height: 58px;
-  border-radius: 6px;
-  overflow: hidden;
-  flex-shrink: 0;
-  background: #161a20;
-  border: 1px solid rgba(255, 255, 255, 0.06);
-}
-
-.eps-still-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.eps-num-badge {
-  position: absolute;
-  bottom: 3px;
-  left: 3px;
-  background: rgba(14, 16, 21, 0.9);
-  color: #ffffff;
-  font-size: 0.68rem;
-  font-weight: 700;
-  padding: 1px 4px;
-  border-radius: 3px;
-}
-
-.eps-info {
-  flex: 1;
-  min-width: 0;
-  display: flex;
-  flex-direction: column;
-  gap: 2px;
-}
-
-.eps-header {
-  display: flex;
-  align-items: baseline;
-  justify-content: space-between;
-  gap: 8px;
-  min-width: 0;
-}
-
-.eps-name {
-  font-size: 0.86rem;
-  font-weight: 700;
-  color: #ffffff;
-  white-space: nowrap;
-  overflow: hidden;
-  text-overflow: ellipsis;
-  margin: 0;
-}
-
-.eps-date {
-  font-size: 0.72rem;
-  color: var(--text-muted);
-  white-space: nowrap;
-  flex-shrink: 0;
-}
-
-.eps-overview {
-  font-size: 0.75rem;
-  color: var(--text-secondary);
-  line-height: 1.35;
-  margin: 0;
-  display: -webkit-box;
-  -webkit-line-clamp: 2;
-  -webkit-box-orient: vertical;
-  overflow: hidden;
-}
-
-.eps-check-btn {
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  border: 1.5px solid var(--border-subtle);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text-muted);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  flex-shrink: 0;
-  padding: 0;
-}
-
-.eps-check-btn:hover {
-  border-color: var(--accent);
-  color: #ffffff;
-  transform: scale(1.08);
-  background: rgba(240, 169, 59, 0.15);
-}
-
-.eps-check-btn.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-}
-
-.eps-check-btn .check-svg,
-.eps-check-btn .plus-svg {
+}.eps-check-btn .check-svg {
   width: 18px;
   height: 18px;
 }
@@ -3706,96 +3271,13 @@ const confirmDeleteItem = async () => {
 @media (max-width: 768px) {
   .modal-overlay {
     padding: 0 !important;
-  }
-
-  .detail-modal-content.wide-modal {
-    width: 100vw;
-    height: 100vh;
-    max-height: 100vh;
-    border-radius: 0;
-    border: none;
-  }
-
-  .hero-backdrop-banner {
-    height: 180px;
-  }
-
-  .hero-backdrop-gradient {
-    padding: 16px 18px;
-  }
-
-  .hero-media-title {
-    font-size: 1.3rem;
-  }
-
-  .close-btn-fixed {
+  }  .close-btn-fixed {
     top: 12px;
     right: 12px;
     width: 32px;
     height: 32px;
     font-size: 1.2rem;
-  }
-
-  .detail-body.wide-grid {
-    grid-template-columns: 1fr;
-    gap: 18px;
-    padding: 18px 16px 36px 16px;
-  }
-
-  .detail-left-col {
-    align-items: center;
-  }
-
-  .detail-poster-img {
-    max-width: 140px;
-  }
-
-  .fav-toggle-btn, .meta-info-box {
+  }.fav-toggle-btn {
     width: 100%;
-  }
-
-  .episode-item {
-    display: flex;
-    flex-direction: row;
-    align-items: center;
-    gap: 10px;
-    padding: 8px 10px;
-    min-width: 0;
-  }
-
-  .eps-banner-wrapper {
-    width: 80px;
-    height: 48px;
-    flex-shrink: 0;
-  }
-
-  .eps-info {
-    flex: 1;
-    min-width: 0;
-  }
-
-  .eps-header {
-    flex-direction: column;
-    align-items: flex-start;
-    gap: 1px;
-  }
-
-  .eps-name {
-    font-size: 0.8rem;
-  }
-
-  .eps-date {
-    font-size: 0.68rem;
-  }
-
-  .eps-overview {
-    display: none;
-  }
-
-  .eps-check-btn {
-    width: 32px;
-    height: 32px;
-    flex-shrink: 0;
-  }
-}
+  }}
 </style>

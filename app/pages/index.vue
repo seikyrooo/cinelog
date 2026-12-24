@@ -518,178 +518,70 @@
 
     </div>
 
-    <div v-if="showModal" class="modal-overlay" @click.self="showModal = false">
-      <div class="modal-content header-bar detail-modal-content wide-modal animate-fade-in">
-        
-        <button @click="showModal = false" class="close-btn-fixed" title="Close" aria-label="Close modal">&times;</button>
+    <MediaDetailModal
+      v-if="showModal"
+      :media="activeItem"
+      :title="activeItem?.title || activeItem?.name || ''"
+      :overview="activeItem?.overview"
+      :status="detailedInfo?.media_status"
+      :is-tv="activeItem?.media_type === 'tv' || !activeItem?.media_type"
+      :vote-average="activeItem?.vote_average"
+      :user-rating="watchlistContext?.rating"
+      :director="detailedInfo?.director"
+      :cast="detailedInfo?.cast"
+      :total-episodes="detailedInfo?.total_episodes"
+      :loading-meta="isFetchingDetail"
+      :seasons-count="seasonsCount"
+      :selected-season="selectedSeason"
+      :episodes="episodesList"
+      :loading-episodes="isLoadingEpisodes"
+      :watched-count="watchlistContext ? watchlistContext.episodes_watched : null"
+      :is-episode-watched="isEpisodeWatched"
+      @close="showModal = false"
+      @select-season="fetchSeasonEpisodes"
+      @toggle-episode="toggleEpisodeWatched"
+    >
+      <template #actions>
+        <div class="quick-add-bar surface">
+          <div class="quick-action-icon-row">
+            <button 
+              @click="saveToWatchlist('watching')" 
+              :class="['icon-action-btn', 'btn-primary-action', { 'in-watchlist': watchlistContext }]"
+              :disabled="isSaving"
+              :title="watchlistContext ? 'Save changes' : 'Add to Watchlist'"
+              :aria-label="watchlistContext ? 'Saved in Watchlist' : 'Add to Watchlist'"
+            >
+              <svg v-if="watchlistContext" class="action-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <polyline points="20 6 9 17 4 12"></polyline>
+              </svg>
+              <svg v-else class="action-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <line x1="12" y1="5" x2="12" y2="19"></line>
+                <line x1="5" y1="12" x2="19" y2="12"></line>
+              </svg>
+            </button>
+            <button 
+              @click="form.favorite = !form.favorite; saveToWatchlist('watching')" 
+              :class="['icon-action-btn', 'btn-secondary', { active: form.favorite }]"
+              :title="form.favorite ? 'Favorited' : 'Add to Favorites'"
+              aria-label="Toggle Favorite"
+            >
+              <svg class="action-svg" viewBox="0 0 24 24" :fill="form.favorite ? 'var(--accent)' : 'none'" :stroke="form.favorite ? 'var(--accent)' : 'currentColor'" stroke-width="2.2">
+                <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+              </svg>
+            </button>
+          </div>
 
-        <div class="hero-backdrop-banner" :style="getBackdropStyle(activeItem)">
-          <div class="hero-backdrop-gradient">
-            <div class="hero-media-info">
-              <div class="banner-badges">
-                <span :class="['badge', activeItem?.media_type === 'tv' ? 'badge-tv' : 'badge-movie']">
-                  {{ activeItem?.media_type === 'tv' ? 'TV Show' : 'Movie' }}
-                </span>
-                <span v-if="activeItem?.vote_average" class="hero-rating-badge">
-                  <svg class="icon-star-gold" viewBox="0 0 24 24" fill="currentColor">
-                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                  </svg>
-                  {{ activeItem.vote_average.toFixed(1) }} / 10.0 TMDB Rating
-                </span>
-              </div>
-              <h2 class="hero-media-title">{{ activeItem?.title || activeItem?.name }}</h2>
-              <p class="hero-media-subtitle">
-                {{ formatYear(activeItem?.release_date || activeItem?.first_air_date) }}
-                <span v-if="detailedInfo?.media_status"> • {{ detailedInfo.media_status }}</span>
-              </p>
-            </div>
+          <div class="rating-input-row" v-if="watchlistContext" style="margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08);">
+            <StarRatingSlider 
+              v-model="form.rating"
+              size="sm"
+              @change="saveToWatchlist()"
+              aria-label="Rate this title"
+            />
           </div>
         </div>
-
-        <div class="detail-body wide-grid">
-          
-          <div class="detail-left-col">
-            <div class="detail-poster-wrap">
-              <img 
-                :src="getImageUrl(activeItem)" 
-                :alt="activeItem?.title || activeItem?.name" 
-                class="detail-poster-img"
-                @error="onImageError"
-              />
-            </div>
-
-            <div class="quick-add-bar surface">
-              <div class="quick-action-icon-row">
-                <button 
-                  @click="saveToWatchlist('watching')" 
-                  :class="['icon-action-btn', 'btn-primary-action', { 'in-watchlist': watchlistContext }]"
-                  :disabled="isSaving"
-                  :title="watchlistContext ? 'Save changes' : 'Add to Watchlist'"
-                  :aria-label="watchlistContext ? 'Saved in Watchlist' : 'Add to Watchlist'"
-                >
-                  <svg v-if="watchlistContext" class="action-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <polyline points="20 6 9 17 4 12"></polyline>
-                  </svg>
-                  <svg v-else class="action-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                    <line x1="12" y1="5" x2="12" y2="19"></line>
-                    <line x1="5" y1="12" x2="19" y2="12"></line>
-                  </svg>
-                </button>
-                <button 
-                  @click="form.favorite = !form.favorite; saveToWatchlist('watching')" 
-                  :class="['icon-action-btn', 'btn-secondary', { active: form.favorite }]"
-                  :title="form.favorite ? 'Favorited' : 'Add to Favorites'"
-                  aria-label="Toggle Favorite"
-                >
-                  <svg class="action-svg" viewBox="0 0 24 24" :fill="form.favorite ? 'var(--accent)' : 'none'" :stroke="form.favorite ? 'var(--accent)' : 'currentColor'" stroke-width="2.2">
-                    <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-                  </svg>
-                </button>
-              </div>
-
-              <div class="rating-input-row" v-if="watchlistContext" style="margin-top: 12px; padding-top: 10px; border-top: 1px solid rgba(255, 255, 255, 0.08);">
-                <StarRatingSlider 
-                  v-model="form.rating"
-                  size="sm"
-                  @change="saveToWatchlist()"
-                  aria-label="Rate this title"
-                />
-              </div>
-            </div>
-
-            <div v-if="isFetchingDetail" class="loading-state text-sm">
-              <div class="spinner"></div>
-              <span>Loading cast...</span>
-            </div>
-
-            <div v-else-if="detailedInfo" class="meta-info-box surface">
-              <p v-if="detailedInfo.director">
-                <strong>Director / Creator:</strong> <br>
-                <span class="highlight-text">{{ detailedInfo.director }}</span>
-              </p>
-              <p v-if="detailedInfo.cast">
-                <strong>Main Cast:</strong> <br>
-                {{ detailedInfo.cast }}
-              </p>
-              <p v-if="detailedInfo.media_type === 'tv'">
-                <strong>Total Episodes:</strong> {{ detailedInfo.total_episodes || 'TBA' }} eps ({{ seasonsCount }} Season{{ seasonsCount > 1 ? 's' : '' }})
-              </p>
-            </div>
-          </div>
-
-          <div class="detail-right-col">
-            <h4 class="section-subtitle">Overview</h4>
-            <p class="overview-text">{{ activeItem?.overview || 'No synopsis summary available for this title.' }}</p>
-
-            <div v-if="activeItem?.media_type === 'tv' || !activeItem?.media_type" class="seasons-section">
-              <div class="section-header-row">
-                <h4 class="section-subtitle">Seasons & Episodes</h4>
-                <span class="watched-counter-badge" v-if="watchlistContext">
-                  Progress: {{ watchlistContext.episodes_watched }} eps watched
-                </span>
-              </div>
-
-              <div class="season-chips">
-                <button 
-                  v-for="s in seasonsCount" 
-                  :key="s"
-                  @click="fetchSeasonEpisodes(s)"
-                  :class="['season-chip', { active: selectedSeason === s }]"
-                >
-                  Season {{ s }}
-                </button>
-              </div>
-
-              <div v-if="isLoadingEpisodes" class="loading-state text-sm">
-                <div class="spinner"></div>
-                <span>Loading Season {{ selectedSeason }} episodes...</span>
-              </div>
-
-              <div v-else class="episodes-list">
-                <div 
-                  v-for="eps in episodesList" 
-                  :key="eps.episode_number"
-                  :class="['episode-item', 'surface', { watched: isEpisodeWatched(eps.episode_number) }]"
-                >
-                  <div class="eps-banner-wrapper">
-                    <img 
-                      :src="getEpisodeStillUrl(eps.still_path)" 
-                      :alt="eps.name" 
-                      class="eps-still-img"
-                      @error="onEpsImageError"
-                    />
-                    <span class="eps-num-badge">E{{ eps.episode_number }}</span>
-                  </div>
-
-                  <div class="eps-info">
-                    <div class="eps-header">
-                      <h5 class="eps-name">{{ eps.name }}</h5>
-                      <span class="eps-date" v-if="eps.air_date">Aired: {{ eps.air_date }}</span>
-                    </div>
-                    <p class="eps-overview" v-if="eps.overview">{{ truncateText(eps.overview, 120) }}</p>
-                  </div>
-
-                  <button 
-                    @click="toggleEpisodeWatched(eps.episode_number)"
-                    :class="['eps-check-btn', { active: isEpisodeWatched(eps.episode_number) }]"
-                    :title="isEpisodeWatched(eps.episode_number) ? 'Mark unwatched' : 'Mark watched'"
-                    :aria-label="'Toggle episode ' + eps.episode_number + ' watched'"
-                  >
-                    <svg v-if="isEpisodeWatched(eps.episode_number)" class="check-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-                      <polyline points="20 6 9 17 4 12"></polyline>
-                    </svg>
-                    <svg v-else class="plus-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-                      <line x1="12" y1="5" x2="12" y2="19"></line>
-                      <line x1="5" y1="12" x2="19" y2="12"></line>
-                    </svg>
-                  </button>
-                </div>
-              </div>
-            </div>
-          </div>
-        </div>
-      </div>
-    </div>
+      </template>
+    </MediaDetailModal>
   </div>
 </template>
 
@@ -1078,7 +970,6 @@ const quickToggleFavorite = async (item: any) => {
   }
 }
 
-
 const loadDiscoveryFeeds = async () => {
   try {
     const [trendingRes, popMoviesRes, popShowsRes, topRatedRes]: any[] = await Promise.all([
@@ -1154,15 +1045,6 @@ const getPoster = (itemOrPath: any) => getPosterUrl(itemOrPath)
 
 const getBackdropStyle = (media: any) => {
   return { backgroundImage: `url(${getBackdropUrl(media)})` }
-}
-
-const getEpisodeStillUrl = (path: string) => getPosterUrl(path)
-
-const onEpsImageError = (e: Event) => {
-  const target = e.target as HTMLImageElement
-  if (target && !target.src.includes('-placeholder.svg')) {
-    target.src = '/poster-placeholder.svg'
-  }
 }
 
 const truncateText = (text: string, len: number) => {
@@ -1993,154 +1875,14 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
   align-items: center !important;
   justify-content: center !important;
   padding: 20px !important;
-}
-
-.detail-modal-content.wide-modal {
-  position: relative;
-  width: 92vw;
-  max-width: 1000px;
-  max-height: 90vh;
-  overflow-y: auto;
-  padding: 0;
-  border-radius: 16px;
-  overflow-x: hidden;
-  background: var(--bg-surface);
-  border: 1px solid var(--border-subtle);
-  box-shadow: 0 25px 60px -15px rgba(0, 0, 0, 0.95);
-}
-
-.close-btn-fixed {
-  position: absolute;
-  top: 16px;
-  right: 18px;
-  z-index: 50;
-  background: rgba(14, 16, 21, 0.85);
-  backdrop-filter: blur(8px);
-  border: 1px solid var(--border-subtle);
-  color: #ffffff;
-  width: 36px;
-  height: 36px;
-  border-radius: 50%;
-  font-size: 1.4rem;
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s;
-}
-
-.close-btn-fixed:hover {
-  background: var(--accent);
-  border-color: var(--accent);
-}
-
-.hero-backdrop-banner {
-  height: 240px;
-  background-size: cover;
-  background-position: center;
-  position: relative;
-}
-
-.hero-backdrop-gradient {
-  position: absolute;
-  inset: 0;
-  background: linear-gradient(180deg, rgba(14, 16, 21, 0.15) 0%, rgba(14, 16, 21, 0.95) 90%, var(--bg-surface) 100%);
-  display: flex;
-  align-items: flex-end;
-  padding: 24px 28px;
-}
-
-.banner-badges {
-  display: flex;
-  align-items: center;
-  gap: 8px;
-  flex-wrap: wrap;
-}
-
-.hero-media-info {
-  display: flex;
-  flex-direction: column;
-  gap: 4px;
-  max-width: calc(100% - 48px);
-}
-
-.hero-rating-badge {
+}.hero-rating-badge {
   color: #ffffff;
   font-weight: 700;
   font-size: 0.84rem;
   display: inline-flex;
   align-items: center;
   gap: 4px;
-}
-
-.hero-media-title {
-  font-size: 1.8rem;
-  font-weight: 900;
-  color: #ffffff;
-  line-height: 1.15;
-  word-break: break-word;
-}
-
-.hero-media-subtitle {
-  font-size: 0.85rem;
-  color: var(--text-muted);
-}
-
-.detail-body.wide-grid {
-  display: grid;
-  grid-template-columns: 240px 1fr;
-  gap: 24px;
-  padding: 24px 28px;
-}
-
-.detail-left-col {
-  display: flex;
-  flex-direction: column;
-  gap: 16px;
-}
-
-.detail-poster-wrap {
-  width: 100%;
-}
-
-.detail-poster-img {
-  width: 100%;
-  border-radius: 10px;
-  object-fit: cover;
-  aspect-ratio: 2 / 3;
-  border: 1px solid var(--border-subtle);
-}
-
-.detail-right-col {
-  display: flex;
-  flex-direction: column;
-}
-
-.meta-info-box {
-  background: rgba(255, 255, 255, 0.03);
-  border: 1px solid var(--border-subtle);
-  padding: 12px;
-  border-radius: 8px;
-  font-size: 0.82rem;
-  color: var(--text-secondary);
-  display: flex;
-  flex-direction: column;
-  gap: 6px;
-}
-
-.highlight-text {
-  color: #ffffff;
-  font-weight: 600;
-}
-
-.overview-text {
-  font-size: 0.9rem;
-  color: var(--text-secondary);
-  line-height: 1.6;
-  margin-bottom: 20px;
-}
-
-.quick-add-bar {
+}.quick-add-bar {
   padding: 14px;
   border-radius: 10px;
   background: var(--bg-surface);
@@ -2291,181 +2033,7 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
 .action-svg {
   width: 20px;
   height: 20px;
-}
-
-.seasons-section {
-  margin-top: 12px;
-}
-
-.section-header-row {
-  display: flex;
-  justify-content: space-between;
-  align-items: center;
-  margin-bottom: 10px;
-}
-
-.section-subtitle {
-  font-size: 1rem;
-  font-weight: 700;
-  color: #ffffff;
-  margin-bottom: 6px;
-}
-
-.watched-counter-badge {
-  font-size: 0.78rem;
-  color: var(--accent);
-  font-weight: 700;
-  background: var(--accent-subtle);
-  padding: 3px 10px;
-  border-radius: 6px;
-  border: 1px solid var(--border-accent);
-}
-
-.season-chips {
-  display: flex;
-  gap: 6px;
-  overflow-x: auto;
-  padding-bottom: 6px;
-  margin-bottom: 14px;
-  -webkit-overflow-scrolling: touch;
-}
-
-.season-chip {
-  background: rgba(255, 255, 255, 0.04);
-  border: 1px solid var(--border-subtle);
-  color: var(--text-secondary);
-  padding: 6px 14px;
-  border-radius: 6px;
-  font-size: 0.82rem;
-  font-weight: 600;
-  cursor: pointer;
-  white-space: nowrap;
-  transition: all 0.15s;
-}
-
-.season-chip.active {
-  background: var(--accent);
-  color: var(--accent-ink);
-  border-color: var(--accent);
-}
-
-.episodes-list {
-  display: flex;
-  flex-direction: column;
-  gap: 10px;
-  max-height: 380px;
-  overflow-y: auto;
-}
-
-.episode-item {
-  display: flex;
-  gap: 14px;
-  padding: 12px;
-  align-items: center;
-  transition: all 0.2s;
-  border-radius: 8px;
-  background: rgba(255, 255, 255, 0.02);
-  border: 1px solid var(--border-subtle);
-}
-
-.episode-item.watched {
-  border-color: rgba(34, 197, 94, 0.35);
-  background: rgba(34, 197, 94, 0.05);
-}
-
-.eps-banner-wrapper {
-  position: relative;
-  width: 110px;
-  height: 62px;
-  border-radius: 6px;
-  overflow: hidden;
-  flex-shrink: 0;
-  background: #161a20;
-}
-
-.eps-still-img {
-  width: 100%;
-  height: 100%;
-  object-fit: cover;
-}
-
-.eps-num-badge {
-  position: absolute;
-  bottom: 3px;
-  left: 3px;
-  background: rgba(14, 16, 21, 0.9);
-  color: #ffffff;
-  font-size: 0.68rem;
-  font-weight: 700;
-  padding: 1px 4px;
-  border-radius: 3px;
-}
-
-.eps-info {
-  flex: 1;
-}
-
-.eps-header {
-  display: flex;
-  justify-content: space-between;
-  align-items: flex-start;
-  margin-bottom: 2px;
-}
-
-.eps-name {
-  font-size: 0.88rem;
-  font-weight: 700;
-  color: #ffffff;
-}
-
-.eps-date {
-  font-size: 0.74rem;
-  color: var(--text-muted);
-  white-space: nowrap;
-}
-
-.eps-overview {
-  font-size: 0.76rem;
-  color: var(--text-secondary);
-  line-height: 1.35;
-}
-
-.eps-check-btn {
-  width: 38px;
-  height: 38px;
-  border-radius: 50%;
-  border: 1.5px solid var(--border-subtle);
-  background: rgba(255, 255, 255, 0.04);
-  color: var(--text-muted);
-  display: flex;
-  align-items: center;
-  justify-content: center;
-  cursor: pointer;
-  transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  flex-shrink: 0;
-  padding: 0;
-}
-
-.eps-check-btn:hover {
-  border-color: var(--accent);
-  color: #ffffff;
-  transform: scale(1.08);
-  background: rgba(240, 169, 59, 0.15);
-}
-
-.eps-check-btn.active {
-  background: var(--accent);
-  border-color: var(--accent);
-  color: var(--accent-ink);
-}
-
-.eps-check-btn .check-svg,
-.eps-check-btn .plus-svg {
-  width: 18px;
-  height: 18px;
-}
-
-.loading-state {
+}.loading-state {
   text-align: center;
   padding: 40px;
   color: var(--text-secondary);
@@ -2579,80 +2147,9 @@ const saveToWatchlist = async (statusOverride?: string, epsOverride?: number) =>
 
   .modal-overlay {
     padding: 0 !important;
-  }
-
-  .detail-modal-content.wide-modal {
-    width: 100vw;
-    height: 100vh;
-    max-height: 100vh;
-    border-radius: 0;
-    border: none;
-  }
-
-  .hero-backdrop-banner {
-    height: 180px;
-  }
-
-  .hero-backdrop-gradient {
-    padding: 16px 18px;
-  }
-
-  .hero-media-title {
-    font-size: 1.3rem;
-  }
-
-  .close-btn-fixed {
-    top: 12px;
-    right: 12px;
-    width: 32px;
-    height: 32px;
-    font-size: 1.2rem;
-  }
-
-  .detail-body.wide-grid {
-    grid-template-columns: 1fr;
-    gap: 18px;
-    padding: 18px 16px 36px 16px;
-  }
-
-  .detail-poster-wrap {
-    display: flex;
-    justify-content: center;
-  }
-
-  .detail-poster-img {
-    max-width: 140px;
-  }
-
-  .quick-buttons-row {
+  }  .quick-buttons-row {
     flex-direction: column;
-  }
-
-  .episode-item {
-    display: grid;
-    grid-template-columns: 90px 1fr;
-    grid-template-rows: auto auto;
-    gap: 10px;
-    padding: 10px;
-    align-items: flex-start;
-  }
-
-  .eps-banner-wrapper {
-    width: 90px;
-    height: 52px;
-    grid-row: 1 / span 2;
-  }
-
-  .eps-info {
-    grid-column: 2;
-  }
-
-  .eps-header {
-    flex-direction: column;
-    gap: 2px;
-  }
-
-  .eps-toggle-btn {
+  }  .eps-toggle-btn {
     grid-column: 2;
     align-self: flex-start;
     padding: 5px 10px;
