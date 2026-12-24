@@ -28,6 +28,7 @@ func main() {
 	config.Load()
 	database.ConnectDB()
 	controllers.BackfillLibraryMetadata()
+	controllers.RepairLocalImages()
 
 	app := fiber.New(fiber.Config{
 		BodyLimit:    10 * 1024 * 1024, // 10MB payload ceiling
