@@ -339,7 +339,7 @@ class _AuthScreenState extends State<AuthScreen> with AutomaticKeepAliveClientMi
           const SizedBox(height: 16),
 
           Text(
-            _isLogin ? 'Welcome Back' : 'Create an Account',
+            _isLogin ? 'Sign in' : 'Create an account',
             style: headingFont(
               fontSize: 22,
               fontWeight: FontWeight.w800,
@@ -349,8 +349,8 @@ class _AuthScreenState extends State<AuthScreen> with AutomaticKeepAliveClientMi
           const SizedBox(height: 4),
           Text(
             _isLogin
-                ? 'Track your movies, TV shows, and sync ratings across devices.'
-                : 'Join the community of cinephiles and track every episode.',
+                ? 'Your watchlist, ratings and episode progress, same as on the web.'
+                : 'One account for the app and the website.',
             style: const TextStyle(color: AppColors.textSecondary, fontSize: 12, height: 1.4),
           ),
           const SizedBox(height: 20),
@@ -398,7 +398,7 @@ class _AuthScreenState extends State<AuthScreen> with AutomaticKeepAliveClientMi
               onPressed: _isLoading ? null : _submit,
               child: _isLoading
                   ? const SizedBox(width: 20, height: 20, child: CircularProgressIndicator(strokeWidth: 2, color: AppColors.textPrimary))
-                  : Text(_isLogin ? 'Sign In' : 'Create Account', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
+                  : Text(_isLogin ? 'Sign in' : 'Create account', style: const TextStyle(fontWeight: FontWeight.w800, fontSize: 14)),
             ),
           ),
           const SizedBox(height: 12),
