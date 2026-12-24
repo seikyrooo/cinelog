@@ -93,10 +93,10 @@ export const useFormatters = () => {
   const getStatusLabel = (status: string): string => {
     switch (status) {
       case 'watching': return 'Watching'
-      case 'completed': return 'Completed'
-      case 'on_hold': return 'On Hold'
+      case 'completed': return 'Watched'
+      case 'on_hold': return 'On hold'
       case 'dropped': return 'Dropped'
-      default: return 'Plan to Watch'
+      default: return 'Want to watch'
     }
   }
 

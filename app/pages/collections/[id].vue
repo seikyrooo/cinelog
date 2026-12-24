@@ -63,6 +63,7 @@
       :item="detailItem"
       @close="closeDetail"
       @saved="library.remember"
+      @removed="library.forget"
       @toast="showToast"
     />
     <div v-if="toast" class="toast" role="status">{{ toast }}</div>

@@ -218,31 +218,28 @@
             <p class="overview">{{ truncateText(item.overview, 75) }}</p>
 
             <div class="card-quick-actions" @click.stop>
-              <button 
-                @click.stop="quickAddToWatchlist(item)" 
+              <button
+                @click.stop="quickAddToWatchlist(item)"
                 :class="['btn-card-quick', 'btn-quick-watchlist', { 'in-watchlist': isInWatchlist(item) }]"
-                :title="isInWatchlist(item) ? 'In your watchlist' : 'Add to Watchlist'"
+                :title="isInWatchlist(item) ? 'Open to change the status' : 'Save to Want to watch'"
               >
-                <svg v-if="isInWatchlist(item)" class="btn-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="3">
-                  <polyline points="20 6 9 17 4 12"></polyline>
-                </svg>
-                <svg v-else class="btn-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
+                <svg v-if="!isInWatchlist(item)" class="btn-icon-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true">
                   <line x1="12" y1="5" x2="12" y2="19"></line>
                   <line x1="5" y1="12" x2="19" y2="12"></line>
                 </svg>
-                <span>{{ isInWatchlist(item) ? 'In Watchlist' : 'Watchlist' }}</span>
+                <span>{{ isInWatchlist(item) ? entryLabel(getUserMediaStatus(item)) : 'Watchlist' }}</span>
               </button>
 
-              <button 
-                @click.stop="quickToggleFavorite(item)" 
+              <button
+                @click.stop="quickToggleFavorite(item)"
                 :class="['btn-card-quick', 'btn-quick-fav', { 'is-favorite': isFavorite(item) }]"
-                :title="isFavorite(item) ? 'Favorited' : 'Add to Favorites'"
-                aria-label="Toggle Favorite"
+                :title="isFavorite(item) ? 'Remove from favorites' : 'Add to favorites'"
+                :aria-label="isFavorite(item) ? 'Remove from favorites' : 'Add to favorites'"
+                :aria-pressed="isFavorite(item)"
               >
-                <svg class="btn-icon-svg" viewBox="0 0 24 24" :fill="isFavorite(item) ? 'var(--accent)' : 'none'" :stroke="isFavorite(item) ? 'var(--accent)' : 'currentColor'" stroke-width="2.2">
-                  <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
+                <svg class="btn-icon-svg" viewBox="0 0 24 24" :fill="isFavorite(item) ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" aria-hidden="true">
+                  <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" />
                 </svg>
-                <span>{{ isFavorite(item) ? 'Favorited' : 'Favorite' }}</span>
               </button>
             </div>
           </div>
@@ -326,6 +323,7 @@
       :item="detailItem"
       @close="detailItem = null"
       @saved="rememberEntry"
+      @removed="forgetEntry"
       @toast="showToast"
     />
   </div>
@@ -618,7 +616,7 @@ const quickAddToWatchlist = async (item: any) => {
       backdrop_path: item.backdrop_path || '',
       release_date: item.release_date || item.first_air_date || '',
       vote_average: item.vote_average || 0,
-      status: 'watching',
+      status: 'plan_to_watch',
       favorite: false
     }
 
@@ -633,7 +631,7 @@ const quickAddToWatchlist = async (item: any) => {
       const type = item.media_type || 'movie'
       userWatchlistMap.value[`${id}_${type}`] = res.data
       userWatchlistMap.value[`${id}`] = res.data
-      showToast(`Added to watchlist: ${payload.title}`)
+      showToast(`Saved to Want to watch: ${payload.title}`)
     }
   } catch (err: any) {
     console.error('Quick add to watchlist error:', err)
@@ -681,7 +679,8 @@ const quickToggleFavorite = async (item: any) => {
         backdrop_path: item.backdrop_path || '',
         release_date: item.release_date || item.first_air_date || '',
         vote_average: item.vote_average || 0,
-        status: 'watching',
+        // A favorite has been seen: a movie counts as watched, a series as being watched.
+        status: (item.media_type || 'movie') === 'tv' ? 'watching' : 'completed',
         favorite: true
       }
 
@@ -781,6 +780,11 @@ const truncateText = (text: string, len: number) => {
 
 const openSaveModal = (item: any) => {
   detailItem.value = { ...item }
+}
+
+const forgetEntry = (title: { id: number; media_type: string }) => {
+  delete userWatchlistMap.value[`${title.id}_${title.media_type}`]
+  delete userWatchlistMap.value[`${title.id}`]
 }
 
 // Keeps the cards' "in watchlist" marks in step with what the detail saved.
@@ -1389,7 +1393,7 @@ const rememberEntry = (entry: any) => {
 
 .card-quick-actions {
   display: grid;
-  grid-template-columns: 1fr 1fr;
+  grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px;
   margin-top: 8px;
 }
@@ -1405,10 +1409,12 @@ const rememberEntry = (entry: any) => {
   font-weight: 700;
   cursor: pointer;
   transition: all 0.2s cubic-bezier(0.4, 0, 0.2, 1);
-  border: 1px solid rgba(255, 255, 255, 0.12);
-  background: rgba(255, 255, 255, 0.05);
-  color: #ffffff;
+  border: 1px solid var(--border-medium);
+  background: rgba(244, 239, 230, 0.05);
+  color: var(--text-primary);
   white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
 .btn-card-quick:hover {

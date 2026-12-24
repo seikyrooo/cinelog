@@ -28,7 +28,7 @@
         <div class="detail-left-col">
           <img :src="posterUrl" :alt="title" class="detail-poster-img" @error="onImageError" />
 
-          <slot name="actions" />
+          <slot v-if="!wide" name="actions" />
 
           <div v-if="loadingMeta" class="loading-state">
             <div class="spinner"></div>
@@ -50,6 +50,9 @@
         </div>
 
         <div class="detail-right-col">
+          <div v-if="wide" class="actions-top">
+            <slot name="actions" />
+          </div>
           <h4 class="section-subtitle">Overview</h4>
           <p class="overview-text">{{ overview || 'No overview yet.' }}</p>
 
@@ -118,9 +121,19 @@
 </template>
 
 <script setup lang="ts">
-// Detail view of a movie or show, shared by Explore and the watchlist. The page
-// owns the data and the episode requests; the buttons under the poster come
-// from the page through the `actions` slot.
+// Detail view of a movie or show. The parent owns the data and the episode
+// requests; its controls come through the `actions` slot, shown at the top of
+// the text column on wide screens and under the poster on phones.
+const wide = ref(true)
+let wideQuery: MediaQueryList | null = null
+const onWideChange = () => { wide.value = !!wideQuery?.matches }
+onMounted(() => {
+  wideQuery = window.matchMedia('(min-width: 769px)')
+  onWideChange()
+  wideQuery.addEventListener('change', onWideChange)
+})
+onBeforeUnmount(() => wideQuery?.removeEventListener('change', onWideChange))
+
 const props = withDefaults(defineProps<{
   media: any
   title: string
@@ -648,5 +661,9 @@ onBeforeUnmount(() => window.removeEventListener('keydown', onKey))
     gap: 18px;
     padding: 18px 16px 36px 16px;
   }
+}
+
+.actions-top {
+  margin-bottom: 20px;
 }
 </style>

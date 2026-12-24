@@ -23,5 +23,9 @@ export const useLibraryStatus = () => {
     if (entry?.movie) entries.value[key(entry.movie.tmdb_id, entry.movie.media_type)] = entry
   }
 
-  return { entries, load, statusOf, remember }
+  const forget = (title: { id: number; media_type: string }) => {
+    delete entries.value[key(title.id, title.media_type)]
+  }
+
+  return { entries, load, statusOf, remember, forget }
 }

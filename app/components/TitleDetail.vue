@@ -22,37 +22,33 @@
     @toggle-episode="toggleEpisodeWatched"
   >
     <template #actions>
-      <div class="quick-add-bar surface">
-        <div class="quick-action-icon-row">
+      <div class="title-actions surface">
+        <div class="status-group" role="group" aria-label="Status in your library">
           <button
-            @click="save('watching')"
-            :class="['icon-action-btn', 'btn-primary-action', { 'in-watchlist': entry }]"
+            v-for="option in statusOptions"
+            :key="option.value"
+            :class="['status-option', { active: entry?.status === option.value }]"
+            :aria-pressed="entry?.status === option.value"
             :disabled="isSaving"
-            :title="entry ? 'Save changes' : 'Add to watchlist'"
-            :aria-label="entry ? 'Saved in watchlist' : 'Add to watchlist'"
+            @click="setStatus(option.value)"
           >
-            <svg v-if="entry" class="action-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-              <polyline points="20 6 9 17 4 12"></polyline>
-            </svg>
-            <svg v-else class="action-svg" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5">
-              <line x1="12" y1="5" x2="12" y2="19"></line>
-              <line x1="5" y1="12" x2="19" y2="12"></line>
-            </svg>
-          </button>
-          <button
-            @click="form.favorite = !form.favorite; save('watching')"
-            :class="['icon-action-btn', 'btn-secondary', { active: form.favorite }]"
-            :title="form.favorite ? 'Favorited' : 'Add to favorites'"
-            aria-label="Toggle favorite"
-          >
-            <svg class="action-svg" viewBox="0 0 24 24" :fill="form.favorite ? 'var(--accent)' : 'none'" :stroke="form.favorite ? 'var(--accent)' : 'currentColor'" stroke-width="2.2">
-              <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2"></polygon>
-            </svg>
+            {{ option.label }}
           </button>
         </div>
 
-        <div v-if="entry" class="rating-input-row">
-          <StarRatingSlider v-model="form.rating" size="sm" @change="save()" aria-label="Rate this title" />
+        <div class="rating-line">
+          <span class="line-label">Your rating</span>
+          <StarRatingSlider :model-value="entry?.rating || 0" size="sm" :show-sentiment="false" aria-label="Your rating" @change="rate" />
+        </div>
+
+        <div class="secondary-line">
+          <button :class="['text-btn', { on: entry?.favorite }]" :aria-pressed="!!entry?.favorite" :disabled="isSaving" @click="toggleFavorite">
+            <svg viewBox="0 0 24 24" :fill="entry?.favorite ? 'currentColor' : 'none'" stroke="currentColor" stroke-width="2" aria-hidden="true">
+              <path d="M20.8 4.6a5.5 5.5 0 0 0-7.8 0L12 5.7l-1-1.1a5.5 5.5 0 0 0-7.8 7.8l1 1.1L12 21l7.8-7.5 1-1.1a5.5 5.5 0 0 0 0-7.8z" />
+            </svg>
+            {{ entry?.favorite ? 'Favorite' : 'Add to favorites' }}
+          </button>
+          <button v-if="entry" class="text-btn quiet" :disabled="isSaving" @click="remove">Remove from library</button>
         </div>
 
         <div v-if="authStore.isAuth" class="collection-picker">
@@ -73,6 +69,26 @@
           </div>
         </div>
       </div>
+
+      <div v-if="providers" class="providers surface">
+        <h4 class="line-label">Where to watch in Indonesia</h4>
+        <div v-for="group in providerGroups" :key="group.label" class="provider-row">
+          <span class="provider-kind">{{ group.label }}</span>
+          <a
+            v-for="p in group.items"
+            :key="p.provider_id"
+            :href="providers.link"
+            target="_blank"
+            rel="noopener"
+            class="provider"
+            :title="p.provider_name"
+          >
+            <img :src="`https://image.tmdb.org/t/p/w92${p.logo_path}`" :alt="p.provider_name" loading="lazy" />
+          </a>
+        </div>
+        <p v-if="!providerGroups.length" class="provider-none">Not on any streaming service here yet.</p>
+        <p class="provider-credit">Availability from JustWatch, through TMDB.</p>
+      </div>
     </template>
   </MediaDetailModal>
 </template>
@@ -80,17 +96,19 @@
 <script setup lang="ts">
 import { useAuthStore } from '~/stores/auth'
 
-// Detail of a TMDB title with the controls to save it to the library, rate it and
-// tick off episodes. Used wherever a title from TMDB is opened.
+// Detail of a TMDB title with the controls to keep it in the library: status,
+// rating, favorite, episodes and collections. Used wherever a title is opened.
 const props = defineProps<{ item: any }>()
 const emit = defineEmits<{
   close: []
   saved: [entry: any]
+  removed: [title: { id: number; media_type: string }]
   toast: [message: string]
 }>()
 
 const authStore = useAuthStore()
 const router = useRouter()
+const { getMyCollections, createCollection, addToCollection, removeFromCollection } = useApi()
 
 const activeItem = ref<any>({ ...props.item })
 const isSaving = ref(false)
@@ -100,19 +118,147 @@ const selectedSeason = ref(1)
 const episodesList = ref<any[]>([])
 const isLoadingEpisodes = ref(false)
 const entry = ref<any>(null)
-const form = ref({ status: 'watching', rating: 0, favorite: false, notes: '', season_watched: 1, episodes_watched: 0, total_episodes: 0 })
+const providers = ref<any>(null)
 
-const tmdbId = computed(() => props.item.id || props.item.tmdb_id)
+const tmdbId = computed(() => Number(props.item.id || props.item.tmdb_id))
 const mediaType = computed(() => props.item.media_type || 'movie')
-const isTv = computed(() => props.item.media_type === 'tv' || !props.item.media_type)
+const isTv = computed(() => mediaType.value === 'tv')
 
 const seasonsCount = computed(() => detailedInfo.value?.seasons?.length || detailedInfo.value?.total_seasons || 1)
+
+const statusOptions = computed(() => {
+  const options = [{ value: 'plan_to_watch', label: 'Want to watch' }]
+  if (isTv.value) options.push({ value: 'watching', label: 'Watching' })
+  options.push({ value: 'completed', label: 'Watched' })
+  if (isTv.value) options.push({ value: 'dropped', label: 'Dropped' })
+  if (entry.value?.status === 'on_hold') options.push({ value: 'on_hold', label: 'On hold' })
+  return options
+})
+
+const statusMessages: Record<string, string> = {
+  plan_to_watch: 'Saved to Want to watch',
+  watching: 'Marked as watching',
+  completed: 'Marked as watched',
+  dropped: 'Marked as dropped',
+  on_hold: 'Put on hold'
+}
+
+const providerGroups = computed(() => {
+  const p = providers.value
+  if (!p) return []
+  const free = [...(p.free || []), ...(p.ads || [])]
+  return [
+    { label: 'Stream', items: p.flatrate || [] },
+    { label: 'Free', items: free },
+    { label: 'Rent', items: p.rent || [] },
+    { label: 'Buy', items: p.buy || [] }
+  ].filter((g) => g.items.length)
+})
 
 const requireSignIn = () => {
   if (authStore.isAuth) return true
   emit('toast', 'Please sign in first.')
   router.push('/login')
   return false
+}
+
+const authHeaders = () => ({ Authorization: `Bearer ${authStore.token}` })
+
+// Adds the title, or sends only the changed fields of its entry.
+const commit = async (changes: Record<string, any>, message: string) => {
+  if (!requireSignIn()) return
+  isSaving.value = true
+  try {
+    let res: any
+    if (entry.value?.id) {
+      res = await $fetch(useApiUrl(`/api/me/library/${entry.value.id}`), {
+        method: 'PATCH',
+        headers: authHeaders(),
+        body: changes
+      })
+    } else {
+      const item = activeItem.value
+      const detail = detailedInfo.value || {}
+      res = await $fetch(useApiUrl('/api/me/library'), {
+        method: 'POST',
+        headers: authHeaders(),
+        body: {
+          tmdb_id: tmdbId.value,
+          media_type: mediaType.value,
+          title: item.title || item.name,
+          overview: item.overview || '',
+          poster_path: item.poster_path || '',
+          backdrop_path: item.backdrop_path || '',
+          release_date: item.release_date || item.first_air_date || '',
+          vote_average: item.vote_average || 0,
+          director: detail.director || '',
+          cast: detail.cast || '',
+          total_seasons: detail.total_seasons || 0,
+          total_episodes: detail.total_episodes || 0,
+          next_air_date: detail.next_air_date || '',
+          next_episode_name: detail.next_episode_name || '',
+          media_status: detail.media_status || '',
+          ...changes
+        }
+      })
+    }
+    if (res?.data) {
+      entry.value = res.data
+      emit('saved', res.data)
+      emit('toast', message)
+    }
+  } catch (err: any) {
+    emit('toast', err?.data?.error || 'Could not save. Try again.')
+  } finally {
+    isSaving.value = false
+  }
+}
+
+const setStatus = (status: string) => {
+  if (entry.value?.status === status) return
+  const changes: Record<string, any> = { status }
+  const total = entry.value?.total_episodes || detailedInfo.value?.total_episodes || 0
+  if (isTv.value && status === 'completed' && total) changes.episodes_watched = total
+  commit(changes, statusMessages[status] || 'Saved')
+}
+
+// A rating or a favorite means the title has been seen: a movie counts as
+// watched, a series as being watched, unless it already has a status.
+const seenStatus = () => entry.value?.status && entry.value.status !== 'plan_to_watch'
+  ? entry.value.status
+  : (isTv.value ? 'watching' : 'completed')
+
+const rate = (value: number) => {
+  if (!authStore.isAuth) {
+    requireSignIn()
+    return
+  }
+  const changes: Record<string, any> = { rating: value }
+  if (value > 0 && seenStatus() !== entry.value?.status) changes.status = seenStatus()
+  commit(changes, value > 0 ? `Rated ${value}/10` : 'Rating cleared')
+}
+
+const toggleFavorite = () => {
+  const favorite = !entry.value?.favorite
+  const changes: Record<string, any> = { favorite }
+  if (favorite && seenStatus() !== entry.value?.status) changes.status = seenStatus()
+  commit(changes, favorite ? 'Added to favorites' : 'Removed from favorites')
+}
+
+const remove = async () => {
+  const e = entry.value
+  if (!e || !confirm(`Remove "${activeItem.value.title || activeItem.value.name}" from your library? Its rating and progress go too.`)) return
+  isSaving.value = true
+  try {
+    await $fetch(useApiUrl(`/api/me/library/${e.id}`), { method: 'DELETE', headers: authHeaders() })
+    entry.value = null
+    emit('removed', { id: tmdbId.value, media_type: mediaType.value })
+    emit('toast', 'Removed from your library')
+  } catch (err: any) {
+    emit('toast', err?.data?.error || 'Could not remove it.')
+  } finally {
+    isSaving.value = false
+  }
 }
 
 // Episode numbers in the library count across seasons; specials (season 0) are left out.
@@ -141,11 +287,9 @@ const toggleEpisodeWatched = async (episode: number) => {
   if (!requireSignIn()) return
   const n = globalEpisode(selectedSeason.value, episode)
   const target = isEpisodeWatched(episode) ? Math.max(0, n - 1) : n
-  form.value.season_watched = selectedSeason.value
-  form.value.episodes_watched = target
 
   if (!entry.value?.id) {
-    await save('watching', target)
+    await commit({ status: 'watching', season_watched: selectedSeason.value, episodes_watched: target }, `Progress logged: S${selectedSeason.value} E${episode}`)
     return
   }
   try {
@@ -175,54 +319,6 @@ const fetchSeasonEpisodes = async (season: number) => {
   }
 }
 
-const save = async (statusOverride?: string, episodesOverride?: number) => {
-  if (!requireSignIn()) return
-  isSaving.value = true
-  const item = activeItem.value
-  const detail = detailedInfo.value || {}
-  try {
-    const payload = {
-      tmdb_id: tmdbId.value,
-      media_type: mediaType.value,
-      title: item.title || item.name,
-      overview: item.overview || '',
-      poster_path: item.poster_path || '',
-      backdrop_path: item.backdrop_path || '',
-      release_date: item.release_date || item.first_air_date || '',
-      vote_average: item.vote_average || 0,
-      director: detail.director || '',
-      cast: detail.cast || '',
-      total_seasons: detail.total_seasons || 0,
-      next_air_date: detail.next_air_date || '',
-      next_episode_name: detail.next_episode_name || '',
-      media_status: detail.media_status || '',
-      // A rated movie has been watched.
-      status: mediaType.value === 'movie' && form.value.rating > 0 ? 'completed' : (statusOverride || form.value.status),
-      rating: Math.min(10, Math.max(0, form.value.rating)),
-      favorite: form.value.favorite,
-      notes: form.value.notes,
-      season_watched: selectedSeason.value || form.value.season_watched,
-      episodes_watched: episodesOverride ?? form.value.episodes_watched,
-      total_episodes: form.value.total_episodes || detail.total_episodes || 0
-    }
-    const res: any = await $fetch(useApiUrl('/api/me/library'), {
-      method: 'POST',
-      headers: { Authorization: `Bearer ${authStore.token}` },
-      body: payload
-    })
-    if (res.data) {
-      entry.value = res.data
-      emit('saved', res.data)
-      emit('toast', form.value.favorite ? 'Added to favorites.' : `Added to watchlist: ${payload.title}`)
-    }
-  } catch (err: any) {
-    emit('toast', err?.data?.error || 'Failed to save to watchlist.')
-  } finally {
-    isSaving.value = false
-  }
-}
-
-const { getMyCollections, createCollection, addToCollection, removeFromCollection } = useApi()
 const pickerOpen = ref(false)
 const collections = ref<any[] | null>(null)
 const newName = ref('')
@@ -263,23 +359,23 @@ const newCollection = async () => {
 }
 
 onMounted(async () => {
+  $fetch<any>(useApiUrl('/api/watch-providers'), { params: { id: tmdbId.value, type: mediaType.value } })
+    .then((res) => { providers.value = res.available ? res.data : { link: '' } })
+    .catch(() => { providers.value = null })
   try {
     const detailRes: any = await $fetch(useApiUrl('/api/detail'), { params: { id: tmdbId.value, type: mediaType.value } })
     if (detailRes.data) {
       detailedInfo.value = detailRes.data
       activeItem.value = { ...activeItem.value, ...detailRes.data }
-      form.value.total_episodes = detailRes.data.total_episodes || 0
     }
     if (authStore.isAuth) {
       const check: any = await $fetch(useApiUrl(`/api/me/library/check/${tmdbId.value}`), {
         params: { type: mediaType.value },
-        headers: { Authorization: `Bearer ${authStore.token}` }
+        headers: authHeaders()
       }).catch(() => null)
       if (check?.in_watchlist && check.data) {
-        const d = check.data
-        entry.value = d
-        form.value = { ...form.value, status: d.status, rating: d.rating || 0, favorite: !!d.favorite, notes: d.notes || '', season_watched: d.season_watched || 1, episodes_watched: d.episodes_watched || 0 }
-        selectedSeason.value = d.season_watched || 1
+        entry.value = check.data
+        selectedSeason.value = check.data.season_watched || 1
       }
     }
     if (isTv.value) await fetchSeasonEpisodes(selectedSeason.value)
@@ -290,84 +386,133 @@ onMounted(async () => {
 </script>
 
 <style scoped>
-.quick-add-bar {
+.title-actions,
+.providers {
+  display: flex;
+  flex-direction: column;
+  gap: 12px;
   padding: 14px;
   border-radius: 10px;
   background: var(--bg-surface);
   border: 1px solid var(--border-subtle);
 }
 
-.quick-action-icon-row {
-  display: flex;
-  gap: 10px;
-  width: 100%;
+.providers {
+  margin-top: 12px;
+  gap: 8px;
 }
 
-.icon-action-btn {
-  flex: 1;
-  height: 42px;
-  border-radius: 8px;
+.status-group {
   display: flex;
-  align-items: center;
-  justify-content: center;
+  flex-wrap: wrap;
   gap: 6px;
-  font-weight: 700;
-  font-size: 0.85rem;
-  cursor: pointer;
-  transition: background 0.2s, border-color 0.2s, color 0.2s;
-  padding: 0 14px;
-  border: 1px solid var(--border-subtle);
 }
 
-.icon-action-btn.btn-primary-action {
-  background: rgba(244, 239, 230, 0.06);
-  color: var(--text-primary);
-  border-color: var(--border-medium);
-}
-
-.icon-action-btn.btn-primary-action:hover {
-  background: rgba(244, 239, 230, 0.12);
-}
-
-.icon-action-btn.btn-primary-action.in-watchlist {
-  background: var(--accent);
-  color: var(--accent-ink);
-  border-color: var(--accent);
-}
-
-.icon-action-btn.btn-primary-action.in-watchlist:hover {
-  background: var(--accent-hover);
-}
-
-.icon-action-btn.btn-secondary {
-  background: rgba(244, 239, 230, 0.05);
+.status-option {
+  flex: 1 1 auto;
+  padding: 8px 12px;
+  border-radius: 8px;
+  border: 1px solid var(--border-medium);
+  background: rgba(244, 239, 230, 0.04);
   color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 700;
+  cursor: pointer;
+  transition: background 0.15s, border-color 0.15s, color 0.15s;
 }
 
-.icon-action-btn.btn-secondary:hover {
-  background: rgba(244, 239, 230, 0.1);
+.status-option:hover:not(:disabled) {
+  border-color: var(--accent);
   color: var(--text-primary);
 }
 
-.icon-action-btn.btn-secondary.active {
-  background: var(--accent-subtle);
+.status-option.active {
+  background: var(--accent);
   border-color: var(--accent);
+  color: var(--accent-ink);
+}
+
+.status-option:disabled {
+  cursor: progress;
+}
+
+.line-label {
+  display: block;
+  margin-bottom: 4px;
+  color: var(--text-muted);
+  font-size: 0.75rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+}
+
+.secondary-line {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  gap: 8px;
+}
+
+.text-btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 6px;
+  padding: 4px 0;
+  background: none;
+  border: none;
+  color: var(--text-secondary);
+  font: inherit;
+  font-size: 0.85rem;
+  font-weight: 600;
+  cursor: pointer;
+}
+
+.text-btn svg {
+  width: 16px;
+  height: 16px;
+}
+
+.text-btn:hover:not(:disabled),
+.text-btn.on {
   color: var(--accent);
 }
 
-.action-svg {
-  width: 20px;
-  height: 20px;
+.text-btn.quiet:hover:not(:disabled) {
+  color: var(--accent-warning);
 }
 
-.rating-input-row {
-  margin-top: 12px;
-  padding-top: 10px;
-  border-top: 1px solid var(--border-subtle);
+.provider-row {
+  display: flex;
+  align-items: center;
+  flex-wrap: wrap;
+  gap: 8px;
+}
+
+.provider-kind {
+  width: 48px;
+  color: var(--text-secondary);
+  font-size: 0.8rem;
+}
+
+.provider img {
+  display: block;
+  width: 34px;
+  height: 34px;
+  border-radius: 8px;
+}
+
+.provider-none {
+  color: var(--text-secondary);
+  font-size: 0.85rem;
+}
+
+.provider-credit {
+  color: var(--text-muted);
+  font-size: 0.72rem;
 }
 
 .collection-picker {
-  margin-top: 12px;
   padding-top: 10px;
   border-top: 1px solid var(--border-subtle);
 }
