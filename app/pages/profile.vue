@@ -315,15 +315,9 @@ const hydrateForm = () => {
 }
 
 onMounted(async () => {
-
   hydrateForm()
-  try {
-    const res = await api.getMe()
-    authStore.setUser(res.data)
-    hydrateForm()
-  } catch (err) {
-    console.error(err)
-  }
+  await authStore.fetchUser()
+  hydrateForm()
 })
 
 const saveProfile = async () => {

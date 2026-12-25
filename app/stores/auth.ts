@@ -9,8 +9,7 @@ export const useAuthStore = defineStore('auth', () => {
 
   const isAuth = computed(() => !!token.value)
 
-  async function fetchUser() {
-    if (!token.value || !import.meta.client) return
+  async function loadUser() {
     try {
       const res: any = await $fetch(useApiUrl('/api/me'), {
         headers: { Authorization: `Bearer ${token.value}` }
@@ -28,6 +27,17 @@ export const useAuthStore = defineStore('auth', () => {
       }
       console.error('Failed to sync auth user profile:', e)
     }
+  }
+
+  // Callers that ask while a fetch is under way share it.
+  let userRequest: Promise<void> | null = null
+
+  function fetchUser(): Promise<void> {
+    if (!token.value || !import.meta.client) return Promise.resolve()
+    userRequest ??= loadUser().finally(() => {
+      userRequest = null
+    })
+    return userRequest
   }
 
   // Tokens last 72 hours. One that is more than half a day old is swapped for a

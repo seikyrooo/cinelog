@@ -155,10 +155,6 @@ export const useApi = () => {
     ? { Authorization: `Bearer ${auth.token}` }
     : undefined
 
-  const getMe = () => $fetch<{ success: boolean; data: ApiUser }>(useApiUrl('/api/me'), {
-    headers: authHeaders()
-  })
-
   const updateMe = (payload: ProfilePayload) => $fetch<{ message: string; data: ApiUser }>(useApiUrl('/api/me'), {
     method: 'PATCH',
     headers: authHeaders(),
@@ -460,7 +456,6 @@ export const useApi = () => {
     changePassword,
     deleteAccount,
     authHeaders,
-    getMe,
     updateMe,
     uploadAvatar,
     getStats,
