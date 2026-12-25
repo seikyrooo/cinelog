@@ -299,6 +299,11 @@ export const useApi = () => {
     body: { tmdb_id: item.id, media_type: item.media_type }
   })
 
+  const undoDismissRecommendation = (item: { id: number; media_type: string }) => $fetch(useApiUrl(`/api/me/recommendations/dismiss/${item.media_type}/${item.id}`), {
+    method: 'DELETE',
+    headers: authHeaders()
+  })
+
   const getStats = (year?: number) => $fetch<{ success: boolean; data: UserStats }>(useApiUrl('/api/me/stats'), {
     headers: authHeaders(),
     params: year ? { year } : undefined
@@ -438,6 +443,7 @@ export const useApi = () => {
     getPerson,
     getRecommendations,
     dismissRecommendation,
+    undoDismissRecommendation,
     getMyCollections,
     createCollection,
     updateCollection,

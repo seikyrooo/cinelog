@@ -479,12 +479,25 @@ const loadRecommendations = async () => {
   recommendationSeeds.value = res?.seeds || []
 }
 
+// The card leaves at once; undo, or a failed save, puts it back where it was.
 const dismissRecommendation = async (item: any) => {
-  recommendations.value = recommendations.value.filter((r) => !(r.id === item.id && r.media_type === item.media_type))
+  const at = recommendations.value.indexOf(item)
+  const putBack = () => {
+    if (!recommendations.value.includes(item)) recommendations.value.splice(Math.max(at, 0), 0, item)
+  }
+  recommendations.value = recommendations.value.filter((r) => r !== item)
+  const name = item.title || item.name
   try {
     await api.dismissRecommendation(item)
-    showToast(`You won't see ${item.title || item.name} here again.`)
+    showToast(`${name} won't be suggested again.`, async () => {
+      putBack()
+      await api.undoDismissRecommendation(item).catch(() => {
+        recommendations.value = recommendations.value.filter((r) => r !== item)
+        showToast(`Could not bring back ${name}. Try again.`)
+      })
+    })
   } catch {
+    putBack()
     showToast('Could not save that. Try again.')
   }
 }
