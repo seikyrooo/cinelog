@@ -2,8 +2,11 @@ package controllers
 
 import (
 	"encoding/json"
+	"errors"
 	"io"
+	"net/http"
 	"net/http/httptest"
+	"strings"
 	"testing"
 
 	"github.com/gofiber/fiber/v2"
@@ -58,5 +61,30 @@ func TestPersonFilmography(t *testing.T) {
 
 	if res, _ := app.Test(httptest.NewRequest("GET", "/person?id=abc", nil)); res.StatusCode != 400 {
 		t.Errorf("bad id: %d", res.StatusCode)
+	}
+}
+
+func TestPersonTellsMissingFromUnreachable(t *testing.T) {
+	resetCache()
+	t.Cleanup(resetCache)
+	original := tmdbHttpClient.Transport
+	tmdbHttpClient.Transport = roundTripFunc(func(r *http.Request) (*http.Response, error) {
+		switch r.URL.Path {
+		case "/3/person/1":
+			return &http.Response{StatusCode: http.StatusNotFound, Body: io.NopCloser(strings.NewReader(`{"success":false}`))}, nil
+		case "/3/person/2":
+			return &http.Response{StatusCode: http.StatusServiceUnavailable, Body: io.NopCloser(strings.NewReader(""))}, nil
+		}
+		return nil, errors.New("connection refused")
+	})
+	t.Cleanup(func() { tmdbHttpClient.Transport = original })
+
+	app := fiber.New()
+	app.Get("/person", GetPerson)
+	for id, want := range map[string]int{"1": 404, "2": 502, "3": 502} {
+		res, err := app.Test(httptest.NewRequest("GET", "/person?id="+id, nil))
+		if err != nil || res.StatusCode != want {
+			t.Errorf("person %s: status %v, want %d (err %v)", id, res.StatusCode, want, err)
+		}
 	}
 }

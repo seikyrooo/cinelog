@@ -1,6 +1,7 @@
 package controllers
 
 import (
+	"errors"
 	"fmt"
 	"net/url"
 	"sort"
@@ -150,8 +151,12 @@ func GetPerson(c *fiber.Ctx) error {
 		return c.JSON(fiber.Map{"success": true, "data": cached})
 	}
 	var p tmdbPerson
-	if err := tmdbGet(fmt.Sprintf("/person/%d", id), url.Values{"append_to_response": {"combined_credits"}}, &p); err != nil || p.ID == 0 {
+	err := tmdbGet(fmt.Sprintf("/person/%d", id), url.Values{"append_to_response": {"combined_credits"}}, &p)
+	if errors.Is(err, errTMDBNotFound) || (err == nil && p.ID == 0) {
 		return c.Status(404).JSON(fiber.Map{"error": "Person not found"})
+	}
+	if err != nil {
+		return c.Status(502).JSON(fiber.Map{"error": "TMDB did not answer. Try again in a moment."})
 	}
 	data := fiber.Map{
 		"id":                   p.ID,

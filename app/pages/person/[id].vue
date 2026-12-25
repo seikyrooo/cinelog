@@ -9,9 +9,11 @@
       </div>
     </div>
 
+    <LoadFailed v-else-if="loadFailed" title="Could not load this person" @retry="load" />
+
     <div v-else-if="!person" class="missing">
       <h1>Person not found</h1>
-      <p>TMDB has no one under this link, or it could not be reached.</p>
+      <p>TMDB has no one under this link.</p>
       <NuxtLink to="/" class="btn-secondary">Back to Explore</NuxtLink>
     </div>
 
@@ -137,6 +139,7 @@ const setAmbient = useAmbient()
 
 const person = ref<Person | null>(null)
 const loading = ref(true)
+const loadFailed = ref(false)
 const bioOpen = ref(false)
 const dept = ref('')
 const type = ref<'all' | 'movie' | 'tv'>('all')
@@ -238,6 +241,7 @@ const quickAdd = async (c: any) => {
 
 const load = async () => {
   loading.value = true
+  loadFailed.value = false
   person.value = null
   bioOpen.value = false
   try {
@@ -246,8 +250,11 @@ const load = async () => {
     const lead = knownFor.value.find((c) => c.backdrop_path)
     const photo = person.value.profile_path
     setAmbient(lead ? `https://image.tmdb.org/t/p/w300${lead.backdrop_path}` : photo ? `https://image.tmdb.org/t/p/w185${photo}` : '')
-  } catch {
-    person.value = null
+  } catch (err: any) {
+    // 404 and 400 mean there is no such person; anything else is TMDB or the
+    // connection failing, which a retry can fix.
+    const status = err?.statusCode ?? err?.status
+    loadFailed.value = status !== 404 && status !== 400
   } finally {
     loading.value = false
   }
