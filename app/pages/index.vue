@@ -113,7 +113,8 @@
           @click="openSaveModal(item)"
           role="button"
           tabindex="0"
-          @keyup.enter="openSaveModal(item)"
+          @keydown.enter.self="openSaveModal(item)"
+          @keydown.space.self.prevent="openSaveModal(item)"
         >
           <div class="poster-wrapper">
             <img 
@@ -123,7 +124,7 @@
               @error="onImageError"
             />
             <span :class="['badge', item.media_type === 'tv' ? 'badge-tv' : 'badge-movie', 'type-badge']">
-              {{ item.media_type === 'tv' ? 'TV' : 'Movie' }}
+              {{ item.media_type === 'tv' ? 'Series' : 'Movie' }}
             </span>
             <span v-if="item.vote_average" class="rating-badge">
               <svg class="icon-star-gold" viewBox="0 0 24 24" fill="currentColor">

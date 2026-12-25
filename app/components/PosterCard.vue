@@ -5,11 +5,12 @@
     tabindex="0"
     :aria-label="name"
     @click="emit('open', item)"
-    @keyup.enter="emit('open', item)"
+    @keydown.enter.self="emit('open', item)"
+    @keydown.space.self.prevent="emit('open', item)"
   >
     <div class="poster-frame">
       <img :src="getPosterUrl(item)" :alt="name" class="poster-img" loading="lazy" @error="onImageError" />
-      <span :class="['badge', isTv ? 'badge-tv' : 'badge-movie', 'poster-type']">{{ isTv ? 'TV' : 'Movie' }}</span>
+      <span :class="['badge', isTv ? 'badge-tv' : 'badge-movie', 'poster-type']">{{ isTv ? 'Series' : 'Movie' }}</span>
       <span v-if="item.vote_average" class="poster-score">★ {{ Number(item.vote_average).toFixed(1) }}</span>
       <span v-if="entry" :class="['status-pill', entry.status]">{{ entryLabel(entry) }}</span>
       <button
@@ -18,7 +19,6 @@
         :aria-label="`Save ${name} to Want to watch`"
         title="Save to Want to watch"
         @click.stop="emit('add', item)"
-        @keyup.enter.stop
       >
         <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><line x1="12" y1="5" x2="12" y2="19" /><line x1="5" y1="12" x2="19" y2="12" /></svg>
       </button>
