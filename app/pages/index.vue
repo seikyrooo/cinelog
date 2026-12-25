@@ -7,6 +7,7 @@
       @open="openSaveModal"
       @add="quickAddToWatchlist"
     />
+    <div v-else-if="shelvesLoading && !isSearchMode" class="sk spotlight-placeholder" aria-hidden="true"></div>
 
     <ContinueWatching
       v-if="authStore.isAuth && !isSearchMode && upNext.length"
@@ -175,10 +176,14 @@
 
     <div v-else class="discovery-container">
       
+      <LoadFailed v-if="feedsState === 'failed'" title="Could not load titles from TMDB" @retry="loadDiscoveryFeeds" />
+
       <TitleShelf
+        v-if="shelvesLoading || trendingList.length"
         id="shelf-trending"
         title="Trending now"
         subtitle="Movies and shows getting the most attention on TMDB this week"
+        :loading="shelvesLoading"
         :items="unsaved(trendingList)"
         :status-of="library.statusOf"
         :quick-add="authStore.isAuth"
@@ -210,9 +215,11 @@
       </TitleShelf>
 
       <TitleShelf
+        v-if="shelvesLoading || popularMovies.length"
         id="shelf-movies"
         title="Popular movies"
         subtitle="Most popular on TMDB right now"
+        :loading="shelvesLoading"
         :items="unsaved(popularMovies)"
         :status-of="library.statusOf"
         :quick-add="authStore.isAuth"
@@ -221,9 +228,11 @@
       />
 
       <TitleShelf
+        v-if="shelvesLoading || popularShows.length"
         id="shelf-tv"
         title="Popular series"
         subtitle="Most popular shows on TMDB right now"
+        :loading="shelvesLoading"
         :items="unsaved(popularShows)"
         :status-of="library.statusOf"
         :quick-add="authStore.isAuth"
@@ -242,9 +251,11 @@
       </TitleShelf>
 
       <TitleShelf
+        v-if="shelvesLoading || topRatedList.length"
         id="shelf-toprated"
         title="Top rated"
         subtitle="Highest TMDB user scores"
+        :loading="shelvesLoading"
         :items="unsaved(topRatedList)"
         :status-of="library.statusOf"
         :quick-add="authStore.isAuth"
@@ -284,107 +295,21 @@ const searchSort = ref<'relevant' | 'popular' | 'newest'>('relevant')
 const searchedFor = ref('')
 const searchFailed = ref(false)
 
-// Shown until the first TMDB response arrives
-const DEFAULT_TRENDING = [
-  {
-    id: 66732,
-    title: 'Stranger Things',
-    name: 'Stranger Things',
-    media_type: 'tv',
-    overview: 'When a young boy vanishes, a small town uncovers a mystery involving secret experiments, terrifying supernatural forces, and one strange little girl.',
-    poster_path: '/uOOtwVbSr4QDjAGIifLDwpb2Pdl.jpg',
-    backdrop_path: '/56v2KjBlU4XaOv9rVYEQypROD7P.jpg',
-    vote_average: 8.6,
-    first_air_date: '2016-07-15'
-  },
-  {
-    id: 872585,
-    title: 'Oppenheimer',
-    name: 'Oppenheimer',
-    media_type: 'movie',
-    overview: 'The story of J. Robert Oppenheimer’s role in the development of the atomic bomb during World War II.',
-    poster_path: '/8Gxv8gSFCU0XGDykEGv7zR1n2ua.jpg',
-    backdrop_path: '/neeNHeXjMF5fXoCJRsOmkNGC7q.jpg',
-    vote_average: 8.1,
-    release_date: '2023-07-19'
-  },
-  {
-    id: 100088,
-    title: 'The Last of Us',
-    name: 'The Last of Us',
-    media_type: 'tv',
-    overview: 'Twenty years after modern civilization has been destroyed, Joel, a hardened survivor, is hired to smuggle Ellie, a 14-year-old girl, out of an oppressive quarantine zone.',
-    poster_path: '/dmo6TYuuJgaYinXBPjrgG9mB5od.jpg',
-    backdrop_path: '/lY2DhbA7Hy44fAKddr06UrXWWaQ.jpg',
-    vote_average: 8.6,
-    first_air_date: '2023-01-15'
-  },
-  {
-    id: 693134,
-    title: 'Dune: Part Two',
-    name: 'Dune: Part Two',
-    media_type: 'movie',
-    overview: 'Follow the mythic journey of Paul Atreides as he unites with Chani and the Fremen while on a path of revenge against the conspirators who destroyed his family.',
-    poster_path: '/6izwz7rsy95ARzTR3poZ8H6c5pp.jpg',
-    backdrop_path: '/eZ239CUp1d6OryZEBPnO2n87gMG.jpg',
-    vote_average: 8.2,
-    release_date: '2024-02-27'
-  },
-  {
-    id: 94605,
-    title: 'Arcane',
-    name: 'Arcane',
-    media_type: 'tv',
-    overview: 'Amid the stark discord of twin cities Piltover and Zaun, two sisters fight on rival sides of a war between magic technologies and clashing convictions.',
-    poster_path: '/fqldf2t8ztc9aiwn3k6mlX3tvRT.jpg',
-    backdrop_path: '/q8eejQcg1bAqImEV8jh8RtBD4uH.jpg',
-    vote_average: 8.8,
-    first_air_date: '2021-11-06'
-  },
-  {
-    id: 157336,
-    title: 'Interstellar',
-    name: 'Interstellar',
-    media_type: 'movie',
-    overview: 'The adventures of a group of explorers who make use of a newly discovered wormhole to surpass the limitations on human space travel and conquer the vast distances involved in an interstellar voyage.',
-    poster_path: '/yQvGrMoipbRoddT0ZR8tPoR7NfX.jpg',
-    backdrop_path: '/5XNQBqnBwPA9yT0jZ0p3s8bbLh0.jpg',
-    vote_average: 8.4,
-    release_date: '2014-11-05'
-  },
-  {
-    id: 76479,
-    title: 'The Boys',
-    name: 'The Boys',
-    media_type: 'tv',
-    overview: 'A fun and irreverent take on what happens when superheroes, who are as popular as celebrities, as influential as politicians and as revered as gods, abuse their superpowers rather than use them for good.',
-    poster_path: '/in1R2dDc421JxsoRWaIIAqVI2KE.jpg',
-    backdrop_path: '/n6vVs6z8obNbExdD3QHTr4Utu1Z.jpg',
-    vote_average: 8.5,
-    first_air_date: '2019-07-26'
-  },
-  {
-    id: 27205,
-    title: 'Inception',
-    name: 'Inception',
-    media_type: 'movie',
-    overview: 'Cobb, a skilled thief who commits corporate espionage by infiltrating the subconscious of his targets is offered a chance to regain his old life as payment for a task considered to be impossible: "inception".',
-    poster_path: '/xlaY2zyzMfkhk0HSC5VUwzoZPU1.jpg',
-    backdrop_path: '/8ZTVqvKDQ8emSGUEMjsS4yHAwrp.jpg',
-    vote_average: 8.4,
-    release_date: '2010-07-15'
-  }
-]
-
-const trendingList = ref<any[]>([...DEFAULT_TRENDING])
-const popularMovies = ref<any[]>([...DEFAULT_TRENDING.filter(m => m.media_type === 'movie')])
-const popularShows = ref<any[]>([...DEFAULT_TRENDING.filter(m => m.media_type === 'tv')])
-const topRatedList = ref<any[]>([...DEFAULT_TRENDING])
+const trendingList = ref<any[]>([])
+const popularMovies = ref<any[]>([])
+const popularShows = ref<any[]>([])
+const topRatedList = ref<any[]>([])
+const feedsState = ref<'loading' | 'ready' | 'failed'>('loading')
 // Titles already in the library when the page loaded stay out of the shelves
 // and the spotlight; ones saved during this visit stay, showing their status.
 const savedAtLoad = ref(new Set<string>())
+const libraryReady = ref(false)
 const unsaved = (items: any[]) => items.filter((i) => !savedAtLoad.value.has(`${i.media_type}:${i.id}`))
+// Placeholders hold the spotlight and the shelves until both the titles and
+// the library are in, so nothing shows only to be swapped out a moment later.
+const shelvesLoading = computed(() => feedsState.value !== 'failed' && (feedsState.value === 'loading' || !libraryReady.value))
 const featuredShow = computed(() => {
+  if (shelvesLoading.value) return null
   const pool = unsaved(trendingList.value)
   return pool.find((item: any) => item.backdrop_path) || pool[0] || null
 })
@@ -528,9 +453,13 @@ const loadLibrary = async () => {
     savedAtLoad.value = new Set(userLibrary.value.map((e: any) => `${e.movie?.media_type}:${e.movie?.tmdb_id}`))
   }
   // What another page already loaded hides saved titles at once; the fresh copy follows.
-  if (userLibrary.value.length) markSaved()
+  if (userLibrary.value.length) {
+    markSaved()
+    libraryReady.value = true
+  }
   await library.load()
   markSaved()
+  libraryReady.value = true
 }
 
 const isInWatchlist = (item: any) => !!library.statusOf(item)
@@ -584,25 +513,24 @@ const quickToggleFavorite = async (item: any) => {
   }
 }
 
+// The four TMDB shelves load together. The API answers with an empty list
+// when TMDB does not respond, so a shelf with nothing in it stays out, and
+// when all four come back empty the page says so instead of showing nothing.
 const loadDiscoveryFeeds = async () => {
-  try {
-    const [trendingRes, popMoviesRes, popShowsRes, topRatedRes]: any[] = await Promise.all([
-      $fetch(useApiUrl('/api/trending'), { params: { type: 'all', time: 'week' } }).catch(() => ({ data: [] })),
-      $fetch(useApiUrl('/api/discover'), { params: { type: 'movie', sort: 'popularity.desc' } }).catch(() => ({ data: [] })),
-      $fetch(useApiUrl('/api/discover'), { params: { type: 'tv', sort: 'popularity.desc' } }).catch(() => ({ data: [] })),
-      $fetch(useApiUrl('/api/discover'), { params: { type: 'movie', sort: 'vote_average.desc' } }).catch(() => ({ data: [] }))
-    ])
-
-    if (trendingRes?.data?.length > 0) trendingList.value = trendingRes.data
-    if (popMoviesRes?.data?.length > 0) popularMovies.value = popMoviesRes.data
-    if (popShowsRes?.data?.length > 0) popularShows.value = popShowsRes.data
-    if (topRatedRes?.data?.length > 0) topRatedList.value = topRatedRes.data
-
-    if (trendingList.value.length > 0) {
-    }
-  } catch (err) {
-    console.error('Failed to load discovery feeds', err)
-  }
+  feedsState.value = 'loading'
+  const titles = (path: string, params: Record<string, string>) =>
+    $fetch<any>(useApiUrl(path), { params }).then((res) => res?.data || [], () => [])
+  const [trending, movies, shows, topRated] = await Promise.all([
+    titles('/api/trending', { type: 'all', time: 'week' }),
+    titles('/api/discover', { type: 'movie', sort: 'popularity.desc' }),
+    titles('/api/discover', { type: 'tv', sort: 'popularity.desc' }),
+    titles('/api/discover', { type: 'movie', sort: 'vote_average.desc' })
+  ])
+  trendingList.value = trending
+  popularMovies.value = movies
+  popularShows.value = shows
+  topRatedList.value = topRated
+  feedsState.value = [trending, movies, shows, topRated].some((list) => list.length) ? 'ready' : 'failed'
 }
 
 // The search lives in the address (?q=…&type=…&sort=…), so a reload, a shared
@@ -698,6 +626,18 @@ const openSaveModal = (item: any) => {
   display: flex;
   flex-direction: column;
   gap: 36px;
+}
+
+/* Same footprint as the spotlight, so the page does not jump when it arrives. */
+.spotlight-placeholder {
+  min-height: 460px;
+  border-radius: 22px;
+}
+
+@media (max-width: 768px) {
+  .spotlight-placeholder {
+    min-height: 380px;
+  }
 }
 
 .icon-inline {

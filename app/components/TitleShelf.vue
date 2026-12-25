@@ -17,8 +17,17 @@
       </div>
     </div>
 
-    <div ref="track" :class="['shelf-track', { wide }]">
-      <slot>
+    <div ref="track" :class="['shelf-track', { wide }]" :aria-busy="loading || undefined">
+      <template v-if="loading">
+        <div v-for="n in 8" :key="n" class="shelf-placeholder" aria-hidden="true">
+          <div class="sk shelf-placeholder-poster"></div>
+          <div class="shelf-placeholder-info">
+            <div class="sk shelf-placeholder-line"></div>
+            <div class="sk shelf-placeholder-line short"></div>
+          </div>
+        </div>
+      </template>
+      <slot v-else>
         <PosterCard
           v-for="item in items"
           :key="`${item.media_type}-${item.id}`"
@@ -44,6 +53,7 @@ defineProps<{
   statusOf?: (item: any) => any
   wide?: boolean
   quickAdd?: boolean
+  loading?: boolean
 }>()
 const emit = defineEmits<{ open: [item: any]; add: [item: any] }>()
 
@@ -136,6 +146,34 @@ const scroll = (direction: number) => {
 
 .shelf-track.wide > :deep(*) {
   flex-basis: 300px;
+}
+
+/* Shaped like a poster card while the titles load. */
+.shelf-placeholder {
+  border-radius: 10px;
+  overflow: hidden;
+  background: var(--bg-surface);
+  border: 1px solid var(--border-subtle);
+}
+
+.shelf-placeholder-poster {
+  aspect-ratio: 2 / 3;
+  border-radius: 0;
+}
+
+.shelf-placeholder-info {
+  display: flex;
+  flex-direction: column;
+  gap: 7px;
+  padding: 12px;
+}
+
+.shelf-placeholder-line {
+  height: 12px;
+}
+
+.shelf-placeholder-line.short {
+  width: 45%;
 }
 
 @media (max-width: 768px) {
