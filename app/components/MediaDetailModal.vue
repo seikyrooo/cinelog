@@ -97,6 +97,11 @@
               <span>Loading season {{ selectedSeason }}…</span>
             </div>
 
+            <div v-else-if="episodesFailed" class="loading-state" role="alert">
+              <span>Could not load season {{ selectedSeason }}.</span>
+              <button type="button" class="btn-secondary" @click="emit('select-season', selectedSeason)">Try again</button>
+            </div>
+
             <div v-else class="episodes-list">
               <div
                 v-for="eps in episodes"
@@ -165,6 +170,7 @@ const props = withDefaults(defineProps<{
   selectedSeason: number
   episodes: any[]
   loadingEpisodes: boolean
+  episodesFailed?: boolean
   watchedCount?: number | null
   isEpisodeWatched: (episodeNumber: number) => boolean
   detail?: any

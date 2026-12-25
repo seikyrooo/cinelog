@@ -11,6 +11,7 @@
     :selected-season="selectedSeason"
     :episodes="episodesList"
     :loading-episodes="isLoadingEpisodes"
+    :episodes-failed="episodesFailed"
     :watched-count="entry ? entry.episodes_watched : null"
     :is-episode-watched="isEpisodeWatched"
     :detail="detailedInfo"
@@ -151,6 +152,7 @@ const detailedInfo = ref<any>(null)
 const selectedSeason = ref(1)
 const episodesList = ref<any[]>([])
 const isLoadingEpisodes = ref(false)
+const episodesFailed = ref(false)
 const entry = ref<any>(null)
 const filmSeries = ref<{ name: string; parts: any[] } | null>(null)
 const providers = ref<any>(null)
@@ -400,16 +402,23 @@ const toggleEpisodeWatched = async (episode: number) => {
   }
 }
 
+// Season chips can be clicked faster than TMDB answers; only the season
+// picked last may fill the list.
+let seasonRun = 0
 const fetchSeasonEpisodes = async (season: number) => {
+  const run = ++seasonRun
   selectedSeason.value = season
   isLoadingEpisodes.value = true
+  episodesFailed.value = false
   try {
     const res: any = await $fetch(useApiUrl('/api/tv/season'), { params: { id: tmdbId.value, season } })
-    episodesList.value = res.data || []
+    if (run === seasonRun) episodesList.value = res.data || []
   } catch {
+    if (run !== seasonRun) return
     episodesList.value = []
+    episodesFailed.value = true
   } finally {
-    isLoadingEpisodes.value = false
+    if (run === seasonRun) isLoadingEpisodes.value = false
   }
 }
 
@@ -456,32 +465,33 @@ onMounted(async () => {
   $fetch<any>(useApiUrl('/api/watch-providers'), { params: { id: tmdbId.value, type: mediaType.value } })
     .then((res) => { providers.value = res.available ? res.data : { link: '' } })
     .catch(() => { providers.value = null })
-  try {
-    const detailRes: any = await $fetch(useApiUrl('/api/detail'), { params: { id: tmdbId.value, type: mediaType.value } })
-    if (detailRes.data) {
-      detailedInfo.value = detailRes.data
-      activeItem.value = { ...activeItem.value, ...detailRes.data }
-      const seriesId = detailRes.data.collection?.id
-      if (seriesId) {
-        $fetch<any>(useApiUrl('/api/movie/collection'), { params: { id: seriesId } })
-          .then((res) => { filmSeries.value = res.data })
-          .catch(() => null)
-      }
+  // The TMDB details and the library entry load side by side. Without the
+  // details the dialog still has what the card knew; the library entry must
+  // never be skipped, or a saved title would look unsaved.
+  const [detailRes, check]: any[] = await Promise.all([
+    $fetch(useApiUrl('/api/detail'), { params: { id: tmdbId.value, type: mediaType.value } }).catch(() => null),
+    authStore.isAuth
+      ? $fetch(useApiUrl(`/api/me/library/check/${tmdbId.value}`), {
+          params: { type: mediaType.value },
+          headers: authHeaders()
+        }).catch(() => null)
+      : null
+  ])
+  if (detailRes?.data) {
+    detailedInfo.value = detailRes.data
+    activeItem.value = { ...activeItem.value, ...detailRes.data }
+    const seriesId = detailRes.data.collection?.id
+    if (seriesId) {
+      $fetch<any>(useApiUrl('/api/movie/collection'), { params: { id: seriesId } })
+        .then((res) => { filmSeries.value = res.data })
+        .catch(() => null)
     }
-    if (authStore.isAuth) {
-      const check: any = await $fetch(useApiUrl(`/api/me/library/check/${tmdbId.value}`), {
-        params: { type: mediaType.value },
-        headers: authHeaders()
-      }).catch(() => null)
-      if (check?.in_watchlist && check.data) {
-        entry.value = check.data
-        selectedSeason.value = check.data.season_watched || 1
-      }
-    }
-    if (isTv.value) await fetchSeasonEpisodes(selectedSeason.value)
-  } catch {
-    // The parts that loaded still show; the rest stays empty.
   }
+  if (check?.in_watchlist && check.data) {
+    entry.value = check.data
+    selectedSeason.value = check.data.season_watched || 1
+  }
+  if (isTv.value) await fetchSeasonEpisodes(selectedSeason.value)
 })
 </script>
 
