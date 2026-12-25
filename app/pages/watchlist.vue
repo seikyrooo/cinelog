@@ -1,5 +1,6 @@
 <template>
   <div class="library-page">
+    <h1 class="visually-hidden">Library</h1>
 
     <div v-lens class="mode-switcher glass" role="tablist" aria-label="Library">
       <button
@@ -55,6 +56,7 @@
       </div>
 
       <template v-if="current">
+        <h2 class="visually-hidden">{{ current.title }}</h2>
         <p v-if="current.hint" class="section-hint">{{ current.hint }}</p>
         <div v-if="tab === 'tv'" class="show-stack">
           <ShowCard
@@ -415,15 +417,6 @@ onMounted(() => {
 
 .list-sort option {
   background: var(--bg-surface);
-}
-
-.visually-hidden {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip-path: inset(50%);
-  white-space: nowrap;
 }
 
 .list-chips {

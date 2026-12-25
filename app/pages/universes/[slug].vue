@@ -34,6 +34,7 @@
         </button>
       </div>
 
+      <h2 class="visually-hidden">Titles</h2>
       <div class="poster-grid">
         <PosterCard
           v-for="item in shown"

@@ -7,7 +7,7 @@
       </template>
     </div>
     <div class="collection-info">
-      <h3>{{ collection.name }}</h3>
+      <h2>{{ collection.name }}</h2>
       <p>
         {{ collection.count }} {{ collection.count === 1 ? 'title' : 'titles' }}
         <span v-if="showVisibility && !collection.is_public"> · Private</span>
@@ -70,7 +70,7 @@ const tiles = computed(() => {
   min-width: 0;
 }
 
-.collection-info h3 {
+.collection-info h2 {
   font-size: 0.95rem;
   font-weight: 700;
   white-space: nowrap;

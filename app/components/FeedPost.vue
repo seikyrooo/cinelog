@@ -29,7 +29,7 @@
 
       <div class="post-head">
         <div class="post-title">
-          <h3><button class="title-link" @click="emit('open')">{{ post.movie?.title }}</button></h3>
+          <h2><button class="title-link" @click="emit('open')">{{ post.movie?.title }}</button></h2>
           <p class="post-meta">
             {{ formatYear(post.movie?.release_date || post.movie?.first_air_date) }} · {{ post.movie?.media_type === 'tv' ? 'Series' : 'Movie' }}
           </p>
@@ -370,7 +370,7 @@ const deleteComment = async (id: number) => {
   gap: 16px;
 }
 
-.post-title h3 {
+.post-title h2 {
   font-size: 1.35rem;
   line-height: 1.15;
   letter-spacing: -0.02em;
@@ -634,7 +634,7 @@ const deleteComment = async (id: number) => {
     gap: 8px;
   }
 
-  .post-title h3 {
+  .post-title h2 {
     font-size: 1.15rem;
   }
 

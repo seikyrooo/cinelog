@@ -78,7 +78,7 @@
               <span class="bar-label">{{ m.short }}</span>
             </div>
           </div>
-          <table class="sr-only">
+          <table class="visually-hidden">
             <caption>Titles finished per month</caption>
             <tr v-for="m in months" :key="m.key"><th scope="row">{{ m.long }}</th><td>{{ m.count }}</td></tr>
           </table>
@@ -102,7 +102,7 @@
               <span class="bar-label">{{ i + 1 }}</span>
             </div>
           </div>
-          <table class="sr-only">
+          <table class="visually-hidden">
             <caption>Number of titles per rating</caption>
             <tr v-for="(n, i) in stats.rating_distribution" :key="i"><th scope="row">{{ i + 1 }}</th><td>{{ n }}</td></tr>
           </table>
@@ -510,15 +510,6 @@ onMounted(() => {
   font-size: 0.82rem;
   color: var(--text-muted);
   max-width: 62ch;
-}
-
-.sr-only {
-  position: absolute;
-  width: 1px;
-  height: 1px;
-  overflow: hidden;
-  clip: rect(0 0 0 0);
-  white-space: nowrap;
 }
 
 @media (max-width: 760px) {

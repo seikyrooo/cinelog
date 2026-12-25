@@ -397,6 +397,16 @@ input:focus, textarea:focus, select:focus {
 }
 
 
+/* Read by screen readers, not shown. */
+.visually-hidden {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+}
+
 /* Keyboard focus */
 :focus-visible {
   outline: 2px solid var(--accent);

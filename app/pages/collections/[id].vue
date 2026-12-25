@@ -35,6 +35,7 @@
         </div>
       </form>
 
+      <h2 class="visually-hidden">Titles</h2>
       <div v-if="!col.items.length" class="state">
         Nothing here yet. Open any title and use "Add to a collection".
       </div>
