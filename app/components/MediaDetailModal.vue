@@ -104,13 +104,13 @@
                 :class="['episode-item', 'surface', { watched: isEpisodeWatched(eps.episode_number) }]"
               >
                 <div class="eps-banner-wrapper">
-                  <img :src="stillUrl(eps.still_path)" :alt="eps.name" class="eps-still-img" loading="lazy" @error="onStillError" />
+                  <img :src="stillUrl(eps.still_path)" alt="" class="eps-still-img" loading="lazy" @error="onStillError" />
                   <span class="eps-num-badge">E{{ eps.episode_number }}</span>
                 </div>
 
                 <div class="eps-info">
                   <div class="eps-header">
-                    <h4 class="eps-name">{{ eps.name }}</h4>
+                    <h4 class="eps-name" :title="eps.name">{{ eps.name }}</h4>
                     <span v-if="eps.air_date" class="eps-date">Aired {{ eps.air_date }}</span>
                   </div>
                   <p v-if="eps.overview" class="eps-overview">{{ eps.overview }}</p>
@@ -427,9 +427,10 @@ onBeforeUnmount(() => {
 }
 
 .eps-name {
+  max-width: 100%;
   font-size: 0.86rem;
   font-weight: 700;
-  color: #ffffff;
+  color: var(--text-primary);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
