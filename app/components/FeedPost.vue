@@ -152,6 +152,7 @@ const toggleLike = async () => {
   } catch {
     post.is_liked = was
     post.likes_count = Math.max(0, (post.likes_count || 0) + (was ? 1 : -1))
+    showToast(was ? 'Could not take the like back. Try again.' : 'Could not like that. Try again.')
   } finally {
     liking = false
   }
