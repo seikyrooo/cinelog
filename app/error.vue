@@ -1,107 +1,112 @@
 <template>
-  <div class="error-page-wrapper">
-    <div class="error-card glass-card animate-fade-in">
-      <div class="error-badge">{{ error?.statusCode || 500 }}</div>
-      <h1 class="error-title">{{ errorTitle }}</h1>
-      <p class="error-desc">{{ errorDescription }}</p>
-      
-      <div class="error-actions">
-        <button class="btn-primary" @click="handleClearError">
-          Back to Explore
-        </button>
-        <button class="btn-secondary" @click="reloadPage">
-          Refresh Page
-        </button>
+  <main class="error-page">
+    <a href="/" class="brand" aria-label="Cinelog home" @click.prevent="goHome">
+      <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 7a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2v2.5a2.5 2.5 0 0 0 0 5V17a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-2.5a2.5 2.5 0 0 0 0-5z"></path>
+        <line x1="14" y1="5" x2="14" y2="19" stroke-dasharray="2 2.5"></line>
+      </svg>
+      <span>Cine<em>log</em></span>
+    </a>
+
+    <section class="error-body">
+      <p class="code">{{ code }}</p>
+      <h1>{{ notFound ? 'This page does not exist' : 'Something went wrong' }}</h1>
+      <p class="desc">
+        {{ notFound ? 'The link may be old, or the address has a typo.' : 'This page hit an error while loading. Reloading usually fixes it.' }}
+      </p>
+      <div class="actions">
+        <button class="btn-primary" @click="goHome">Back to Explore</button>
+        <button v-if="!notFound" class="btn-secondary" @click="reload">Reload</button>
       </div>
-    </div>
-  </div>
+    </section>
+  </main>
 </template>
 
 <script setup lang="ts">
-import { computed } from 'vue'
+// Nuxt shows this in place of the whole app, so it carries its own brand mark
+// and a way home.
+const props = defineProps<{ error: { statusCode?: number } }>()
 
-const props = defineProps({
-  error: {
-    type: Object,
-    default: () => ({ statusCode: 500, message: 'An unexpected error occurred.' })
-  }
-})
+const code = computed(() => props.error?.statusCode || 500)
+const notFound = computed(() => code.value === 404)
 
-const errorTitle = computed(() => {
-  if (props.error?.statusCode === 404) return 'Lost Your Way?'
-  return 'Something Went Wrong'
-})
+useHead(() => ({ title: `${notFound.value ? 'Not found' : 'Error'} · Cinelog` }))
 
-const errorDescription = computed(() => {
-  if (props.error?.statusCode === 404) {
-    return "We couldn't find the page you were looking for. Let's get you back to browsing movies and TV series."
-  }
-  return props.error?.message || "An unexpected error occurred while loading this page. Please try refreshing or return to explore."
-})
-
-const handleClearError = () => {
-  clearError({ redirect: '/' })
-}
-
-const reloadPage = () => {
-  if (typeof window !== 'undefined') {
-    window.location.reload()
-  }
-}
+const goHome = () => clearError({ redirect: '/' })
+const reload = () => window.location.reload()
 </script>
 
 <style scoped>
-.error-page-wrapper {
-  min-height: 80vh;
+.error-page {
   display: flex;
+  flex-direction: column;
+  min-height: 100vh;
+  min-height: 100dvh;
+  padding: 24px;
+}
+
+.brand {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  align-self: flex-start;
+  color: var(--text-primary);
+  font-family: var(--font-heading);
+  font-size: 1.3rem;
+  font-weight: 800;
+  letter-spacing: -0.03em;
+  text-decoration: none;
+}
+
+.brand svg {
+  width: 22px;
+  height: 22px;
+  color: var(--accent);
+}
+
+.brand em {
+  font-style: normal;
+  font-weight: 500;
+  color: var(--accent);
+}
+
+.error-body {
+  flex: 1;
+  display: flex;
+  flex-direction: column;
   align-items: center;
   justify-content: center;
-  padding: 32px 16px;
-}
-
-.error-card {
-  max-width: 480px;
-  width: 100%;
+  gap: 10px;
+  padding-bottom: 10vh;
   text-align: center;
-  padding: 40px 32px;
-  border-radius: 12px;
-  background: rgba(14, 16, 21, 0.85);
-  border: 1px solid rgba(255, 255, 255, 0.1);
-  box-shadow: 0 16px 36px rgba(0, 0, 0, 0.6);
 }
 
-.error-badge {
-  display: inline-block;
-  font-size: 2.75rem;
-  font-weight: 800;
-  letter-spacing: -0.04em;
+.code {
   color: var(--accent);
-  margin-bottom: 8px;
+  font-family: var(--font-heading);
+  font-size: clamp(4rem, 14vw, 7rem);
+  font-weight: 800;
+  letter-spacing: -0.05em;
+  line-height: 1;
+  font-variant-numeric: tabular-nums;
 }
 
-.error-title {
-  font-size: 1.5rem;
-  font-weight: 700;
-  color: #ffffff;
-  margin-bottom: 12px;
+.error-body h1 {
+  font-size: clamp(1.4rem, 4vw, 1.9rem);
+  letter-spacing: -0.02em;
 }
 
-.error-desc {
-  font-size: 0.9rem;
-  color: #a3a3a3;
-  line-height: 1.5;
-  margin-bottom: 28px;
+.desc {
+  max-width: 40ch;
+  color: var(--text-secondary);
+  text-wrap: pretty;
 }
 
-.error-actions {
+.actions {
   display: flex;
-  gap: 12px;
+  flex-wrap: wrap;
   justify-content: center;
-}
-
-@media (max-width: 540px) {
-  .error-actions {
-    flex-direction: column;
-  }
+  gap: 10px;
+  margin-top: 14px;
 }
 </style>
