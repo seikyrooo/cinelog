@@ -3,7 +3,8 @@
     <NuxtLink to="/stats" class="back-link">← Stats</NuxtLink>
 
     <p v-if="loading" class="state">Putting your year together…</p>
-    <p v-else-if="!stats" class="state">Could not load this year.</p>
+    <LoadFailed v-else-if="loadFailed" :title="`Could not load your ${year}`" @retry="load" />
+    <p v-else-if="!stats" class="state">There is no year in review at this address.</p>
     <p v-else-if="!hasAnything" class="state">
       Nothing finished in {{ year }} yet. Mark titles as watched and this page fills itself in.
     </p>
@@ -162,12 +163,15 @@ const poster = (t: HighlightTitle) => getPosterUrl({ poster_path: t.poster_path 
 const day = (iso: string) => new Date(iso).toLocaleDateString('en-GB', { day: 'numeric', month: 'long' })
 const open = (t: HighlightTitle) => { detailItem.value = { id: t.tmdb_id, media_type: t.media_type, title: t.title, poster_path: t.poster_path } }
 
+const loadFailed = ref(false)
 const load = async () => {
   loading.value = true
+  loadFailed.value = false
   try {
     stats.value = Number.isInteger(year.value) ? (await getStats(year.value)).data : null
   } catch {
     stats.value = null
+    loadFailed.value = true
   } finally {
     loading.value = false
   }

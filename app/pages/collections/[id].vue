@@ -5,6 +5,7 @@
     </NuxtLink>
 
     <div v-if="loading" class="state">Loading…</div>
+    <LoadFailed v-else-if="loadFailed" title="Could not load this collection" @retry="retry" />
     <div v-else-if="!col" class="state">This collection does not exist or is private.</div>
 
     <template v-else>
@@ -104,13 +105,24 @@ const quickSave = async (item: any) => {
 }
 
 
+// A 404 means the collection is gone or private. Any other failure can be
+// retried, and a failed reload keeps the list that is already on screen.
+const loadFailed = ref(false)
 const load = async () => {
   try {
     col.value = (await getCollection(route.params.id as string)).data
+    loadFailed.value = false
     useHead({ title: `${col.value.name} · Cinelog` })
-  } catch {
-    col.value = null
+  } catch (err: any) {
+    if (err?.statusCode === 404) col.value = null
+    else if (!col.value) loadFailed.value = true
   }
+}
+
+const retry = async () => {
+  loading.value = true
+  await load()
+  loading.value = false
 }
 
 const startEdit = () => {

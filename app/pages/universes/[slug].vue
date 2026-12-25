@@ -3,6 +3,7 @@
     <NuxtLink to="/" class="back-link">← Explore</NuxtLink>
 
     <div v-if="loading" class="state">Loading…</div>
+    <LoadFailed v-else-if="loadFailed" title="Could not load this universe" @retry="load" />
     <div v-else-if="error" class="state">{{ error }}</div>
 
     <template v-else-if="universe">
@@ -126,8 +127,10 @@ const saveAsCollection = async () => {
   }
 }
 
-onMounted(async () => {
-  authStore.initAuth()
+const loadFailed = ref(false)
+const load = async () => {
+  loading.value = true
+  loadFailed.value = false
   try {
     const [res] = await Promise.all([
       $fetch<any>(useApiUrl(`/api/universes/${route.params.slug}`)),
@@ -136,10 +139,16 @@ onMounted(async () => {
     universe.value = res.data
     useHead({ title: `${res.data.name} · Cinelog` })
   } catch (err: any) {
-    error.value = err?.statusCode === 404 ? 'There is no universe with this name.' : 'Could not load this universe from TMDB. Try again later.'
+    if (err?.statusCode === 404) error.value = 'There is no universe with this name.'
+    else loadFailed.value = true
   } finally {
     loading.value = false
   }
+}
+
+onMounted(() => {
+  authStore.initAuth()
+  load()
 })
 </script>
 
