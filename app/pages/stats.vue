@@ -2,10 +2,10 @@
   <div class="stats-page">
     <header class="stats-head">
       <h1>{{ year ? `What you finished in ${year}` : "What you've watched" }}</h1>
-      <p v-if="stats && !year" class="lede">
+      <p v-if="stats && !year && !nothingYet" class="lede">
         {{ stats.total_entries }} titles in your library, {{ stats.by_status.completed || 0 }} of them finished.
       </p>
-      <p v-else-if="stats" class="lede">
+      <p v-else-if="stats && year" class="lede">
         {{ plural(stats.movies_completed, 'movie') }} and {{ stats.series_completed }} series finished in {{ year }}.
       </p>
       <nav v-if="years.length" class="year-tabs" aria-label="Period">
@@ -24,6 +24,15 @@
 
     <p v-if="loading && !stats" class="state">Loading your stats…</p>
     <LoadFailed v-else-if="error" :title="error" @retry="load(year)" />
+
+    <div v-else-if="nothingYet" class="empty-note">
+      <h2>Nothing to count yet</h2>
+      <p>Finish a title or tick off an episode in your library, and your hours, ratings and genres add up here.</p>
+      <div class="empty-actions">
+        <NuxtLink v-if="stats?.total_entries" to="/watchlist" class="btn-primary">Open your library</NuxtLink>
+        <NuxtLink v-else to="/" class="btn-primary">Find something to watch</NuxtLink>
+      </div>
+    </div>
 
     <template v-else-if="stats">
       <section class="figures" aria-label="Totals">
@@ -201,6 +210,12 @@ const share = (n: number, total: number) => (total ? `${(n / total) * 100}%` : '
 const year = ref<number | undefined>()
 const reviewYear = computed(() => year.value || years.value[0])
 const years = ref<number[]>([])
+// All time with nothing finished, ticked off or rated: a page of zeros says
+// less than a pointer to where the numbers come from.
+const nothingYet = computed(() => {
+  const s = stats.value
+  return !!s && !year.value && s.movies_completed + s.series_completed + s.episodes_watched + s.rated_count === 0
+})
 
 const load = async (y?: number) => {
   loading.value = true

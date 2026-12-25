@@ -454,32 +454,6 @@ const { getAvatarUrl, getPosterUrl, onAvatarError } = useFormatters()
 
 
 /* Empty */
-.empty-note {
-  display: flex;
-  flex-direction: column;
-  align-items: flex-start;
-  gap: 10px;
-  padding: 32px 0 8px;
-}
-
-.empty-note h2 {
-  font-size: 1.5rem;
-  letter-spacing: -0.02em;
-}
-
-.empty-note p {
-  max-width: 48ch;
-  color: var(--text-secondary);
-  line-height: 1.55;
-}
-
-.empty-actions {
-  display: flex;
-  flex-wrap: wrap;
-  gap: 10px;
-  margin-top: 6px;
-}
-
 /* People */
 .people {
   display: flex;
