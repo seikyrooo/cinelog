@@ -10,7 +10,7 @@
           class="score-pill" 
           :class="{ 'has-score': activeScore > 0, 'is-preview': isInteracting }"
         >
-          <svg class="score-pill-star" viewBox="0 0 24 24" fill="currentColor">
+          <svg class="score-pill-star" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
             <polygon points="12 2 15.09 8.26 22 9.27 17 14.14 18.18 21.02 12 17.77 5.82 21.02 7 14.14 2 9.27 8.91 8.26 12 2" />
           </svg>
           <span class="score-number" v-if="activeScore > 0">
@@ -30,14 +30,13 @@
         type="button"
         @click.stop="clearRating"
         class="btn-clear-score"
-        title="Clear rating score (reset to 0)"
         aria-label="Clear rating"
       >
-        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+        <svg viewBox="0 0 24 24" width="13" height="13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" aria-hidden="true">
           <line x1="18" y1="6" x2="6" y2="18"></line>
           <line x1="6" y1="6" x2="18" y2="18"></line>
         </svg>
-        <span>Reset</span>
+        <span>Clear</span>
       </button>
     </div>
 
@@ -398,13 +397,13 @@ const getStarTransform = (starIndex: number) => {
 .score-max {
   font-size: 0.72rem;
   font-weight: 600;
-  opacity: 0.7;
+  opacity: 0.85;
 }
 
 .score-empty-text {
   font-size: 0.78rem;
   font-weight: 500;
-  color: var(--text-muted, #71717a);
+  color: var(--text-secondary);
 }
 
 .sentiment-tag {

@@ -106,7 +106,7 @@
       </div>
 
       <div v-if="providers" class="providers surface">
-        <h4 class="line-label">Where to watch in Indonesia</h4>
+        <h3 class="line-label">Where to watch in Indonesia</h3>
         <div v-for="group in providerGroups" :key="group.label" class="provider-row">
           <span class="provider-kind">{{ group.label }}</span>
           <a

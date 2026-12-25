@@ -133,15 +133,15 @@
 
 
           <div v-if="authStore.isAuth" ref="userMenuRef" class="user-menu">
-            <button class="user-badge" :aria-expanded="showUserMenu" aria-haspopup="menu" :aria-label="`Account menu for ${authStore.user?.username || 'you'}`" @click="showUserMenu = !showUserMenu">
+            <button class="user-badge" :aria-expanded="showUserMenu" aria-haspopup="menu" @click="showUserMenu = !showUserMenu">
               <span class="user-avatar-mini">
                 <img
                   v-if="authStore.user?.avatar_url"
                   :src="getAvatarUrl(authStore.user.avatar_url)"
-                  :alt="authStore.user?.username || 'User'"
+                  alt=""
                   @error="onAvatarError"
                 />
-                <span v-else>{{ userInitials }}</span>
+                <span v-else aria-hidden="true">{{ userInitials }}</span>
               </span>
               <span class="user-name-text">{{ authStore.user?.username || 'Account' }}</span>
               <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
@@ -950,10 +950,19 @@ const handleLogout = () => {
   }
 
   .nav-links,
-  .user-name-text,
   .caret,
   .wide-only {
     display: none;
+  }
+
+  /* Off screen but still the account button's name. */
+  .user-name-text {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
   }
 
   .user-badge {

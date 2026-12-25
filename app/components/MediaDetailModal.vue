@@ -48,7 +48,7 @@
           <p class="overview-text">{{ overview || 'No overview yet.' }}</p>
 
           <section v-if="castList.length" class="detail-section" aria-label="Cast">
-            <h4 class="section-subtitle">Cast</h4>
+            <h3 class="section-subtitle">Cast</h3>
             <ul class="cast-row">
               <li v-for="person in castList" :key="person.name + person.character">
                 <component :is="person.id ? NuxtLink : 'div'" :to="person.id ? `/person/${person.id}` : undefined" class="cast-person">
@@ -62,7 +62,7 @@
           </section>
 
           <section v-if="series && series.parts.length > 1" class="detail-section" aria-label="Film series">
-            <h4 class="section-subtitle">{{ series.name }}</h4>
+            <h3 class="section-subtitle">{{ series.name }}</h3>
             <ul class="series-row">
               <li v-for="(part, n) in series.parts" :key="part.id">
                 <button :class="{ current: part.id === media?.id }" :disabled="part.id === media?.id" @click="emit('open-title', { ...part, media_type: 'movie' })">
@@ -76,7 +76,7 @@
 
           <div v-if="isTv" class="seasons-section">
             <div class="section-header-row">
-              <h4 class="section-subtitle">Seasons & Episodes</h4>
+              <h3 class="section-subtitle">Seasons & Episodes</h3>
               <span v-if="watchedCount !== null" class="watched-counter-badge">{{ watchedCount }} watched</span>
             </div>
 
@@ -110,7 +110,7 @@
 
                 <div class="eps-info">
                   <div class="eps-header">
-                    <h5 class="eps-name">{{ eps.name }}</h5>
+                    <h4 class="eps-name">{{ eps.name }}</h4>
                     <span v-if="eps.air_date" class="eps-date">Aired {{ eps.air_date }}</span>
                   </div>
                   <p v-if="eps.overview" class="eps-overview">{{ eps.overview }}</p>
