@@ -201,8 +201,9 @@ const requireSignIn = () => {
 const authHeaders = () => ({ Authorization: `Bearer ${authStore.token}` })
 
 // Adds the title, or sends only the changed fields of its entry.
-const commit = async (changes: Record<string, any>, message: string) => {
-  if (!requireSignIn()) return
+// Saves changes to the entry, creating it first if needed; true once saved.
+const commit = async (changes: Record<string, any>, message: string): Promise<boolean> => {
+  if (!requireSignIn()) return false
   isSaving.value = true
   try {
     let res: any
@@ -243,8 +244,10 @@ const commit = async (changes: Record<string, any>, message: string) => {
       emit('saved', res.data)
       emit('toast', message)
     }
+    return true
   } catch (err: any) {
     emit('toast', err?.data?.error || 'Could not save. Try again.')
+    return false
   } finally {
     isSaving.value = false
   }
@@ -332,8 +335,8 @@ const removeRewatch = async (id: number) => {
 
 const saveReview = async () => {
   const text = reviewText.value.trim()
-  await commit({ review: text, is_public_feed: reviewPublic.value }, text ? 'Review saved' : 'Review removed')
-  reviewOpen.value = false
+  // Stays open when the save fails, so the text is not lost from view.
+  if (await commit({ review: text, is_public_feed: reviewPublic.value }, text ? 'Review saved' : 'Review removed')) reviewOpen.value = false
 }
 
 const remove = async () => {
