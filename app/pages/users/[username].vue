@@ -257,14 +257,17 @@ const toggleFollow = async () => {
   followBusy.value = true
   try {
     await (was ? api.unfollowUser(profile.value.user.id) : api.followUser(profile.value.user.id))
-    followers.value = (await api.getUserFollowers(username.value)).data || []
   } catch (err: any) {
     isFollowing.value = was
     profile.value.followers_count = Math.max(0, followersCount.value - step)
     showToast(err?.data?.error || 'Could not update that. Try again.')
+    return
   } finally {
     followBusy.value = false
   }
+  // The follow is saved; a stale followers list is only cosmetic.
+  const res = await api.getUserFollowers(username.value).catch(() => null)
+  if (res) followers.value = res.data || []
 }
 
 const toggleUserFollow = async (user: CommunityUser) => {
