@@ -19,6 +19,17 @@ import (
 	"github.com/joho/godotenv"
 )
 
+// appConfig is shared with the tests. Immutable makes every value read from a
+// request (query, params, body) a copy. Without it Fiber hands out views into a
+// buffer that the connection reuses for its next request, and a value kept
+// past the handler, such as a media type stored in the search cache, changes
+// under whoever reads it later.
+var appConfig = fiber.Config{
+	BodyLimit:    10 * 1024 * 1024, // 10MB payload ceiling
+	ServerHeader: "CineLog",
+	Immutable:    true,
+}
+
 func main() {
 	_ = godotenv.Load(".env")
 	_ = godotenv.Load()
@@ -30,10 +41,7 @@ func main() {
 	controllers.BackfillLibraryMetadata()
 	controllers.RepairLocalImages()
 
-	app := fiber.New(fiber.Config{
-		BodyLimit:    10 * 1024 * 1024, // 10MB payload ceiling
-		ServerHeader: "CineLog",
-	})
+	app := fiber.New(appConfig)
 
 	// Security Headers Middleware
 	app.Use(func(c *fiber.Ctx) error {

@@ -33,7 +33,9 @@ func newTestApp(t *testing.T) *fiber.App {
 	config.Load()
 	database.ConnectDB()
 
-	app := fiber.New()
+	cfg := appConfig
+	cfg.DisableStartupMessage = true
+	app := fiber.New(cfg)
 	noLimit := func(c *fiber.Ctx) error { return c.Next() }
 	registerAppRoutes(app.Group("/api"), noLimit)
 	return app
