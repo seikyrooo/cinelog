@@ -322,8 +322,12 @@ const logRewatch = async () => {
 
 const removeRewatch = async (id: number) => {
   if (!entry.value) return
-  await deleteRewatch(entry.value.id, id).catch(() => null)
-  rewatches.value = rewatches.value.filter((r) => r.id !== id)
+  try {
+    await deleteRewatch(entry.value.id, id)
+    rewatches.value = rewatches.value.filter((r) => r.id !== id)
+  } catch {
+    emit('toast', 'Could not remove that rewatch. Try again.')
+  }
 }
 
 const saveReview = async () => {

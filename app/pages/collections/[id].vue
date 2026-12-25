@@ -145,14 +145,22 @@ const saveEdit = async () => {
 
 const remove = async () => {
   if (!col.value || !confirm(`Delete "${col.value.name}"? The titles stay in your library.`)) return
-  await deleteCollection(col.value.id)
-  navigateTo('/collections')
+  try {
+    await deleteCollection(col.value.id)
+    navigateTo('/collections')
+  } catch {
+    showToast('Could not delete the collection. Try again.')
+  }
 }
 
 const removeItem = async (item: any) => {
   if (!col.value) return
-  await removeFromCollection(col.value.id, item)
-  col.value.items = col.value.items.filter((i) => i !== item)
+  try {
+    await removeFromCollection(col.value.id, item)
+    col.value.items = col.value.items.filter((i) => i !== item)
+  } catch {
+    showToast(`Could not take ${item.title || item.name} out. Try again.`)
+  }
 }
 
 const move = async (index: number, step: number) => {

@@ -544,8 +544,12 @@ const quickAddToWatchlist = async (item: any) => {
   try {
     const entry = await library.quickSave(item)
     showToast(`Saved to Want to watch: ${item.title || item.name}`, async () => {
-      await api.deleteLibraryItem(entry.id).catch(() => null)
-      library.forget({ id: Number(item.id), media_type: item.media_type || 'movie' })
+      try {
+        await api.deleteLibraryItem(entry.id)
+        library.forget({ id: Number(item.id), media_type: item.media_type || 'movie' })
+      } catch {
+        showToast(`Could not undo. ${item.title || item.name} is still in Want to watch.`)
+      }
     })
   } catch (err: any) {
     showToast(err?.data?.error || 'Could not save it.')
