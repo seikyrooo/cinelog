@@ -236,8 +236,26 @@ const onStillError = (e: Event) => {
   if (img && !img.src.includes('-placeholder.svg')) img.src = '/poster-placeholder.svg'
 }
 
+const focusables = () => [...(dialogRef.value?.querySelectorAll<HTMLElement>(
+  'a[href], button:not([disabled]), input:not([disabled]), select:not([disabled]), textarea:not([disabled]), iframe, [tabindex]:not([tabindex="-1"])'
+) || [])].filter((el) => el.getClientRects().length > 0)
+
 const onKey = (e: KeyboardEvent) => {
-  if (e.key === 'Escape') emit('close')
+  if (e.key === 'Escape') return emit('close')
+  if (e.key !== 'Tab') return
+  // Tab goes round inside the dialog instead of on to the page behind it.
+  const stops = focusables()
+  if (!stops.length) return
+  const first = stops[0], last = stops[stops.length - 1]
+  const active = document.activeElement as HTMLElement | null
+  const outside = !dialogRef.value?.contains(active)
+  if (e.shiftKey && (outside || active === first || active === dialogRef.value)) {
+    e.preventDefault()
+    last.focus()
+  } else if (!e.shiftKey && (outside || active === last)) {
+    e.preventDefault()
+    first.focus()
+  }
 }
 
 // While open, the page behind stays still and keyboard focus sits in the
