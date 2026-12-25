@@ -649,7 +649,7 @@ onMounted(() => {
   }
 
   .film-year {
-    grid-template-columns: 1fr;
+    grid-template-columns: minmax(0, 1fr);
     gap: 4px;
   }
 
