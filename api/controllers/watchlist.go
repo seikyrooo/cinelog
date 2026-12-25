@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"strconv"
+	"sync"
 	"time"
 
 	"cinelog-api/database"
@@ -791,56 +792,96 @@ func GetReleaseRadar(c *fiber.Ctx) error {
 	})
 }
 
-// SyncRadarAirDates queries TMDB to synchronize the latest upcoming air dates and episode titles
+// radarWorkers caps how many TMDB requests one air date check runs at once.
+const radarWorkers = 6
+
+// SyncRadarAirDates refreshes the next air date, season counts and status of
+// every series the user has not dropped.
 func SyncRadarAirDates(c *fiber.Ctx) error {
 	userID, err := GetContextUserID(c)
 	if err != nil {
 		return err
 	}
 
-	apiKey := getTMDBApiKey()
-
 	var watchlist []models.UserList
 	if err := database.DB.Preload("Movie").Where("user_id = ? AND status <> ?", userID, "dropped").Find(&watchlist).Error; err != nil {
 		return c.Status(500).JSON(fiber.Map{"error": "Failed to query watchlist"})
 	}
-
-	var updatedCount int
+	var series []models.Movie
 	for _, item := range watchlist {
 		if item.Movie.MediaType == "tv" && item.Movie.TMDBID > 0 {
-			tmdbURL := fmt.Sprintf("https://api.themoviedb.org/3/tv/%d?api_key=%s", item.Movie.TMDBID, apiKey)
-			resp, err := tmdbHttpClient.Get(tmdbURL)
-			if err != nil || resp.StatusCode != 200 {
-				if resp != nil {
-					resp.Body.Close()
-				}
-				continue
-			}
-
-			var detail models.TMDBDetail
-			if err := json.NewDecoder(resp.Body).Decode(&detail); err == nil {
-				var nextAirDate string
-				var nextEpsName string
-				if detail.NextEpisodeToAir != nil {
-					nextAirDate = detail.NextEpisodeToAir.AirDate
-					nextEpsName = detail.NextEpisodeToAir.Name
-				}
-
-				database.DB.Model(&models.Movie{}).Where("id = ?", item.Movie.ID).Updates(map[string]interface{}{
-					"next_air_date":     nextAirDate,
-					"next_episode_name": nextEpsName,
-					"total_seasons":     detail.NumberOfSeasons,
-					"total_episodes":    detail.NumberOfEpisodes,
-					"media_status":      detail.Status,
-				})
-				updatedCount++
-			}
-			resp.Body.Close()
+			series = append(series, item.Movie)
 		}
 	}
 
-	return c.JSON(fiber.Map{
-		"success": true,
-		"message": fmt.Sprintf("Synchronized %d series with TMDB radar", updatedCount),
-	})
+	checked := syncSeriesAirDates(series)
+	message := fmt.Sprintf("Air dates checked for %d series.", checked)
+	switch {
+	case len(series) == 0:
+		message = "There are no series in your library to check."
+	case checked < len(series):
+		message = fmt.Sprintf("Checked %d of %d series. TMDB did not answer for the rest, try again later.", checked, len(series))
+	}
+	return c.JSON(fiber.Map{"success": true, "message": message, "checked": checked, "total": len(series)})
+}
+
+// syncSeriesAirDates asks TMDB about each series a few at a time, then stores
+// the answers one by one. It returns how many series were updated.
+func syncSeriesAirDates(series []models.Movie) int {
+	apiKey := getTMDBApiKey()
+	details := make([]*models.TMDBDetail, len(series))
+	jobs := make(chan int)
+	var wg sync.WaitGroup
+	for w := 0; w < min(radarWorkers, len(series)); w++ {
+		wg.Add(1)
+		go func() {
+			defer wg.Done()
+			for i := range jobs {
+				if detail, ok := fetchSeriesDetail(series[i].TMDBID, apiKey); ok {
+					details[i] = &detail
+				}
+			}
+		}()
+	}
+	for i := range series {
+		jobs <- i
+	}
+	close(jobs)
+	wg.Wait()
+
+	checked := 0
+	for i, detail := range details {
+		if detail == nil {
+			continue
+		}
+		var nextAirDate, nextEpisodeName string
+		if detail.NextEpisodeToAir != nil {
+			nextAirDate = detail.NextEpisodeToAir.AirDate
+			nextEpisodeName = detail.NextEpisodeToAir.Name
+		}
+		err := database.DB.Model(&models.Movie{}).Where("id = ?", series[i].ID).Updates(map[string]interface{}{
+			"next_air_date":     nextAirDate,
+			"next_episode_name": nextEpisodeName,
+			"total_seasons":     detail.NumberOfSeasons,
+			"total_episodes":    detail.NumberOfEpisodes,
+			"media_status":      detail.Status,
+		}).Error
+		if err == nil {
+			checked++
+		}
+	}
+	return checked
+}
+
+func fetchSeriesDetail(tmdbID int, apiKey string) (models.TMDBDetail, bool) {
+	var detail models.TMDBDetail
+	resp, err := tmdbHttpClient.Get(fmt.Sprintf("https://api.themoviedb.org/3/tv/%d?api_key=%s", tmdbID, apiKey))
+	if err != nil {
+		return detail, false
+	}
+	defer resp.Body.Close()
+	if resp.StatusCode != 200 || json.NewDecoder(resp.Body).Decode(&detail) != nil || detail.ID == 0 {
+		return detail, false
+	}
+	return detail, true
 }
