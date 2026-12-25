@@ -1,5 +1,5 @@
 // Shared by the sign-in and sign-up pages: a trending backdrop as the page's
-// ambient light, and where to go once signed in.
+// ambient light, where to go once signed in, and what a failed attempt says.
 export const useAuthPage = () => {
   const route = useRoute()
   const router = useRouter()
@@ -22,5 +22,14 @@ export const useAuthPage = () => {
   // Switching between sign-in and sign-up keeps the page to return to.
   const carry = computed(() => (route.query.redirect ? { redirect: route.query.redirect } : {}))
 
-  return { goOn, carry }
+  // The API's own message for a refused attempt; a request that never got an
+  // answer, or a server fault, is not the visitor's mistake and says so.
+  const failure = (err: any, refused: string) => {
+    const status = err?.status ?? err?.statusCode ?? err?.response?.status
+    if (!status) return 'Could not reach Cinelog. Check your connection and try again.'
+    if (status >= 500) return 'Something went wrong on our side. Try again in a moment.'
+    return err?.data?.error || refused
+  }
+
+  return { goOn, carry, failure }
 }

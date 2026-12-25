@@ -60,7 +60,7 @@ useHead({ title: 'Sign in · Cinelog' })
 
 const authStore = useAuthStore()
 const route = useRoute()
-const { goOn, carry } = useAuthPage()
+const { goOn, carry, failure } = useAuthPage()
 
 const email = ref('')
 const password = ref('')
@@ -87,7 +87,7 @@ const handleLogin = async () => {
       goOn()
     }
   } catch (err: any) {
-    errorMessage.value = err?.data?.error || 'Wrong email or password.'
+    errorMessage.value = failure(err, 'Wrong email or password.')
   } finally {
     isLoading.value = false
   }

@@ -79,7 +79,7 @@ import { useAuthStore } from '~/stores/auth'
 useHead({ title: 'Sign up · Cinelog' })
 
 const authStore = useAuthStore()
-const { goOn, carry } = useAuthPage()
+const { goOn, carry, failure } = useAuthPage()
 
 const username = ref('')
 const email = ref('')
@@ -105,15 +105,22 @@ const handleRegister = async () => {
       method: 'POST',
       body: { username: cleanUsername, email: cleanEmail, password: password.value }
     })
-    // Signed in straight away instead of sending them to the sign-in form.
+  } catch (err: any) {
+    errorMessage.value = failure(err, 'Could not create the account.')
+    isLoading.value = false
+    return
+  }
+  // Signed in straight away; if that fails the account still exists, so the
+  // sign-in form takes over.
+  try {
     const res: any = await $fetch(useApiUrl('/api/auth/login'), {
       method: 'POST',
       body: { email: cleanEmail, password: password.value }
     })
     authStore.setAuth(res.token, res.user_id || res.user?.id, res.user)
     goOn()
-  } catch (err: any) {
-    errorMessage.value = err?.data?.error || 'Could not create the account.'
+  } catch {
+    navigateTo({ path: '/login', query: { ...carry.value, registered: '1' } })
   } finally {
     isLoading.value = false
   }
