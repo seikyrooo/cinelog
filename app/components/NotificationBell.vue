@@ -250,14 +250,10 @@ onBeforeUnmount(() => {
   top: calc(100% + 12px);
   right: 0;
   width: 340px;
-  border-radius: 20px;
   overflow: hidden;
   border: 1px solid rgba(255, 255, 255, 0.1);
-  border-radius: 10px;
+  border-radius: 20px;
   box-shadow: 0 16px 36px rgba(0, 0, 0, 0.7), 0 0 20px rgba(240, 169, 59, 0.08);
-  backdrop-filter: blur(20px);
-  -webkit-backdrop-filter: blur(20px);
-  overflow: hidden;
   z-index: 100;
 }
 
@@ -466,10 +462,11 @@ onBeforeUnmount(() => {
   flex-shrink: 0;
 }
 
+/* On phones the panel spans the screen, lined up with the header capsule. */
 @media (max-width: 640px) {
   .notif-dropdown {
     position: fixed;
-    top: 64px;
+    top: 72px;
     left: 10px;
     right: 10px;
     width: auto;

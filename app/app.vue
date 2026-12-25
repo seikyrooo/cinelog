@@ -258,11 +258,46 @@ const handleLogout = () => {
   gap: 16px;
   padding: 8px 8px 8px 20px;
   border-radius: var(--radius-control);
+}
+
+/* The capsule's glass is painted by ::before. An element with backdrop-filter
+   is the backdrop root of everything inside it, so with the blur on the capsule
+   itself, its menus could only blur the capsule and not the page under them. */
+.header-capsule.glass {
+  isolation: isolate;
+  background: none;
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
+
+.header-capsule.glass::before {
+  content: '';
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  border-radius: inherit;
+  background: var(--glass-sheen), var(--glass-fill);
+  backdrop-filter: var(--glass-blur);
+  -webkit-backdrop-filter: var(--glass-blur);
   transition: background 0.35s ease;
 }
 
-.site-header.scrolled .header-capsule {
+.site-header.scrolled .header-capsule::before {
   background: var(--glass-sheen), var(--glass-fill-strong);
+}
+
+@supports not ((backdrop-filter: blur(1px)) or (-webkit-backdrop-filter: blur(1px))) {
+  .site-header .header-capsule.glass::before {
+    background: var(--bg-surface);
+  }
+}
+
+@media (prefers-reduced-transparency: reduce) {
+  .site-header .header-capsule.glass::before {
+    background: var(--bg-surface);
+    backdrop-filter: none;
+    -webkit-backdrop-filter: none;
+  }
 }
 
 .brand {
