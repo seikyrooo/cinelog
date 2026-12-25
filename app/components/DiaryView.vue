@@ -12,6 +12,7 @@
     </header>
 
     <p v-if="loading" class="empty">Loading…</p>
+    <LoadFailed v-else-if="failed" :title="`Could not load ${monthLabel}`" @retry="load" />
     <p v-else-if="!days.length" class="empty">
       Nothing logged in {{ monthLabel }}. Ticked episodes, finished titles and rewatches show up here.
     </p>
@@ -74,14 +75,23 @@ const summary = computed(() => {
   return parts.length ? parts.join(', ') : 'A month of what you watched'
 })
 
+// Paging through months can outrun the API; only the month shown last may
+// fill the list.
+const failed = ref(false)
+let run = 0
 const load = async () => {
+  const current = ++run
   loading.value = true
+  failed.value = false
   try {
-    days.value = (await getDiary(month.value)).days
+    const res = await getDiary(month.value)
+    if (current === run) days.value = res.days
   } catch {
+    if (current !== run) return
     days.value = []
+    failed.value = true
   } finally {
-    loading.value = false
+    if (current === run) loading.value = false
   }
 }
 
