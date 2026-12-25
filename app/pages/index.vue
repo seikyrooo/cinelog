@@ -81,7 +81,8 @@
     <section v-else-if="isSearchMode" class="results-section" aria-labelledby="results-title">
       <div class="results-header">
         <div>
-          <h2 id="results-title">{{ searchResults.length }} {{ searchResults.length === 1 ? 'result' : 'results' }} for "{{ searchQuery }}"</h2>
+          <h2 v-if="searchFailed" id="results-title">Search for "{{ searchedFor }}"</h2>
+          <h2 v-else id="results-title">{{ searchResults.length }} {{ searchResults.length === 1 ? 'result' : 'results' }} for "{{ searchedFor }}"</h2>
           <p class="results-sub">Open a title for its overview, cast and episodes.</p>
         </div>
         <div class="results-actions">
@@ -99,9 +100,11 @@
         </div>
       </div>
 
-      <div v-if="searchResults.length === 0" class="empty-state surface" role="status">
+      <LoadFailed v-if="searchFailed" title="The search did not go through" @retry="handleSearch" />
+
+      <div v-else-if="searchResults.length === 0" class="empty-state surface" role="status">
         <h2>No results</h2>
-        <p>Nothing matches "{{ searchQuery }}".</p>
+        <p>Nothing matches "{{ searchedFor }}".</p>
         <button @click="clearSearch" class="btn-primary" style="margin-top: 14px;">Back</button>
       </div>
 
@@ -265,7 +268,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
+import { ref, computed, watch, onMounted, onBeforeUnmount } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 
 const { showToast } = useToast()
@@ -278,6 +281,8 @@ const isSearching = ref(false)
 const isSearchMode = ref(false)
 const searchResults = ref<any[]>([])
 const searchSort = ref<'relevant' | 'popular' | 'newest'>('relevant')
+const searchedFor = ref('')
+const searchFailed = ref(false)
 
 // Shown until the first TMDB response arrives
 const DEFAULT_TRENDING = [
@@ -600,6 +605,15 @@ const loadDiscoveryFeeds = async () => {
   }
 }
 
+// The search lives in the address (?q=…&type=…&sort=…), so a reload, a shared
+// link or Back from a person page comes back to the same results. Only the
+// newest request may fill the results.
+const route = useRoute()
+const router = useRouter()
+let searchRun = 0
+let requested = ''
+const searchKey = (q: string, type: string, sort: string) => `${q}|${type}|${sort}`
+
 const handleSearch = async () => {
   const query = searchQuery.value.trim()
   if (!query) {
@@ -607,31 +621,65 @@ const handleSearch = async () => {
     return
   }
 
+  const run = ++searchRun
   isSearching.value = true
   isSearchMode.value = true
+  searchFailed.value = false
+  requested = searchKey(query, selectedType.value, searchSort.value)
+  router.replace({
+    query: {
+      q: query,
+      type: selectedType.value === 'all' ? undefined : selectedType.value,
+      sort: searchSort.value === 'relevant' ? undefined : searchSort.value
+    }
+  })
 
   try {
     const res: any = await $fetch(useApiUrl('/api/search'), {
-      params: {
-        q: query,
-        type: selectedType.value,
-        sort: searchSort.value
-      }
+      params: { q: query, type: selectedType.value, sort: searchSort.value }
     })
+    if (run !== searchRun) return
     searchResults.value = res.data || []
-  } catch (err) {
-    console.error(err)
+  } catch {
+    if (run !== searchRun) return
     searchResults.value = []
+    searchFailed.value = true
   } finally {
-    isSearching.value = false
+    if (run === searchRun) {
+      searchedFor.value = query
+      isSearching.value = false
+    }
   }
 }
 
 const clearSearch = () => {
+  searchRun++
+  requested = ''
   searchQuery.value = ''
+  searchedFor.value = ''
+  searchFailed.value = false
+  isSearching.value = false
   isSearchMode.value = false
   searchResults.value = []
+  if (route.query.q) router.replace({ query: {} })
 }
+
+// Follows the address when it changes from outside: a reload, Back, or the
+// Explore link, which drops the query.
+watch(() => [route.query.q, route.query.type, route.query.sort], ([q, type, sort]) => {
+  const text = typeof q === 'string' ? q.trim() : ''
+  if (!text) {
+    if (isSearchMode.value) clearSearch()
+    return
+  }
+  const t = mediaTypes.some((m) => m.value === type) ? String(type) : 'all'
+  const o = ['popular', 'newest'].includes(String(sort)) ? (sort as 'popular' | 'newest') : 'relevant'
+  if (searchKey(text, t, o) === requested) return
+  searchQuery.value = text
+  selectedType.value = t
+  searchSort.value = o
+  handleSearch()
+}, { immediate: true })
 
 const { getImageUrl, onImageError, formatYear, entryLabel } = useFormatters()
 
