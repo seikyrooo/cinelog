@@ -1,14 +1,19 @@
 <template>
   <div class="app-layout">
     <NuxtLoadingIndicator color="var(--accent)" :height="3" :duration="2000" :throttle="50" />
+    <NuxtRouteAnnouncer />
+    <a href="#main" class="skip-link" @click.prevent="skipToContent">Skip to content</a>
 
-    <div v-if="toast" :key="toast.id" class="toast-notification" role="status" aria-live="polite">
-      <svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
-        <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
-        <polyline points="22 4 12 14.01 9 11.01"></polyline>
-      </svg>
-      <span>{{ toast.message }}</span>
-      <button v-if="toast.undo" class="toast-undo" @click="runUndo">Undo</button>
+    <!-- The live region stays in the page so screen readers hear each new toast. -->
+    <div role="status" aria-live="polite">
+      <div v-if="toast" :key="toast.id" class="toast-notification">
+        <svg class="toast-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" aria-hidden="true">
+          <path d="M22 11.08V12a10 10 0 1 1-5.93-9.14"></path>
+          <polyline points="22 4 12 14.01 9 11.01"></polyline>
+        </svg>
+        <span>{{ toast.message }}</span>
+        <button v-if="toast.undo" class="toast-undo" @click="runUndo">Undo</button>
+      </div>
     </div>
 
     <div class="ambient" aria-hidden="true">
@@ -177,7 +182,7 @@
           </NuxtLink>
     </nav>
 
-    <main class="main-content">
+    <main id="main" class="main-content" tabindex="-1">
       <NuxtPage />
     </main>
 
@@ -291,6 +296,8 @@ const handleNotificationClick = async (item: any) => {
   else if (item.user_media_entry_id) router.push({ path: '/community', query: { post: item.user_media_entry_id } })
   else router.push('/community')
 }
+
+const skipToContent = () => document.getElementById('main')?.focus()
 
 const userMenuRef = ref<HTMLElement | null>(null)
 const showUserMenu = ref(false)
@@ -848,6 +855,29 @@ const handleLogout = () => {
 
 .user-badge:hover {
   background: rgba(255, 255, 255, 0.1);
+}
+
+.skip-link {
+  position: fixed;
+  top: 12px;
+  left: 12px;
+  z-index: 1000;
+  padding: 10px 18px;
+  border-radius: var(--radius-control);
+  background: var(--accent);
+  color: var(--accent-ink);
+  font-weight: 800;
+  text-decoration: none;
+  transform: translateY(-200%);
+}
+
+.skip-link:focus {
+  transform: none;
+}
+
+/* Focused only by the skip link; the page itself needs no ring. */
+.main-content:focus {
+  outline: none;
 }
 
 .main-content {
