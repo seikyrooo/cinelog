@@ -16,13 +16,13 @@
             spellcheck="false"
             minlength="3"
             maxlength="30"
-            pattern="[A-Za-z0-9_]+"
+            pattern="[A-Za-z0-9_\-]+"
             required
             placeholder="Shown on your public profile"
             class="form-input"
             aria-describedby="username-hint"
           />
-          <p id="username-hint" class="hint">Letters, numbers and underscores.</p>
+          <p id="username-hint" class="hint">3 to 30 letters, numbers, underscores or hyphens.</p>
         </div>
 
         <div class="form-group">
@@ -93,8 +93,8 @@ const handleRegister = async () => {
   errorMessage.value = ''
 
   const cleanUsername = username.value.trim()
-  if (/\s/.test(cleanUsername) || !/^[a-zA-Z0-9_]{3,30}$/.test(cleanUsername)) {
-    errorMessage.value = 'Username: 3 to 30 letters, numbers or underscores, no spaces.'
+  if (!/^[a-zA-Z0-9_-]{3,30}$/.test(cleanUsername)) {
+    errorMessage.value = 'Username: 3 to 30 letters, numbers, underscores or hyphens, no spaces.'
     isLoading.value = false
     return
   }
