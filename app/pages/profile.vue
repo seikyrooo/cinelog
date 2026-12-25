@@ -139,6 +139,8 @@ import { useAuthStore } from '~/stores/auth'
 
 definePageMeta({ middleware: 'auth' })
 
+useHead({ title: 'Settings · Cinelog' })
+
 const authStore = useAuthStore()
 const api = useApi()
 const router = useRouter()

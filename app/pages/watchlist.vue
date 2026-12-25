@@ -120,7 +120,7 @@ definePageMeta({ middleware: 'auth' })
 
 const { showToast } = useToast()
 
-useHead({ title: 'Watchlist · Cinelog' })
+useHead({ title: 'Library · Cinelog' })
 
 const api = useApi()
 const nextEpisode = useNextEpisode()

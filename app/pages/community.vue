@@ -118,6 +118,8 @@ import { ref, onMounted, reactive } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 import type { CommunityUser } from '~/composables/useApi'
 
+useHead({ title: 'Community · Cinelog' })
+
 const { showToast } = useToast()
 
 const authStore = useAuthStore()

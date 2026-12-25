@@ -76,6 +76,8 @@
 import { ref } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 
+useHead({ title: 'Sign up · Cinelog' })
+
 const authStore = useAuthStore()
 const { goOn, carry } = useAuthPage()
 
