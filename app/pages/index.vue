@@ -25,14 +25,18 @@
               <circle cx="11" cy="11" r="8"></circle>
               <line x1="21" y1="21" x2="16.65" y2="16.65"></line>
             </svg>
-            <input 
-              v-model="searchQuery" 
+            <input
+              ref="searchInputRef"
+              v-model="searchQuery"
               @keyup.enter="handleSearch"
-              type="text" 
-              placeholder="Search movies, TV shows, anime…" 
+              type="text"
+              enterkeyhint="search"
+              placeholder="Search movies, TV shows, anime…"
               class="search-input"
-              aria-label="Search query"
+              aria-label="Search movies and TV shows"
+              aria-keyshortcuts="/"
             />
+            <kbd v-if="!searchQuery" class="search-kbd" aria-hidden="true">/</kbd>
             <button 
               v-if="searchQuery" 
               @click="clearSearch" 
@@ -263,7 +267,7 @@
 </template>
 
 <script setup lang="ts">
-import { ref, computed, onMounted } from 'vue'
+import { ref, computed, onMounted, onBeforeUnmount } from 'vue'
 import { useAuthStore } from '~/stores/auth'
 
 const { showToast } = useToast()
@@ -439,10 +443,22 @@ const markNextEpisode = async (entry: any) => {
   }
 }
 
+// "/" jumps to the search box, unless the visitor is already typing somewhere.
+const searchInputRef = ref<HTMLInputElement | null>(null)
+const focusSearch = (e: KeyboardEvent) => {
+  if (e.key !== '/' || e.ctrlKey || e.metaKey || e.altKey) return
+  const el = e.target as HTMLElement
+  if (el.closest('input, textarea, select, [contenteditable="true"]') || document.querySelector('[role="dialog"]')) return
+  e.preventDefault()
+  searchInputRef.value?.focus()
+}
+onBeforeUnmount(() => window.removeEventListener('keydown', focusSearch))
+
 onMounted(async () => {
   if (import.meta.client) {
     authStore.initAuth()
   }
+  window.addEventListener('keydown', focusSearch)
   await Promise.all([
     loadDiscoveryFeeds(),
     loadLibrary(),
@@ -690,6 +706,24 @@ const openSaveModal = (item: any) => {
 
 .search-input::placeholder {
   color: var(--text-muted);
+}
+
+.search-kbd {
+  display: none;
+  padding: 1px 7px;
+  border-radius: 6px;
+  box-shadow: inset 0 0 0 1px var(--border-subtle);
+  color: var(--text-muted);
+  font-family: inherit;
+  font-size: 0.78rem;
+  font-weight: 700;
+}
+
+/* The shortcut hint only where there is a keyboard to press it on. */
+@media (hover: hover) and (pointer: fine) {
+  .search-input:not(:focus) + .search-kbd {
+    display: inline-block;
+  }
 }
 
 .search-clear-inline {
