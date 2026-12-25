@@ -3,6 +3,7 @@ package controllers
 import (
 	"fmt"
 	"sort"
+	"strconv"
 	"sync"
 	"time"
 
@@ -139,6 +140,23 @@ func DismissRecommendation(c *fiber.Ctx) error {
 	}
 	row := models.Dismissal{UserID: userID, TMDBID: input.TMDBID, MediaType: input.MediaType}
 	if err := database.DB.Clauses(clause.OnConflict{DoNothing: true}).Create(&row).Error; err != nil {
+		return c.Status(500).JSON(fiber.Map{"error": "Could not save that"})
+	}
+	return c.JSON(fiber.Map{"success": true})
+}
+
+// UndoDismissRecommendation lets a dismissed title be suggested again.
+func UndoDismissRecommendation(c *fiber.Ctx) error {
+	userID, err := GetContextUserID(c)
+	if err != nil {
+		return err
+	}
+	tmdbID, err := strconv.Atoi(c.Params("tmdbId"))
+	mediaType := c.Params("mediaType")
+	if err != nil || tmdbID <= 0 || (mediaType != "movie" && mediaType != "tv") {
+		return c.Status(400).JSON(fiber.Map{"error": "A title needs tmdb_id and media_type"})
+	}
+	if err := database.DB.Where("user_id = ? AND tmdb_id = ? AND media_type = ?", userID, tmdbID, mediaType).Delete(&models.Dismissal{}).Error; err != nil {
 		return c.Status(500).JSON(fiber.Map{"error": "Could not save that"})
 	}
 	return c.JSON(fiber.Map{"success": true})

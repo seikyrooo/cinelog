@@ -165,6 +165,7 @@ func registerAppRoutes(r fiber.Router, authLimiter fiber.Handler) {
 	meGroup.Delete("/collections/:id/items/:type/:tmdbId", controllers.RemoveCollectionItem)
 	meGroup.Get("/diary", controllers.GetDiary)
 	meGroup.Post("/recommendations/dismiss", controllers.DismissRecommendation)
+	meGroup.Delete("/recommendations/dismiss/:mediaType/:tmdbId", controllers.UndoDismissRecommendation)
 	meGroup.Put("/collections/:id/order", controllers.ReorderCollection)
 	meGroup.Get("/library/:id/rewatches", controllers.GetRewatches)
 	meGroup.Post("/library/:id/rewatches", controllers.AddRewatch)
