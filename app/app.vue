@@ -50,15 +50,16 @@
         </nav>
 
         <div class="header-right-actions">
-          <div v-if="authStore.isAuth" class="notif-wrapper" ref="notifWrapperRef">
-            <button 
-              @click="toggleNotifDropdown" 
+          <div v-if="authStore.isAuth" class="notif-wrapper" ref="notifWrapperRef" @focusout="closeOnFocusOut($event, 'notif')">
+            <button
+              ref="notifButtonRef"
+              @click="toggleNotifDropdown"
               :class="['notif-bell-btn', { active: showNotifDropdown, has_unread: unreadNotifCount > 0 }]"
               title="Notifications"
               :aria-label="unreadNotifCount ? `Notifications, ${unreadNotifCount} new` : 'Notifications'"
               :aria-expanded="showNotifDropdown"
             >
-              <svg class="bell-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <svg class="bell-svg-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
                 <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
                 <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
               </svg>
@@ -132,8 +133,8 @@
           </div>
 
 
-          <div v-if="authStore.isAuth" ref="userMenuRef" class="user-menu">
-            <button class="user-badge" :aria-expanded="showUserMenu" aria-haspopup="menu" @click="showUserMenu = !showUserMenu">
+          <div v-if="authStore.isAuth" ref="userMenuRef" class="user-menu" @focusout="closeOnFocusOut($event, 'user')">
+            <button ref="userButtonRef" class="user-badge" :aria-expanded="showUserMenu" @click="showUserMenu = !showUserMenu">
               <span class="user-avatar-mini">
                 <img
                   v-if="authStore.user?.avatar_url"
@@ -146,12 +147,12 @@
               <span class="user-name-text">{{ authStore.user?.username || 'Account' }}</span>
               <svg class="caret" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.5" aria-hidden="true"><polyline points="6 9 12 15 18 9"></polyline></svg>
             </button>
-            <div v-if="showUserMenu" class="user-dropdown glass-strong animate-fade-in" role="menu" @click="showUserMenu = false">
-              <NuxtLink v-if="authStore.user?.username" :to="`/users/${authStore.user.username}`" role="menuitem">Public profile</NuxtLink>
-              <NuxtLink to="/stats" role="menuitem">Stats</NuxtLink>
-              <NuxtLink to="/profile" role="menuitem">Settings</NuxtLink>
-              <NuxtLink to="/download" role="menuitem">Android app</NuxtLink>
-              <button role="menuitem" class="menu-logout" @click="handleLogout">Log out</button>
+            <div v-if="showUserMenu" class="user-dropdown glass-strong animate-fade-in" @click="showUserMenu = false">
+              <NuxtLink v-if="authStore.user?.username" :to="`/users/${authStore.user.username}`">Public profile</NuxtLink>
+              <NuxtLink to="/stats">Stats</NuxtLink>
+              <NuxtLink to="/profile">Settings</NuxtLink>
+              <NuxtLink to="/download">Android app</NuxtLink>
+              <button class="menu-logout" @click="handleLogout">Log out</button>
             </div>
           </div>
           <template v-else>
@@ -325,10 +326,26 @@ onMounted(() => {
   }, 30000)
 })
 
+// Escape closes a header panel; if focus was inside it, it goes back to the
+// button that opened it rather than to the top of the page.
+const userButtonRef = ref<HTMLElement | null>(null)
+const notifButtonRef = ref<HTMLElement | null>(null)
 const onKeydown = (e: KeyboardEvent) => {
   if (e.key !== 'Escape') return
+  const active = document.activeElement
+  if (showUserMenu.value && userMenuRef.value?.contains(active)) userButtonRef.value?.focus()
+  if (showNotifDropdown.value && notifWrapperRef.value?.contains(active)) notifButtonRef.value?.focus()
   showNotifDropdown.value = false
   showUserMenu.value = false
+}
+
+// Tabbing out of a header panel closes it.
+const closeOnFocusOut = (e: FocusEvent, panel: 'user' | 'notif') => {
+  const wrapper = panel === 'user' ? userMenuRef.value : notifWrapperRef.value
+  const next = e.relatedTarget as Node | null
+  if (!next || wrapper?.contains(next)) return
+  if (panel === 'user') showUserMenu.value = false
+  else showNotifDropdown.value = false
 }
 
 const onVisible = () => {
