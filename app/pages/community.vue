@@ -228,7 +228,9 @@ const loadUsers = async (q?: string) => {
         }
       } catch {}
     }
-    if (run === usersRun) users.value = res?.data || []
+    // The list to find friends in leaves out the visitor; a search for their
+    // own name still finds them.
+    if (run === usersRun) users.value = (res?.data || []).filter((u: any) => q || !u.is_self)
   } catch {
     if (run === usersRun) peopleFailed.value = true
   } finally {
