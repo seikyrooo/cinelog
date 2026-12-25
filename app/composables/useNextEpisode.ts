@@ -2,7 +2,9 @@
 // name, overview and still from TMDB once the season has been fetched.
 export const useNextEpisode = () => {
   const { padZero } = useFormatters()
-  const details = ref<Record<string, { name: string; overview: string; still_path: string }>>({})
+  // Kept for the session, so coming back to the Library asks TMDB for nothing new.
+  const details = useState<Record<string, { name: string; overview: string; still_path: string }>>('next-episode-details', () => ({}))
+  const requested = useState<Record<string, boolean>>('next-episode-seasons', () => ({}))
 
   const tmdbIdOf = (entry: any) => entry.movie?.tmdb_id || entry.tmdb_id
   const totalOf = (entry: any) => entry.movie?.total_episodes || entry.total_episodes || 0
@@ -37,17 +39,21 @@ export const useNextEpisode = () => {
     return `${tmdbIdOf(entry)}_S${season}_E${episode}`
   }
 
-  // Fetches each needed season once.
+  // Fetches each needed season once; a season that failed is asked for again next time.
   const load = async (entries: any[]) => {
     const seasons = new Map<string, { id: number; season: number }>()
     for (const entry of entries) {
       const id = tmdbIdOf(entry)
       if (!id || entry.movie?.media_type !== 'tv') continue
       const { season } = position(entry)
-      seasons.set(`${id}_S${season}`, { id, season })
+      const seasonKey = `${id}_S${season}`
+      if (!requested.value[seasonKey]) seasons.set(seasonKey, { id, season })
     }
-    await Promise.allSettled([...seasons.values()].map(async ({ id, season }) => {
-      const res: any = await $fetch(useApiUrl('/api/tv/season'), { params: { id, season } })
+    await Promise.allSettled([...seasons.entries()].map(async ([seasonKey, { id, season }]) => {
+      requested.value[seasonKey] = true
+      const res: any = await $fetch(useApiUrl('/api/tv/season'), { params: { id, season } }).catch(() => {
+        delete requested.value[seasonKey]
+      })
       for (const ep of res?.data || []) {
         details.value[`${id}_S${season}_E${ep.episode_number}`] = {
           name: ep.name || '',

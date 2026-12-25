@@ -196,6 +196,11 @@ const list = computed({
 })
 const current = computed(() => sections.value.find((s) => s.key === list.value) || sections.value[0])
 
+// Episode names and stills are only drawn on the show cards in view.
+watch(() => (tab.value === 'tv' ? current.value?.items : null), (items) => {
+  if (items?.length) nextEpisode.load(items)
+}, { immediate: true })
+
 // The first title in the open list lights the page behind the glass.
 const setAmbient = useAmbient()
 watchEffect(() => {
@@ -222,7 +227,6 @@ const fetchLibrary = async () => {
     const res = await api.getLibrary()
     watchlist.value = res.data || []
     loadFailed.value = false
-    nextEpisode.load(watchlist.value)
   } catch {
     loadFailed.value = true
   } finally {
