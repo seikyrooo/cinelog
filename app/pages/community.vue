@@ -432,13 +432,6 @@ const { getAvatarUrl, getPosterUrl, onAvatarError } = useFormatters()
   column-gap: 20px;
 }
 
-.sk {
-  border-radius: 8px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.04));
-  background-size: 200% 100%;
-  animation: shimmer 1.4s ease-in-out infinite;
-}
-
 .sk-poster {
   grid-row: span 3;
   aspect-ratio: 2 / 3;
@@ -459,10 +452,6 @@ const { getAvatarUrl, getPosterUrl, onAvatarError } = useFormatters()
   width: 40%;
 }
 
-@keyframes shimmer {
-  from { background-position: 100% 0; }
-  to { background-position: -100% 0; }
-}
 
 /* Empty */
 .empty-note {

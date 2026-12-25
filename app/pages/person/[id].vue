@@ -575,13 +575,6 @@ onMounted(() => {
 }
 
 /* Loading and missing */
-.sk {
-  border-radius: 10px;
-  background: linear-gradient(90deg, rgba(255, 255, 255, 0.04), rgba(255, 255, 255, 0.09), rgba(255, 255, 255, 0.04));
-  background-size: 200% 100%;
-  animation: shimmer 1.4s ease-in-out infinite;
-}
-
 .sk-title {
   width: 60%;
   height: 48px;
@@ -593,10 +586,6 @@ onMounted(() => {
   margin-bottom: 10px;
 }
 
-@keyframes shimmer {
-  from { background-position: 100% 0; }
-  to { background-position: -100% 0; }
-}
 
 .missing {
   display: flex;
