@@ -179,8 +179,8 @@ const loadMoreActivities = async () => {
     activities.value = [...activities.value, ...fresh]
     feedPage.value = next
     hasMoreActivities.value = (res?.data || []).length === FEED_PAGE_SIZE
-  } catch (err) {
-    console.error('Failed to load older activity:', err)
+  } catch {
+    showToast('Could not load older posts. Try again.')
   } finally {
     isLoadingMore.value = false
   }
@@ -305,8 +305,8 @@ const toggleFollow = async (user: CommunityUser) => {
     } else {
       await api.followUser(user.id)
     }
-  } catch (err) {
-    console.error('Failed to toggle follow status:', err)
+  } catch {
+    showToast(`Could not ${currentlyFollowing ? 'unfollow' : 'follow'} @${user.username}. Try again.`)
     user.is_following = currentlyFollowing
     user.followers_count = Math.max(0, user.followers_count + (currentlyFollowing ? 1 : -1))
   } finally {

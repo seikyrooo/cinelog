@@ -301,8 +301,8 @@ const uploadAvatarFile = async (file: File) => {
       message.value = 'Avatar updated.'
     }
   } catch (err: any) {
-    console.error('Avatar upload error:', err)
-    error.value = err?.data?.error || err?.response?._data?.error || err?.message || 'Failed to upload avatar image.'
+    avatarPreview.value = ''
+    error.value = err?.data?.error || 'Could not upload the image. Try again.'
   } finally {
     isUploadingAvatar.value = false
   }

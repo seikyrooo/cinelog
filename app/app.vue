@@ -88,8 +88,13 @@
                 <span>Loading…</span>
               </div>
 
+              <div v-else-if="notifFailed" class="notif-empty">
+                <p>Could not load notifications</p>
+                <button type="button" class="btn-secondary" @click="loadNotifications">Try again</button>
+              </div>
+
               <div v-else-if="notifications.length === 0" class="notif-empty">
-                <svg class="empty-bell-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8">
+                <svg class="empty-bell-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" aria-hidden="true">
                   <path d="M18 8A6 6 0 0 0 6 8c0 7-3 9-3 9h18s-3-2-3-9"></path>
                   <path d="M13.73 21a2 2 0 0 1-3.46 0"></path>
                 </svg>
@@ -219,7 +224,7 @@ const authStore = useAuthStore()
 const api = useApi()
 const { getAvatarUrl, onAvatarError, formatRelativeTime } = useFormatters()
 const ambient = useState<string>('ambient', () => '')
-const { toast, runUndo } = useToast()
+const { toast, runUndo, showToast } = useToast()
 
 // The header tightens once the page scrolls under it.
 const isScrolled = ref(false)
@@ -239,6 +244,7 @@ const showNotifDropdown = ref(false)
 const unreadNotifCount = ref(0)
 const notifications = ref<any[]>([])
 const isLoadingNotifs = ref(false)
+const notifFailed = ref(false)
 let pollTimer: any = null
 
 const toggleNotifDropdown = async () => {
@@ -261,14 +267,15 @@ const loadUnreadCount = async () => {
 const loadNotifications = async () => {
   if (!authStore.isAuth) return
   isLoadingNotifs.value = true
+  notifFailed.value = false
   try {
     const res = await api.getNotifications()
     if (res?.data) {
       notifications.value = res.data
       unreadNotifCount.value = res.unread_count || 0
     }
-  } catch (err) {
-    console.error('Failed to load notifications:', err)
+  } catch {
+    notifFailed.value = true
   } finally {
     isLoadingNotifs.value = false
   }
@@ -279,8 +286,8 @@ const markAllAsRead = async () => {
     await api.markAllNotificationsAsRead()
     unreadNotifCount.value = 0
     notifications.value.forEach(n => { n.is_read = true })
-  } catch (err) {
-    console.error('Failed to mark notifications read:', err)
+  } catch {
+    showToast('Could not mark them read. Try again.')
   }
 }
 
