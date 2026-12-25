@@ -112,7 +112,7 @@
       <div v-else class="media-grid">
         <div
           v-for="item in searchResults"
-          :key="'search-' + item.id"
+          :key="`${item.media_type}-${item.id}`"
           class="media-card surface"
         >
           <div class="poster-wrapper">
