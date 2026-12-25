@@ -212,7 +212,10 @@ const loadFocusPost = async () => {
 }
 watch(() => route.query.post, loadFocusPost)
 
+// Typing searches as you go; only the newest request may fill the list.
+let usersRun = 0
 const loadUsers = async (q?: string) => {
+  const run = ++usersRun
   isLoadingUsers.value = true
   peopleFailed.value = false
   try {
@@ -225,11 +228,11 @@ const loadUsers = async (q?: string) => {
         }
       } catch {}
     }
-    users.value = res?.data || []
+    if (run === usersRun) users.value = res?.data || []
   } catch {
-    peopleFailed.value = true
+    if (run === usersRun) peopleFailed.value = true
   } finally {
-    isLoadingUsers.value = false
+    if (run === usersRun) isLoadingUsers.value = false
   }
 }
 
