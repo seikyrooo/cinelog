@@ -1,15 +1,7 @@
 <template>
-  <div
-    class="poster-card"
-    role="button"
-    tabindex="0"
-    :aria-label="name"
-    @click="emit('open', item)"
-    @keydown.enter.self="emit('open', item)"
-    @keydown.space.self.prevent="emit('open', item)"
-  >
+  <div class="poster-card">
     <div class="poster-frame">
-      <img :src="getPosterUrl(item)" :alt="name" class="poster-img" loading="lazy" @error="onImageError" />
+      <img :src="getPosterUrl(item)" alt="" class="poster-img" loading="lazy" @error="onImageError" />
       <span :class="['badge', isTv ? 'badge-tv' : 'badge-movie', 'poster-type']">{{ isTv ? 'Series' : 'Movie' }}</span>
       <span v-if="item.vote_average" class="poster-score">★ {{ Number(item.vote_average).toFixed(1) }}</span>
       <span v-if="entry" :class="['status-pill', entry.status]">{{ entryLabel(entry) }}</span>
@@ -24,7 +16,9 @@
       </button>
     </div>
     <div class="poster-info">
-      <h3 class="poster-title">{{ name }}</h3>
+      <h3 class="poster-title">
+        <button type="button" class="poster-open" @click="emit('open', item)">{{ name }}</button>
+      </h3>
       <p class="poster-meta">
         <slot name="meta">{{ formatYear(item.release_date || item.first_air_date) }}</slot>
       </p>
@@ -35,6 +29,8 @@
 
 <script setup lang="ts">
 // A TMDB title as a poster: type, TMDB score, and the viewer's library status when known.
+// The title is the card's button; its hit area covers the whole card, and the
+// quick-add and slotted buttons sit above it instead of inside it.
 const props = defineProps<{ item: any; entry?: any; quickAdd?: boolean }>()
 const emit = defineEmits<{ open: [item: any]; add: [item: any] }>()
 
@@ -58,9 +54,14 @@ const isTv = computed(() => props.item.media_type === 'tv')
 }
 
 .poster-card:hover,
-.poster-card:focus-visible {
+.poster-card:has(.poster-open:focus-visible) {
   border-color: var(--accent);
   transform: translateY(-3px);
+}
+
+.poster-card:has(.poster-open:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
 }
 
 .poster-frame {
@@ -107,9 +108,36 @@ const isTv = computed(() => props.item.media_type === 'tv')
   font-size: 0.88rem;
   font-weight: 700;
   color: var(--text-primary);
+}
+
+.poster-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.poster-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.poster-open:focus-visible {
+  outline: none;
+}
+
+:slotted(button) {
+  position: relative;
+  z-index: 2;
 }
 
 .poster-meta {

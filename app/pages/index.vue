@@ -106,20 +106,15 @@
       </div>
 
       <div v-else class="media-grid">
-        <div 
-          v-for="item in searchResults" 
-          :key="'search-' + item.id" 
-          class="media-card surface clickable"
-          @click="openSaveModal(item)"
-          role="button"
-          tabindex="0"
-          @keydown.enter.self="openSaveModal(item)"
-          @keydown.space.self.prevent="openSaveModal(item)"
+        <div
+          v-for="item in searchResults"
+          :key="'search-' + item.id"
+          class="media-card surface"
         >
           <div class="poster-wrapper">
-            <img 
-              :src="getImageUrl(item)" 
-              :alt="item.title || item.name" 
+            <img
+              :src="getImageUrl(item)"
+              alt=""
               class="poster-img"
               @error="onImageError"
             />
@@ -139,11 +134,13 @@
           </div>
 
           <div class="card-info">
-            <h3 class="media-title">{{ item.title || item.name }}</h3>
+            <h3 class="media-title">
+              <button type="button" class="media-open" @click="openSaveModal(item)">{{ item.title || item.name }}</button>
+            </h3>
             <p class="release-date">{{ formatYear(item.release_date || item.first_air_date) }}</p>
             <p class="overview">{{ truncateText(item.overview, 75) }}</p>
 
-            <div class="card-quick-actions" @click.stop>
+            <div class="card-quick-actions">
               <button
                 @click.stop="quickAddToWatchlist(item)"
                 :class="['btn-card-quick', 'btn-quick-watchlist', { 'in-watchlist': isInWatchlist(item) }]"
@@ -824,7 +821,9 @@ const openSaveModal = (item: any) => {
   gap: 20px;
 }
 
+/* The title button's hit area covers the card; the quick actions sit above it. */
 .media-card {
+  position: relative;
   overflow: hidden;
   display: flex;
   flex-direction: column;
@@ -834,7 +833,13 @@ const openSaveModal = (item: any) => {
   transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
 }
 
-.media-card:hover {
+.media-card:has(.media-open:focus-visible) {
+  outline: 2px solid var(--accent);
+  outline-offset: 2px;
+}
+
+.media-card:hover,
+.media-card:has(.media-open:focus-visible) {
   border-color: var(--border-accent);
   transform: translateY(-4px);
   box-shadow: 0 12px 25px -5px rgba(0, 0, 0, 0.8);
@@ -897,10 +902,32 @@ const openSaveModal = (item: any) => {
   font-size: 0.95rem;
   font-weight: 700;
   margin-bottom: 2px;
-  color: #ffffff;
+  color: var(--text-primary);
+}
+
+.media-open {
+  display: block;
+  width: 100%;
+  padding: 0;
+  border: none;
+  background: none;
+  color: inherit;
+  font: inherit;
+  text-align: left;
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
+  cursor: pointer;
+}
+
+.media-open::after {
+  content: '';
+  position: absolute;
+  inset: 0;
+}
+
+.media-open:focus-visible {
+  outline: none;
 }
 
 .release-date {
@@ -1019,6 +1046,8 @@ const openSaveModal = (item: any) => {
 }
 
 .card-quick-actions {
+  position: relative;
+  z-index: 2;
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;
   gap: 6px;
