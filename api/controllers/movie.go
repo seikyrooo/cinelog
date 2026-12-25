@@ -229,17 +229,35 @@ func SearchMovies(c *fiber.Ctx) error {
 		path = "/search/" + mediaType
 	}
 
-	// Two pages give the ranking more to choose from than TMDB's first twenty.
+	// Repeating a search, in any order, uses the cached answer; each request
+	// sorts its own copy.
+	found := searchTMDB(path, mediaType, query)
+	results := append([]models.TMDBMedia{}, found...)
+	rankSearchResults(results, query, c.Query("sort", "relevant"))
+	return c.JSON(fiber.Map{"success": true, "data": results})
+}
+
+// searchTMDB asks TMDB for two pages, which give the ranking more to choose
+// from than the first twenty. A complete answer is kept for ten minutes.
+func searchTMDB(path, mediaType, query string) []models.TMDBMedia {
+	cacheKey := "search:" + path + ":" + strings.ToLower(query)
+	if cached, ok := getFromCache(cacheKey); ok {
+		return cached.([]models.TMDBMedia)
+	}
+
 	pages := make([][]models.TMDBMedia, 2)
+	failed := make([]bool, len(pages))
 	var wg sync.WaitGroup
 	for i := range pages {
 		wg.Add(1)
 		go func(i int) {
 			defer wg.Done()
 			var res models.TMDBResponse
-			if tmdbGet(path, url.Values{"query": {query}, "page": {strconv.Itoa(i + 1)}}, &res) == nil {
-				pages[i] = res.Results
+			if tmdbGet(path, url.Values{"query": {query}, "page": {strconv.Itoa(i + 1)}}, &res) != nil {
+				failed[i] = true
+				return
 			}
+			pages[i] = res.Results
 		}(i)
 	}
 	wg.Wait()
@@ -255,8 +273,10 @@ func SearchMovies(c *fiber.Ctx) error {
 			}
 		}
 	}
-	rankSearchResults(results, query, c.Query("sort", "relevant"))
-	return c.JSON(fiber.Map{"success": true, "data": results})
+	if !failed[0] && !failed[1] {
+		saveToCache(cacheKey, results, 10*time.Minute)
+	}
+	return results
 }
 
 var nonWord = regexp.MustCompile(`[^\p{L}\p{N}]+`)
