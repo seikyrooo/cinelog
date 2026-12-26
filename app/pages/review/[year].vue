@@ -133,7 +133,7 @@ useHead({ title: () => `${year.value} in review · Cinelog` })
 
 const stats = ref<UserStats | null>(null)
 const loading = ref(true)
-const detailItem = ref<any>(null)
+const detailItem = useTitleDialog()
 
 const h = computed(() => stats.value?.highlights)
 const hours = computed(() => Math.round(stats.value?.watch_hours || 0))

@@ -168,7 +168,7 @@ const isLoading = ref(true)
 const isFollowing = ref(false)
 const followBusy = ref(false)
 const error = ref('')
-const detailItem = ref<any>(null)
+const detailItem = useTitleDialog()
 
 useHead(() => ({ title: profile.value ? `@${profile.value.user.username} · Cinelog` : 'Cinelog' }))
 

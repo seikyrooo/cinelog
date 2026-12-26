@@ -143,7 +143,7 @@ const loadFailed = ref(false)
 const bioOpen = ref(false)
 const dept = ref('')
 const type = ref<'all' | 'movie' | 'tv'>('all')
-const detailItem = ref<any>(null)
+const detailItem = useTitleDialog()
 
 useHead(() => ({ title: person.value ? `${person.value.name} · Cinelog` : 'Cinelog' }))
 
@@ -261,10 +261,7 @@ const load = async () => {
 }
 
 watch(dept, () => { type.value = 'all' })
-watch(() => route.params.id, () => {
-  detailItem.value = null
-  load()
-})
+watch(() => route.params.id, load)
 
 onMounted(() => {
   authStore.initAuth()

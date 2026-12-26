@@ -275,7 +275,7 @@ const mediaTypes = [
   { label: 'Series', value: 'tv' }
 ]
 
-const detailItem = ref<any>(null)
+const detailItem = useTitleDialog()
 
 const api = useApi()
 const library = useLibraryStatus()

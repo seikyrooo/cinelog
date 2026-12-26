@@ -146,7 +146,7 @@ const tab = computed<Tab>({
 const watchlist = ref<any[]>([])
 const isLoading = ref(true)
 const isSyncing = ref(false)
-const detailItem = ref<any>(null)
+const detailItem = useTitleDialog()
 const filterText = ref('')
 const sortBy = ref<'recent' | 'added' | 'title' | 'rating'>('recent')
 

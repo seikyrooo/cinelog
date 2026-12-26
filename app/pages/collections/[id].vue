@@ -94,7 +94,7 @@ const col = ref<CollectionDetail | null>(null)
 const loading = ref(true)
 const editing = ref(false)
 const draft = ref({ name: '', description: '', is_public: true })
-const detailItem = ref<any>(null)
+const detailItem = useTitleDialog()
 
 const quickSave = async (item: any) => {
   try {

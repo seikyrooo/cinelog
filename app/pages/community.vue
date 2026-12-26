@@ -259,7 +259,7 @@ watchEffect(() => {
   setAmbient(first ? ambientUrl(first) : '')
 })
 
-const detailItem = ref<any>(null)
+const detailItem = useTitleDialog()
 const openTitle = (act: any) => {
   if (!act.movie?.tmdb_id) return
   detailItem.value = { ...act.movie, id: act.movie.tmdb_id, name: act.movie.title }
